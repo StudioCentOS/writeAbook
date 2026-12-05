@@ -4,8 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
+  Camera,
   Check,
-  CheckCircle2,
   ChevronRight,
   Eraser,
   FileUp,
@@ -18,13 +18,13 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
-  PROJECT_FORMAT_LABELS,
   getDisplayBookTitle,
   type BookChapter,
   type ChatMessage,
   type InterviewPhaseId,
   type ProjectFormat,
 } from '@/lib/editorial';
+import BrandSpikeMark from './BrandSpikeMark';
 import MobileVoiceComposer from './MobileVoiceComposer';
 
 interface TalkAndCollectViewProps {
@@ -33,8 +33,8 @@ interface TalkAndCollectViewProps {
   projectFormat?: ProjectFormat;
   dailyWritingFrequency?: string;
   onboardingCompleted?: boolean;
-  currentPhase: InterviewPhaseId;
-  completedPhases: InterviewPhaseId[];
+  currentPhase?: InterviewPhaseId;
+  completedPhases?: InterviewPhaseId[];
   messages: ChatMessage[];
   chapters: BookChapter[];
   ideasCount: number;
@@ -48,20 +48,25 @@ interface TalkAndCollectViewProps {
   onSendMessage: (text: string) => Promise<void>;
   onDeleteMessage: (messageId: string) => void;
   onClearMessages: () => void;
-  onRequestPhaseSummary: () => Promise<void>;
-  onConfirmAdvancePhase: () => void;
+  onRequestPhaseSummary?: () => Promise<void>;
+  onConfirmAdvancePhase?: () => void;
   onBuildFullBook: () => Promise<void>;
   onOpenChapter: (chapterId?: string) => void;
   onOpenNewChapterBuilder: () => void;
   onOpenOnboarding?: () => void;
   onOpenFileImport?: () => void;
+  onOpenPhotoMemory?: () => void;
   onOpenBookAgent?: () => void;
+  onOpenIdeas?: () => void;
+  handsFreeMode?: boolean;
+  onToggleHandsFree?: () => void;
+  handsFreeListeningTrigger?: number;
   largeTextMode?: boolean;
 }
 
 const EASY_STARTERS = [
   {
-    label: 'Racconto la mia vita',
+    label: 'Racconto la mia storia',
     prompt: 'Vorrei raccontare la mia storia di vita, passo dopo passo.',
     icon: BookOpen,
   },
@@ -71,7 +76,7 @@ const EASY_STARTERS = [
     icon: Heart,
   },
   {
-    label: 'Fammi una domanda',
+    label: 'Fammi tu una domanda',
     prompt: 'Fammi tu una domanda semplice per aiutarmi a cominciare.',
     icon: HelpCircle,
   },
@@ -80,11 +85,7 @@ const EASY_STARTERS = [
 export default function TalkAndCollectView({
   authorName,
   bookTitle,
-  projectFormat = 'libro_singolo',
-  dailyWritingFrequency,
   onboardingCompleted = false,
-  currentPhase,
-  completedPhases,
   messages,
   chapters,
   ideasCount,
@@ -98,19 +99,21 @@ export default function TalkAndCollectView({
   onSendMessage,
   onDeleteMessage,
   onClearMessages,
-  onRequestPhaseSummary,
-  onConfirmAdvancePhase,
   onBuildFullBook,
   onOpenChapter,
   onOpenNewChapterBuilder,
   onOpenOnboarding,
   onOpenFileImport,
+  onOpenPhotoMemory,
   onOpenBookAgent,
+  onOpenIdeas,
+  handsFreeMode = false,
+  onToggleHandsFree,
+  handsFreeListeningTrigger = 0,
   largeTextMode = false,
 }: TalkAndCollectViewProps) {
   const [inputValue, setInputValue] = useState('');
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
-  const [showPhaseGenres, setShowPhaseGenres] = useState(false);
   const [confirmDeleteMsgId, setConfirmDeleteMsgId] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -119,8 +122,6 @@ export default function TalkAndCollectView({
   const userTurnsCount = messages.filter((m) => m.role === 'user').length;
   const activeQuickOptions =
     lastMessage?.role === 'assistant' ? lastMessage.quickOptions : undefined;
-  const showPhaseConfirmBar =
-    lastMessage?.role === 'assistant' && Boolean(lastMessage.isPhaseSummary);
 
   useEffect(() => {
     if (messages.length > 1) {
@@ -142,7 +143,6 @@ export default function TalkAndCollectView({
     if (selectedOptions.length === 0 || isLoading) return;
     const text = selectedOptions.join(', ');
     setSelectedOptions([]);
-    setShowPhaseGenres(false);
     await onSendMessage(text);
   };
 
@@ -159,11 +159,11 @@ export default function TalkAndCollectView({
   const isFreshWelcome = messages.length === 1 && messages[0].id === 'msg-welcome';
 
   return (
-    <div className="space-y-4">
-      {/* Conversazione calma e leggibile */}
+    <div className="mx-auto max-w-3xl space-y-6">
+      {/* Conversazione semplice e calma */}
       <div
-        aria-label="Conversazione guidata per il libro"
-        className="space-y-3.5"
+        aria-label="Taccuino vocale e conversazione per il libro"
+        className="space-y-6"
       >
         {messages.map((msg, idx) => {
           const isAssistant = msg.role === 'assistant';
@@ -173,11 +173,11 @@ export default function TalkAndCollectView({
 
           if (!isAssistant) {
             return (
-              <div key={msg.id} className="flex flex-col items-end gap-1">
-                <div className="max-w-[88%] rounded-2xl bg-[#2B4C7E] px-4 py-2.5 text-white">
+              <div key={msg.id} className="flex flex-col items-end gap-1.5">
+                <div className="max-w-[88%] rounded-2xl bg-[#EFE9DE] px-4 py-3 text-[#141413]">
                   <p
                     className={`whitespace-pre-wrap leading-[1.6] ${
-                      largeTextMode ? 'text-[17px]' : 'text-[15px]'
+                      largeTextMode ? 'text-[17px]' : 'text-[15.5px] sm:text-[16.5px]'
                     }`}
                   >
                     {msg.content}
@@ -192,14 +192,14 @@ export default function TalkAndCollectView({
                         onDeleteMessage(msg.id);
                         setConfirmDeleteMsgId(null);
                       }}
-                      className="min-h-[34px] rounded-lg bg-[#8C3B24] px-2.5 py-1 text-xs font-semibold text-white"
+                      className="min-h-[34px] rounded-lg bg-[#C64545] px-3 py-1 text-xs font-medium text-white"
                     >
                       Conferma elimina
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteMsgId(null)}
-                      className="min-h-[34px] rounded-lg border border-[#D8CFC0] bg-[#FCFBF7] px-2.5 py-1 text-xs font-semibold text-[#292524]"
+                      className="min-h-[34px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1 text-xs font-medium text-[#141413]"
                     >
                       Annulla
                     </button>
@@ -209,9 +209,9 @@ export default function TalkAndCollectView({
                     type="button"
                     onClick={() => setConfirmDeleteMsgId(msg.id)}
                     aria-label="Elimina questo messaggio"
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#78716C] hover:text-[#8C3B24]"
+                    className="inline-flex min-h-[28px] items-center gap-1 rounded-md px-2 py-0.5 text-xs text-[#8E8B82] hover:text-[#C64545]"
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
                     <span>Elimina</span>
                   </button>
                 )}
@@ -220,33 +220,63 @@ export default function TalkAndCollectView({
           }
 
           return (
-            <div key={msg.id} className="space-y-2">
+            <div key={msg.id} className="space-y-4">
               {isWelcome && (
-                <div className="space-y-1">
+                <div className="space-y-2.5 pb-1 pt-2 sm:pt-4">
+                  <div className="flex items-center gap-2.5">
+                    <BrandSpikeMark size={26} className="text-[#CC785C]" />
+                    <span className="text-xs font-medium uppercase tracking-[0.12em] text-[#6C6A64]">
+                      Taccuino Vocale del Libro
+                    </span>
+                  </div>
                   <h1
-                    className={`font-serif font-semibold leading-snug tracking-tight text-[#292524] ${
+                    className={`font-serif font-normal leading-[1.08] tracking-[-0.025em] text-[#141413] [text-wrap:balance] ${
                       largeTextMode
-                        ? 'text-2xl sm:text-3xl'
-                        : 'text-xl sm:text-2xl'
+                        ? 'text-4xl sm:text-[48px]'
+                        : 'text-3xl sm:text-[42px]'
                     }`}
                   >
                     {authorName?.trim()
-                      ? `Ciao ${authorName.trim()}, raccontami il tuo libro.`
-                      : 'Raccontami il tuo libro.'}
+                      ? `Ciao ${authorName.trim()}, raccontami un ricordo o un’idea.`
+                      : 'Raccontami il tuo libro, una nota alla volta.'}
                   </h1>
-                  {onboardingCompleted && (
-                    <p className="text-xs font-medium text-[#57534E] sm:text-sm">
-                      {getDisplayBookTitle(bookTitle)} · {PROJECT_FORMAT_LABELS[projectFormat]}
-                      {dailyWritingFrequency ? ` · ${dailyWritingFrequency}` : ''}
-                      {onOpenOnboarding && (
+                  {(ideasCount > 0 || sortedChapters.length > 0 || onboardingCompleted) && (
+                    <p className="text-xs font-medium text-[#6C6A64] sm:text-sm">
+                      {getDisplayBookTitle(bookTitle)}
+                      {ideasCount > 0 && onOpenIdeas && (
+                        <>
+                          {' · '}
+                          <button
+                            type="button"
+                            onClick={onOpenIdeas}
+                            className="font-medium text-[#141413] underline decoration-[#E6DFD8] underline-offset-4 hover:text-[#CC785C]"
+                          >
+                            {ideasCount} {ideasCount === 1 ? 'appunto salvato' : 'appunti salvati'}
+                          </button>
+                        </>
+                      )}
+                      {sortedChapters.length > 0 && (
+                        <>
+                          {' · '}
+                          <button
+                            type="button"
+                            onClick={() => onOpenChapter()}
+                            className="font-medium text-[#141413] underline decoration-[#E6DFD8] underline-offset-4 hover:text-[#CC785C]"
+                          >
+                            {sortedChapters.length}{' '}
+                            {sortedChapters.length === 1 ? 'capitolo pronto' : 'capitoli pronti'}
+                          </button>
+                        </>
+                      )}
+                      {onboardingCompleted && onOpenOnboarding && (
                         <>
                           {' · '}
                           <button
                             type="button"
                             onClick={onOpenOnboarding}
-                            className="font-semibold text-[#2B4C7E] underline underline-offset-2"
+                            className="font-medium text-[#CC785C] underline underline-offset-4 hover:text-[#A9583E]"
                           >
-                            Modifica
+                            Impostazioni
                           </button>
                         </>
                       )}
@@ -255,77 +285,84 @@ export default function TalkAndCollectView({
                 </div>
               )}
 
-              <div className="rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] px-4 py-3.5 text-[#292524]">
-                <p
-                  className={`whitespace-pre-wrap leading-[1.65] text-[#292524] ${
-                    largeTextMode
-                      ? 'text-[17px] sm:text-[18px]'
-                      : 'text-[15px] sm:text-[16px]'
-                  }`}
-                >
-                  {msg.content}
-                </p>
+              <div className="flex items-start gap-3.5">
+                {!isWelcome && (
+                  <div className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EFE9DE]">
+                    <BrandSpikeMark size={15} className="text-[#CC785C]" />
+                  </div>
+                )}
 
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSpeakText(msg.content, msg.id)}
-                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold transition-colors sm:text-sm ${
-                      isSpeaking
-                        ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
-                        : 'border-[#D8CFC0] bg-[#F6F2EA] text-[#2B4C7E] hover:bg-[#EDF2F8]'
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <p
+                    className={`whitespace-pre-wrap leading-[1.7] text-[#252523] ${
+                      largeTextMode
+                        ? 'text-[17.5px] sm:text-[18.5px]'
+                        : 'text-[16px] sm:text-[17px]'
                     }`}
                   >
-                    <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{isSpeaking ? 'Ferma audio' : 'Ascolta'}</span>
-                  </button>
+                    {msg.content}
+                  </p>
 
-                  {!isWelcome && (
-                    isConfirmingDelete ? (
-                      <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onSpeakText(msg.content, msg.id)}
+                      className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium transition-colors sm:text-[13px] ${
+                        isSpeaking
+                          ? 'border-[#CC785C] bg-[#CC785C] text-white'
+                          : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#3D3D3A] hover:bg-[#EFE9DE] hover:text-[#141413]'
+                      }`}
+                    >
+                      <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{isSpeaking ? 'Ferma audio' : 'Ascolta'}</span>
+                    </button>
+
+                    {!isWelcome &&
+                      (isConfirmingDelete ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteMessage(msg.id);
+                              setConfirmDeleteMsgId(null);
+                            }}
+                            className="min-h-[34px] rounded-md bg-[#C64545] px-2.5 py-1 text-xs font-medium text-white"
+                          >
+                            Sì, elimina
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteMsgId(null)}
+                            className="min-h-[34px] rounded-md border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413]"
+                          >
+                            Annulla
+                          </button>
+                        </div>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            onDeleteMessage(msg.id);
-                            setConfirmDeleteMsgId(null);
-                          }}
-                          className="min-h-[36px] rounded-lg bg-[#8C3B24] px-3 py-1 text-xs font-semibold text-white"
+                          onClick={() => setConfirmDeleteMsgId(msg.id)}
+                          aria-label="Elimina risposta"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-md px-2 py-1 text-xs text-[#8E8B82] hover:text-[#C64545]"
                         >
-                          Sì, elimina
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Elimina</span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteMsgId(null)}
-                          className="min-h-[36px] rounded-lg border border-[#D8CFC0] bg-white px-3 py-1 text-xs font-semibold text-[#292524]"
-                        >
-                          Annulla
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteMsgId(msg.id)}
-                        aria-label="Elimina risposta"
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#78716C] hover:text-[#8C3B24]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Elimina</span>
-                      </button>
-                    )
-                  )}
+                      ))}
+                  </div>
                 </div>
               </div>
             </div>
           );
         })}
 
-        {/* Avvio rapido essenziale e riposante */}
+        {/* Spunti iniziali immediati e zero gergo */}
         {isFreshWelcome && (
-          <div className="space-y-2.5 pt-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#57534E]">
-              Da dove vuoi iniziare oggi?
+          <div className="space-y-3 border-t border-[#EBE6DF] pt-5">
+            <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#6C6A64]">
+              Tocca un’idea per iniziare, oppure parla qui sotto
             </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               {EASY_STARTERS.map((item) => {
                 const StarterIcon = item.icon;
                 return (
@@ -334,36 +371,50 @@ export default function TalkAndCollectView({
                     type="button"
                     disabled={isLoading}
                     onClick={() => void onSendMessage(item.prompt)}
-                    className={`flex min-h-[46px] items-center justify-between gap-2 rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3.5 py-2.5 text-left font-semibold text-[#292524] transition-colors hover:border-[#2B4C7E] hover:bg-[#EDF2F8]/55 disabled:opacity-50 ${
+                    className={`flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE]/75 px-3.5 py-2.5 text-left font-medium text-[#141413] transition-colors hover:border-[#CC785C]/50 hover:bg-[#EFE9DE] disabled:opacity-50 ${
                       largeTextMode ? 'text-[16px]' : 'text-sm'
                     }`}
                   >
                     <span className="flex items-center gap-2 min-w-0">
                       <StarterIcon
-                        className="h-4 w-4 shrink-0 text-[#2B4C7E]"
+                        className="h-4 w-4 shrink-0 text-[#CC785C]"
                         aria-hidden="true"
                       />
                       <span className="truncate">{item.label}</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#8E8B82]" aria-hidden="true" />
                   </button>
                 );
               })}
             </div>
 
-            {(onOpenFileImport || onOpenBookAgent) && (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(onOpenFileImport || onOpenPhotoMemory || onOpenBookAgent) && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {onOpenPhotoMemory && (
+                  <button
+                    type="button"
+                    onClick={onOpenPhotoMemory}
+                    className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl border border-[#CC785C]/35 bg-[#FAF2EE] px-3.5 py-2 text-left text-sm font-medium text-[#141413] transition-colors hover:bg-[#F5E7E0]"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Camera className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                      <span className="truncate">Racconta da una foto</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                  </button>
+                )}
+
                 {onOpenFileImport && (
                   <button
                     type="button"
                     onClick={onOpenFileImport}
-                    className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#2F6649]/30 bg-[#EDF5F0] px-3.5 py-2 text-left text-sm font-semibold text-[#2F6649] transition-colors hover:border-[#2F6649]"
+                    className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-left text-sm font-medium text-[#141413] transition-colors hover:bg-[#EFE9DE]"
                   >
                     <span className="flex items-center gap-2 min-w-0">
-                      <FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">Carica foto, PDF o file (OCR)</span>
+                      <FileUp className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                      <span className="truncate">Carica pagina o foglio</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#8E8B82]" aria-hidden="true" />
                   </button>
                 )}
 
@@ -371,168 +422,132 @@ export default function TalkAndCollectView({
                   <button
                     type="button"
                     onClick={onOpenBookAgent}
-                    className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#2B4C7E]/30 bg-[#EDF2F8] px-3.5 py-2 text-left text-sm font-semibold text-[#2B4C7E] transition-colors hover:border-[#2B4C7E]"
+                    className="flex min-h-[46px] items-center justify-between gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-left text-sm font-medium text-[#A9583E] transition-colors hover:bg-[#EFE9DE]"
                   >
                     <span className="flex items-center gap-2 min-w-0">
-                      <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">Agente AI tuttofare</span>
+                      <Sparkles className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                      <span className="truncate">Assistente completo</span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
                   </button>
                 )}
               </div>
             )}
+          </div>
+        )}
 
-            {activeQuickOptions && activeQuickOptions.options.length > 0 && (
+        {/* Risposte veloci contestuali (solo durante la conversazione) */}
+        {activeQuickOptions && activeQuickOptions.options.length > 0 && !isFreshWelcome && (
+          <div className="space-y-2.5 border-t border-[#EBE6DF] pt-4">
+            <p className="text-xs font-medium text-[#6C6A64] sm:text-sm">
+              {activeQuickOptions.prompt || 'Oppure tocca una risposta veloce:'}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {activeQuickOptions.options.slice(0, 4).map((option) => {
+                const selected = selectedOptions.includes(option);
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() =>
+                      handleToggleOption(option, activeQuickOptions.multiSelect)
+                    }
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      selected
+                        ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
+                        : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:border-[#CC785C] hover:bg-[#EFE9DE]'
+                    }`}
+                  >
+                    {selected && <Check className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />}
+                    <span>{option}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {selectedOptions.length > 0 && (
               <div>
                 <button
                   type="button"
-                  onClick={() => setShowPhaseGenres((p) => !p)}
-                  className="min-h-[36px] text-xs font-semibold text-[#2B4C7E] underline underline-offset-4 sm:text-sm"
+                  onClick={() => void handleSendSelectedOptions()}
+                  disabled={isLoading}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#A9583E]"
                 >
-                  {showPhaseGenres
-                    ? 'Nascondi tipi di libro'
-                    : 'Scegli il genere del libro (Autobiografia, Storia vera...)'}
+                  <span>Invia risposta ({selectedOptions.length})</span>
                 </button>
               </div>
             )}
           </div>
         )}
 
-        {/* Scelte rapide contestuali */}
-        {activeQuickOptions &&
-          activeQuickOptions.options.length > 0 &&
-          (!isFreshWelcome || showPhaseGenres) && (
-            <div className="space-y-2 pt-1">
-              <p className="text-xs font-semibold text-[#57534E] sm:text-sm">
-                {activeQuickOptions.prompt || 'Oppure tocca una risposta veloce:'}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {activeQuickOptions.options.slice(0, 6).map((option) => {
-                  const selected = selectedOptions.includes(option);
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() =>
-                        handleToggleOption(option, activeQuickOptions.multiSelect)
-                      }
-                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
-                        selected
-                          ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
-                          : 'border-[#D8CFC0] bg-[#FCFBF7] text-[#292524] hover:border-[#2B4C7E]'
-                      }`}
-                    >
-                      {selected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                      <span>{option}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {selectedOptions.length > 0 && (
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => void handleSendSelectedOptions()}
-                    disabled={isLoading}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#2F6649] px-4 py-2 text-sm font-semibold text-white hover:bg-[#245039]"
-                  >
-                    <span>Invia scelta ({selectedOptions.length})</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
         {/* Capitoli dal vivo */}
         {sortedChapters.length > 0 && (
-          <div className="rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] p-3.5">
+          <div className="rounded-xl border border-[#E6DFD8] bg-[#EFE9DE]/80 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-[#292524]">
-                Capitoli nel libro ({sortedChapters.length})
+              <p className="text-sm font-medium text-[#141413]">
+                Capitoli pronti nel tuo libro ({sortedChapters.length})
               </p>
               <button
                 type="button"
                 onClick={onOpenNewChapterBuilder}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#2F6649]/35 bg-[#EDF5F0] px-2.5 py-1 text-xs font-semibold text-[#2F6649]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1 text-xs font-medium text-[#141413] hover:bg-white"
               >
-                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <PlusCircle className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
                 <span>Nuovo capitolo</span>
               </button>
             </div>
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-2.5 space-y-1.5">
               {sortedChapters.slice(-2).map((ch) => (
                 <button
                   key={ch.id}
                   type="button"
                   onClick={() => onOpenChapter(ch.id)}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#E2DACB] bg-[#F6F2EA] px-3 py-2 text-left transition-colors hover:border-[#2B4C7E]"
+                  className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-left transition-colors hover:border-[#CC785C]"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#2B4C7E]">
-                      Capitolo {ch.order} · Apri
+                    <p className="font-mono text-[11px] font-medium text-[#CC785C]">
+                      Capitolo {ch.order} · Leggi e ascolta
                     </p>
-                    <p className="truncate font-serif text-sm font-semibold text-[#292524]">
+                    <p className="truncate font-serif text-[17px] font-normal text-[#141413]">
                       {ch.title}
                     </p>
                   </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#8E8B82]" aria-hidden="true" />
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {showPhaseConfirmBar && (
-          <div className="rounded-2xl border border-[#2F6649]/30 bg-[#EDF5F0] p-3.5">
-            <p className="text-sm font-semibold text-[#2F6649]">
-              Se questo riassunto è giusto, andiamo avanti insieme:
-            </p>
-            <button
-              type="button"
-              onClick={onConfirmAdvancePhase}
-              className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#2F6649] px-4 py-2 text-sm font-semibold text-white hover:bg-[#245039] sm:w-auto"
-            >
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-              <span>
-                {currentPhase < 7
-                  ? `Sì, va bene — Passo ${currentPhase + 1}`
-                  : 'Conferma Passo 7'}
-              </span>
-            </button>
-          </div>
-        )}
-
         {isLoading && (
-          <div className="inline-flex items-center gap-2 py-1 text-sm font-semibold text-[#2B4C7E]">
+          <div className="inline-flex items-center gap-2.5 py-1 text-sm font-medium text-[#CC785C]">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span>Sto scrivendo e aggiornando il libro...</span>
+            <span>Metto in ordine e aggiorno il tuo libro...</span>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Zona inferiore: azioni compatte + compositore vocale */}
-      <div className="space-y-2 pt-1">
+      {/* Zona inferiore: azioni semplici + compositore vocale */}
+      <div className="space-y-3 pt-1">
         {(sortedChapters.length > 0 || canSuggestFullBook || userTurnsCount >= 1) && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {sortedChapters.length > 0 ? (
               <button
                 type="button"
                 onClick={() => onOpenChapter()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#2B4C7E]/30 bg-[#EDF2F8] px-3 py-1 text-xs font-semibold text-[#2B4C7E] sm:text-sm"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#E8E0D2] sm:text-sm"
               >
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Capitoli ({sortedChapters.length})</span>
+                <BookOpen className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                <span>Leggi i capitoli ({sortedChapters.length})</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onOpenNewChapterBuilder}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#2B4C7E]/30 bg-[#EDF2F8] px-3 py-1 text-xs font-semibold text-[#2B4C7E] sm:text-sm"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#E8E0D2] sm:text-sm"
               >
-                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <PlusCircle className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
                 <span>Nuovo capitolo</span>
               </button>
             )}
@@ -542,30 +557,19 @@ export default function TalkAndCollectView({
                 type="button"
                 onClick={() => void onBuildFullBook()}
                 disabled={isBuildingFullBook || isLoading}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#2F6649] px-3 py-1 text-xs font-semibold text-white disabled:opacity-60 sm:text-sm"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#181715] px-4 py-1.5 text-xs font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-60 sm:text-sm"
               >
                 {isBuildingFullBook ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
                 )}
-                <span>Prepara libro</span>
+                <span>Prepara i capitoli dagli appunti</span>
               </button>
             )}
 
-            {userTurnsCount >= 1 && !showPhaseConfirmBar && (
-              <button
-                type="button"
-                onClick={() => void onRequestPhaseSummary()}
-                disabled={isLoading}
-                className="inline-flex min-h-[38px] items-center rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3 py-1 text-xs font-semibold text-[#292524] disabled:opacity-50 sm:text-sm"
-              >
-                Riassumi Passo {completedPhases.length < 7 ? currentPhase : 7}
-              </button>
-            )}
-
-            {messages.length > 1 && (
-              confirmClearAll ? (
+            {messages.length > 1 &&
+              (confirmClearAll ? (
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -573,14 +577,14 @@ export default function TalkAndCollectView({
                       onClearMessages();
                       setConfirmClearAll(false);
                     }}
-                    className="min-h-[38px] rounded-xl bg-[#8C3B24] px-3 py-1 text-xs font-semibold text-white"
+                    className="min-h-[40px] rounded-xl bg-[#C64545] px-3 py-1.5 text-xs font-medium text-white"
                   >
-                    Conferma svuota
+                    Conferma nuova chiacchierata
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(false)}
-                    className="min-h-[38px] rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-2.5 py-1 text-xs font-semibold text-[#292524]"
+                    className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-xs font-medium text-[#141413]"
                   >
                     Annulla
                   </button>
@@ -589,20 +593,19 @@ export default function TalkAndCollectView({
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(true)}
-                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E2DACB] bg-[#FCFBF7] px-2.5 py-1 text-xs font-medium text-[#57534E] hover:text-[#8C3B24]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-xs font-medium text-[#6C6A64] hover:text-[#C64545] sm:text-sm"
                 >
                   <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Svuota chat</span>
+                  <span>Nuova chiacchierata</span>
                 </button>
-              )
-            )}
+              ))}
           </div>
         )}
 
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] p-3 text-sm font-medium text-[#8C3B24]"
+            className="flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
@@ -616,6 +619,11 @@ export default function TalkAndCollectView({
           isSubmitting={isLoading}
           autoReadReplies={autoReadReplies}
           onToggleAutoRead={onToggleAutoRead}
+          handsFreeMode={handsFreeMode}
+          onToggleHandsFree={onToggleHandsFree}
+          handsFreeListeningTrigger={handsFreeListeningTrigger}
+          isAssistantSpeaking={Boolean(speakingMessageId)}
+          placeholder="Tocca «Tocca e Parla» per dettare una nota veloce, oppure scrivi qui..."
           submitLabel="Invia"
           largeTextMode={largeTextMode}
         />

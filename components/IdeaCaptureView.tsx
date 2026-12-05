@@ -3,10 +3,12 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Compass,
   Edit3,
   FileText,
   HelpCircle,
@@ -15,19 +17,22 @@ import {
   MessageSquareHeart,
   Save,
   Sparkles,
+  Target,
   Trash2,
   User,
 } from 'lucide-react';
 import {
-  FACT_TYPE_LABELS,
   IDEA_CATEGORY_LABELS,
+  getDisplayBookTitle,
   type IdeaCategory,
   type IdeaNote,
+  type ProjectRegistry,
 } from '@/lib/editorial';
 import MobileVoiceComposer from './MobileVoiceComposer';
 
 interface IdeaCaptureViewProps {
   ideas: IdeaNote[];
+  registry?: ProjectRegistry;
   isLoading: boolean;
   errorMessage: string | null;
   assistantFeedback: string | null;
@@ -47,36 +52,35 @@ interface IdeaCaptureViewProps {
   onDeleteIdea: (id: string) => void;
   onTurnIntoChapter: (idea: IdeaNote) => Promise<void>;
   onBuildChapterFromIdeas: (ideaIds: string[]) => Promise<void>;
+  onUpdateBookPurpose?: (patch: {
+    bookWorkingTitle?: string;
+    bookConcept?: string;
+    bookMeaning?: string;
+    writingGoals?: string;
+    targetReaders?: string;
+  }) => Promise<void>;
+  onOpenPhotoMemory?: () => void;
   importPanel?: React.ReactNode;
+  largeTextMode?: boolean;
 }
-
-const FACT_TYPE_CHOICES: {
-  id: IdeaNote['factType'];
-  label: string;
-}[] = [
-  { id: 'fatto_reale', label: 'Accaduto davvero' },
-  { id: 'ricordo_personale', label: 'Ricordo personale' },
-  { id: 'opinione', label: 'Mia opinione' },
-  { id: 'da_verificare', label: 'Da verificare' },
-  { id: 'ricostruzione', label: 'Ricostruzione' },
-];
 
 const CATEGORY_CHOICES: {
   id: IdeaCategory;
   label: string;
 }[] = [
-  { id: 'ricordo', label: 'Ricordo' },
+  { id: 'ricordo', label: 'Ricordo di vita' },
   { id: 'episodio', label: 'Episodio o scena' },
   { id: 'persona', label: 'Persona o luogo' },
-  { id: 'idea', label: 'Idea per il libro' },
-  { id: 'materiale', label: 'Foto o documento' },
-  { id: 'da_verificare', label: 'Cosa da verificare' },
+  { id: 'idea', label: 'Idea o scopo' },
+  { id: 'materiale', label: 'Lettera o documento' },
+  { id: 'da_verificare', label: 'Da controllare' },
 ];
 
-type FilterTab = 'tutti' | 'fatto_reale' | 'ricordo_personale' | 'opinione' | 'da_verificare';
+type SimpleFilterTab = 'tutti' | 'ricordo' | 'episodio' | 'persona' | 'idea' | 'da_verificare';
 
 export default function IdeaCaptureView({
   ideas,
+  registry,
   isLoading,
   errorMessage,
   assistantFeedback,
@@ -85,26 +89,58 @@ export default function IdeaCaptureView({
   onDeleteIdea,
   onTurnIntoChapter,
   onBuildChapterFromIdeas,
+  onUpdateBookPurpose,
+  onOpenPhotoMemory,
   importPanel,
+  largeTextMode = false,
 }: IdeaCaptureViewProps) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [category, setCategory] = useState<IdeaCategory>('ricordo');
-  const [factType, setFactType] =
-    useState<IdeaNote['factType']>('fatto_reale');
   const [showOptionalDetails, setShowOptionalDetails] = useState(false);
 
-  const [activeFilter, setActiveFilter] = useState<FilterTab>('tutti');
+  const [activeFilter, setActiveFilter] = useState<SimpleFilterTab>('tutti');
   const [savedBanner, setSavedBanner] = useState(false);
-
   const [selectedIdeaIds, setSelectedIdeaIds] = useState<string[]>([]);
 
+  // Scopo & Obiettivi inline editing
+  const [isEditingPurpose, setIsEditingPurpose] = useState(false);
+  const [purposeTitle, setPurposeTitle] = useState(registry?.bookWorkingTitle || '');
+  const [purposeMeaning, setPurposeMeaning] = useState(registry?.bookMeaning || '');
+  const [purposeGoals, setPurposeGoals] = useState(registry?.writingGoals || '');
+  const [purposeReaders, setPurposeReaders] = useState(registry?.targetReaders || '');
+  const [purposeConcept, setPurposeConcept] = useState(registry?.bookConcept || '');
+
+  // Note inline edit
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
-  const [editFactType, setEditFactType] =
-    useState<IdeaNote['factType']>('fatto_reale');
+  const [editCategory, setEditCategory] = useState<IdeaCategory>('ricordo');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const openPurposeEditor = () => {
+    setPurposeTitle(registry?.bookWorkingTitle || '');
+    setPurposeMeaning(registry?.bookMeaning || '');
+    setPurposeGoals(registry?.writingGoals || '');
+    setPurposeReaders(registry?.targetReaders || '');
+    setPurposeConcept(registry?.bookConcept || '');
+    setIsEditingPurpose(true);
+  };
+
+  const handleSavePurpose = async () => {
+    if (!onUpdateBookPurpose) {
+      setIsEditingPurpose(false);
+      return;
+    }
+    await onUpdateBookPurpose({
+      bookWorkingTitle: purposeTitle.trim(),
+      bookMeaning: purposeMeaning.trim(),
+      writingGoals: purposeGoals.trim(),
+      targetReaders: purposeReaders.trim(),
+      bookConcept: purposeConcept.trim(),
+    });
+    setIsEditingPurpose(false);
+  };
 
   const handleSave = async (askAssistant: boolean) => {
     const cleanContent = content.trim();
@@ -114,12 +150,20 @@ export default function IdeaCaptureView({
       cleanContent.split(/\s+/).slice(0, 6).join(' ') +
         (cleanContent.split(/\s+/).length > 6 ? '...' : '');
 
+    // Classificazione predefinita sicura dietro le quinte senza appesantire l'autore
+    const inferredFactType: IdeaNote['factType'] =
+      category === 'da_verificare'
+        ? 'da_verificare'
+        : category === 'idea'
+          ? 'opinione'
+          : 'ricordo_personale';
+
     await onSaveIdea(
       {
         title: autoTitle,
         content: cleanContent,
         category,
-        factType,
+        factType: inferredFactType,
       },
       askAssistant
     );
@@ -139,7 +183,7 @@ export default function IdeaCaptureView({
     setEditingId(idea.id);
     setEditTitle(idea.title);
     setEditContent(idea.content);
-    setEditFactType(idea.factType);
+    setEditCategory(idea.category);
     setConfirmDeleteId(null);
   };
 
@@ -149,7 +193,7 @@ export default function IdeaCaptureView({
     await onUpdateIdea(ideaId, {
       title: editTitle.trim() || clean.split(/\s+/).slice(0, 6).join(' '),
       content: clean,
-      factType: editFactType,
+      category: editCategory,
     });
     setEditingId(null);
   };
@@ -162,80 +206,249 @@ export default function IdeaCaptureView({
   };
 
   const filteredIdeas = ideas
-    .filter((item) => (activeFilter === 'tutti' ? true : item.factType === activeFilter))
+    .filter((item) => (activeFilter === 'tutti' ? true : item.category === activeFilter))
     .slice()
     .reverse();
 
+  const hasAnyPurposeInfo = Boolean(
+    registry?.bookMeaning?.trim() ||
+      registry?.writingGoals?.trim() ||
+      registry?.targetReaders?.trim() ||
+      registry?.bookConcept?.trim()
+  );
+
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {importPanel}
+    <div className="space-y-5">
+      {/* 1. Scheda Scopo e Obiettivi organizzati automaticamente */}
+      <section className="rounded-2xl border border-[#E6DFD8] bg-[#EFE9DE] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Target className="mt-1 h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#6C6A64]">
+                Organizzato automaticamente dalle tue parole
+              </p>
+              <h1 className="mt-0.5 font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413] sm:text-[28px]">
+                Scopo e Obiettivi · {getDisplayBookTitle(registry?.bookWorkingTitle)}
+              </h1>
+            </div>
+          </div>
 
-      {/* Compositore compatto */}
-      <section className="rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] p-4 sm:p-5">
-        <h1 className="font-serif text-xl font-semibold text-[#292524] sm:text-2xl">
-          Ricordi, Fatti e Idee
-        </h1>
-        <p className="mt-1 text-sm leading-relaxed text-[#57534E] sm:text-[15px]">
-          Scegli il tipo di appunto, poi tocca <strong>Parla</strong> o scrivi qui sotto.
-        </p>
-
-        <div className="mt-3.5 flex flex-wrap gap-1.5">
-          {FACT_TYPE_CHOICES.map((choice) => {
-            const selected = factType === choice.id;
-            return (
-              <button
-                key={choice.id}
-                type="button"
-                onClick={() => setFactType(choice.id)}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
-                  selected
-                    ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
-                    : 'border-[#D8CFC0] bg-[#F6F2EA] text-[#292524] hover:border-[#2B4C7E]'
-                }`}
-              >
-                {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                <span>{choice.label}</span>
-              </button>
-            );
-          })}
+          {onUpdateBookPurpose && !isEditingPurpose && (
+            <button
+              type="button"
+              onClick={openPurposeEditor}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:border-[#CC785C] sm:text-sm"
+            >
+              <Edit3 className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
+              <span>Aggiorna scopo</span>
+            </button>
+          )}
         </div>
 
-        <div className="mt-3.5">
+        {isEditingPurpose ? (
+          <div className="mt-4 space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="purpose-title" className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm">
+                  Titolo provvisorio del libro
+                </label>
+                <input
+                  id="purpose-title"
+                  type="text"
+                  value={purposeTitle}
+                  onChange={(e) => setPurposeTitle(e.target.value)}
+                  placeholder="Es. I miei ricordi di una vita"
+                  className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+                />
+              </div>
+              <div>
+                <label htmlFor="purpose-readers" className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm">
+                  A chi lo dedichi / Lettori
+                </label>
+                <input
+                  id="purpose-readers"
+                  type="text"
+                  value={purposeReaders}
+                  onChange={(e) => setPurposeReaders(e.target.value)}
+                  placeholder="Es. Ai miei figli, ai nipoti e agli amici"
+                  className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="purpose-meaning" className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm">
+                Perché scrivi questo libro (Scopo)
+              </label>
+              <input
+                id="purpose-meaning"
+                type="text"
+                value={purposeMeaning}
+                onChange={(e) => setPurposeMeaning(e.target.value)}
+                placeholder="Es. Lasciare viva la memoria della nostra famiglia"
+                className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="purpose-goals" className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm">
+                Cosa vuoi realizzare (Obiettivo)
+              </label>
+              <input
+                id="purpose-goals"
+                type="text"
+                value={purposeGoals}
+                onChange={(e) => setPurposeGoals(e.target.value)}
+                placeholder="Es. Stampare 10 copie da regalare a Natale"
+                className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="purpose-concept" className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm">
+                Di cosa parla in breve
+              </label>
+              <textarea
+                id="purpose-concept"
+                rows={2}
+                value={purposeConcept}
+                onChange={(e) => setPurposeConcept(e.target.value)}
+                placeholder="Una breve sintesi del racconto..."
+                className="w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3 text-sm text-[#141413]"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleSavePurpose()}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#B8674C]"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                <span>Salva scopo</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsEditingPurpose(false)}
+                className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-1.5 text-sm font-medium text-[#141413]"
+              >
+                Annulla
+              </button>
+            </div>
+          </div>
+        ) : hasAnyPurposeInfo ? (
+          <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {registry?.bookMeaning && (
+              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
+                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#A9583E]">
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Scopo del libro</span>
+                </dt>
+                <dd className="mt-1 text-sm leading-relaxed text-[#141413]">
+                  {registry.bookMeaning}
+                </dd>
+              </div>
+            )}
+            {registry?.writingGoals && (
+              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
+                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#A9583E]">
+                  <Target className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Obiettivo</span>
+                </dt>
+                <dd className="mt-1 text-sm leading-relaxed text-[#141413]">
+                  {registry.writingGoals}
+                </dd>
+              </div>
+            )}
+            {registry?.targetReaders && (
+              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
+                <dt className="text-xs font-medium uppercase tracking-wider text-[#6C6A64]">
+                  A chi è dedicato
+                </dt>
+                <dd className="mt-1 text-sm leading-relaxed text-[#141413]">
+                  {registry.targetReaders}
+                </dd>
+              </div>
+            )}
+            {registry?.bookConcept && (
+              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
+                <dt className="text-xs font-medium uppercase tracking-wider text-[#6C6A64]">
+                  Idea centrale
+                </dt>
+                <dd className="mt-1 text-sm leading-relaxed text-[#141413]">
+                  {registry.bookConcept}
+                </dd>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <p className="mt-2.5 text-sm leading-relaxed text-[#3D3D3A]">
+            Mentre racconti o lasci note veloci a voce, qui compaiono in automatico il perché del libro, i destinatari e i tuoi obiettivi.
+          </p>
+        )}
+      </section>
+
+      {/* 2. Prendi Nota Veloce (vocale o testo, ZERO classificazioni obbligatorie) */}
+      <section className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413] sm:text-[28px]">
+              Prendi Nota Veloce
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-[#6C6A64] sm:text-[15px]">
+              Ti è venuto in mente un ricordo, un nome o una frase bella? Tocca <strong className="text-[#141413]">Parla</strong> o scrivi subito qui: poi li sistemo io nei capitoli.
+            </p>
+          </div>
+          {onOpenPhotoMemory && (
+            <button
+              type="button"
+              onClick={onOpenPhotoMemory}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#CC785C]/35 bg-[#FAF2EE] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#F5E7E0]"
+            >
+              <Camera className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+              <span>Racconta da una foto</span>
+            </button>
+          )}
+        </div>
+
+        <div className="mt-4">
           <MobileVoiceComposer
             id="idea-voice-input"
             value={content}
             onChange={setContent}
             onSubmit={() => void handleSave(true)}
             isSubmitting={isLoading}
-            placeholder="Racconta a voce o scrivi qui il ricordo, il fatto o la persona..."
-            submitLabel="Salva nel libro"
+            placeholder="Racconta a voce o scrivi un appunto veloce..."
+            submitLabel="Salva e Sistema nel Libro"
             showSaveDraftButton
             onSaveDraftOnly={() => void handleSave(false)}
-            saveDraftLabel="Salva qui"
+            saveDraftLabel="Salva subito"
+            largeTextMode={largeTextMode}
           />
         </div>
 
-        <div className="mt-2.5">
+        <div className="mt-3">
           <button
             type="button"
             onClick={() => setShowOptionalDetails((p) => !p)}
             aria-expanded={showOptionalDetails}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#2B4C7E] sm:text-sm"
+            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-[#A9583E] hover:text-[#141413] sm:text-sm"
           >
             {showOptionalDetails ? (
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
             ) : (
               <ChevronDown className="h-4 w-4" aria-hidden="true" />
             )}
-            <span>Titolo breve o categoria (facoltativo)</span>
+            <span>Titolo o tipo di appunto (facoltativo)</span>
           </button>
 
           {showOptionalDetails && (
-            <div className="mt-2.5 space-y-3 rounded-xl border border-[#E2DACB] bg-[#F6F2EA] p-3.5">
+            <div className="mt-2.5 space-y-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
               <div>
                 <label
                   htmlFor="idea-title-input"
-                  className="mb-1 block text-xs font-semibold text-[#292524] sm:text-sm"
+                  className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm"
                 >
                   Titolo breve
                 </label>
@@ -245,13 +458,13 @@ export default function IdeaCaptureView({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Es. Il primo giorno di lavoro nel 1974"
-                  className="min-h-[42px] w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-1.5 text-sm text-[#292524] placeholder:text-[#78716C] focus:border-[#2B4C7E]"
+                  className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-sm text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:outline-none"
                 />
               </div>
 
               <div>
-                <p className="mb-1.5 text-xs font-semibold text-[#292524] sm:text-sm">
-                  Argomento:
+                <p className="mb-1.5 text-xs font-medium text-[#141413] sm:text-sm">
+                  Che tipo di appunto è?
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {CATEGORY_CHOICES.map((cat) => {
@@ -261,10 +474,10 @@ export default function IdeaCaptureView({
                         key={cat.id}
                         type="button"
                         onClick={() => setCategory(cat.id)}
-                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                           selected
-                            ? 'border-[#2F6649] bg-[#2F6649] text-white'
-                            : 'border-[#D8CFC0] bg-white text-[#292524] hover:border-[#2F6649]'
+                            ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
+                            : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#141413] hover:border-[#CC785C]'
                         }`}
                       >
                         {cat.id === 'idea' && <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -284,17 +497,17 @@ export default function IdeaCaptureView({
         {savedBanner && (
           <div
             role="status"
-            className="mt-3 flex items-center gap-2 rounded-xl border border-[#2F6649]/30 bg-[#EDF5F0] px-3.5 py-2.5 text-sm font-semibold text-[#2F6649]"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-[#2E6B46]/25 bg-[#F2F8F4] px-3.5 py-2.5 text-sm font-medium text-[#2E6B46]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Salvato! Lo trovi subito qui sotto e pronto per i capitoli.</span>
+            <span>Nota salvata! La trovi subito qui sotto.</span>
           </div>
         )}
 
         {errorMessage && (
           <div
             role="alert"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] p-3 text-sm font-medium text-[#8C3B24]"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
@@ -302,28 +515,30 @@ export default function IdeaCaptureView({
         )}
 
         {assistantFeedback && (
-          <div className="mt-3 rounded-xl border border-[#E2DACB] bg-[#F6F2EA] p-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2B4C7E] sm:text-sm">
+          <div className="mt-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#A9583E] sm:text-sm">
               <MessageSquareHeart className="h-4 w-4" aria-hidden="true" />
               <span>Nota dell’assistente:</span>
             </div>
-            <p className="mt-1 text-sm leading-relaxed text-[#292524]">
+            <p className="mt-1 text-sm leading-relaxed text-[#3D3D3A]">
               {assistantFeedback}
             </p>
           </div>
         )}
       </section>
 
-      {/* Elenco appunti salvati */}
-      <section className="rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] p-4 sm:p-5">
+      {importPanel}
+
+      {/* 3. Elenco appunti salvati organizzati per tema */}
+      <section className="rounded-2xl border border-[#E6DFD8] bg-[#F5F0E8] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h2 className="font-serif text-lg font-semibold text-[#292524] sm:text-xl">
-              I tuoi appunti salvati ({ideas.length})
+            <h2 className="font-serif text-xl font-normal tracking-[-0.015em] text-[#141413] sm:text-2xl">
+              I tuoi appunti salvati (<span className="font-mono text-lg tabular-nums">{ideas.length}</span>)
             </h2>
             {ideas.length > 0 && (
-              <p className="mt-0.5 text-xs text-[#57534E] sm:text-sm">
-                Spunta più ricordi insieme se vuoi unirli in un unico capitolo.
+              <p className="mt-0.5 text-xs text-[#6C6A64] sm:text-sm">
+                Tocca <strong className="text-[#141413]">Trasforma in capitolo</strong> su un appunto oppure spuntane diversi per unirli.
               </p>
             )}
           </div>
@@ -333,27 +548,28 @@ export default function IdeaCaptureView({
               type="button"
               onClick={() => void handleBuildSelected()}
               disabled={isLoading}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#2F6649] px-3.5 py-2 text-sm font-semibold text-white hover:bg-[#245039] disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
               )}
-              <span>Scrivi capitolo dai {selectedIdeaIds.length} scelti</span>
+              <span>Unisci i {selectedIdeaIds.length} scelti in un capitolo</span>
             </button>
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-3.5 flex flex-wrap gap-1.5">
           {(
             [
               { id: 'tutti', label: 'Tutti' },
-              { id: 'fatto_reale', label: 'Accaduti davvero' },
-              { id: 'ricordo_personale', label: 'Ricordi personali' },
-              { id: 'opinione', label: 'Opinioni' },
-              { id: 'da_verificare', label: 'Da verificare' },
-            ] as { id: FilterTab; label: string }[]
+              { id: 'ricordo', label: 'Ricordi di vita' },
+              { id: 'episodio', label: 'Episodi e scene' },
+              { id: 'persona', label: 'Persone e luoghi' },
+              { id: 'idea', label: 'Idee e scopo' },
+              { id: 'da_verificare', label: 'Da controllare' },
+            ] as { id: SimpleFilterTab; label: string }[]
           ).map((tab) => {
             const active = activeFilter === tab.id;
             return (
@@ -361,10 +577,10 @@ export default function IdeaCaptureView({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveFilter(tab.id)}
-                className={`min-h-[36px] rounded-xl border px-3 py-1 text-xs font-semibold transition-colors sm:text-sm ${
+                className={`min-h-[36px] rounded-xl border px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${
                   active
-                    ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
-                    : 'border-[#D8CFC0] bg-[#F6F2EA] text-[#292524] hover:bg-white'
+                    ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
+                    : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#3D3D3A] hover:border-[#CC785C]'
                 }`}
               >
                 {tab.label}
@@ -374,16 +590,15 @@ export default function IdeaCaptureView({
         </div>
 
         {filteredIdeas.length === 0 ? (
-          <p className="mt-3.5 rounded-xl border border-[#E2DACB] bg-[#F6F2EA] p-4 text-sm text-[#57534E]">
+          <p className="mt-4 rounded-xl border border-dashed border-[#E6DFD8] bg-[#FFFFFF] p-5 text-sm text-[#6C6A64]">
             {ideas.length === 0
-              ? 'Non hai ancora salvato nessun appunto qui. Racconta il primo qui sopra: resterà sempre ordinato e al sicuro.'
-              : 'Nessun appunto in questa categoria al momento.'}
+              ? 'Non hai ancora salvato nessun appunto qui. Racconta il primo qui sopra a voce o scrivendo.'
+              : 'Nessun appunto in questa sezione al momento.'}
           </p>
         ) : (
-          <div className="mt-3.5 space-y-2.5">
+          <div className="mt-4 space-y-2.5">
             {filteredIdeas.map((idea) => {
               const catLabel = IDEA_CATEGORY_LABELS[idea.category];
-              const factLabel = FACT_TYPE_LABELS[idea.factType];
               const isSelected = selectedIdeaIds.includes(idea.id);
               const isEditing = editingId === idea.id;
               const isConfirmingDelete = confirmDeleteId === idea.id;
@@ -391,15 +606,15 @@ export default function IdeaCaptureView({
               return (
                 <article
                   key={idea.id}
-                  className={`rounded-xl border p-3.5 transition-colors ${
+                  className={`rounded-xl border p-4 transition-colors ${
                     isSelected
-                      ? 'border-[#2F6649] bg-[#EDF5F0]/60'
-                      : 'border-[#E2DACB] bg-[#F6F2EA]/70'
+                      ? 'border-[#CC785C] bg-[#FFFDF9]'
+                      : 'border-[#E6DFD8] bg-[#FFFFFF]'
                   }`}
                 >
                   {isEditing ? (
                     <div className="space-y-2.5">
-                      <p className="text-xs font-semibold text-[#2B4C7E]">
+                      <p className="text-xs font-medium text-[#A9583E]">
                         Modifica appunto
                       </p>
                       <input
@@ -407,18 +622,18 @@ export default function IdeaCaptureView({
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         aria-label="Titolo dell'appunto"
-                        className="min-h-[42px] w-full rounded-xl border border-[#D8CFC0] bg-white px-3 py-1.5 text-sm font-semibold text-[#292524]"
+                        className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413]"
                       />
                       <div className="flex flex-wrap gap-1.5">
-                        {FACT_TYPE_CHOICES.map((c) => (
+                        {CATEGORY_CHOICES.map((c) => (
                           <button
                             key={c.id}
                             type="button"
-                            onClick={() => setEditFactType(c.id)}
-                            className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-semibold ${
-                              editFactType === c.id
-                                ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
-                                : 'border-[#D8CFC0] bg-white text-[#292524]'
+                            onClick={() => setEditCategory(c.id)}
+                            className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                              editCategory === c.id
+                                ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
+                                : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413]'
                             }`}
                           >
                             {c.label}
@@ -430,14 +645,14 @@ export default function IdeaCaptureView({
                         value={editContent}
                         onChange={(e) => setEditContent(e.target.value)}
                         aria-label="Testo dell'appunto"
-                        className="w-full rounded-xl border border-[#D8CFC0] bg-white p-3 text-sm leading-relaxed text-[#292524] sm:text-[15px]"
+                        className="w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3 text-sm leading-relaxed text-[#141413] sm:text-[15px]"
                       />
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => void handleSaveEdit(idea.id)}
                           disabled={!editContent.trim()}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2F6649] px-3.5 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-3.5 py-1.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-50"
                         >
                           <Save className="h-4 w-4" aria-hidden="true" />
                           <span>Salva</span>
@@ -445,7 +660,7 @@ export default function IdeaCaptureView({
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="min-h-[40px] rounded-xl border border-[#D8CFC0] bg-white px-3.5 py-1.5 text-sm font-semibold text-[#292524]"
+                          className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
                         >
                           Annulla
                         </button>
@@ -454,7 +669,7 @@ export default function IdeaCaptureView({
                   ) : (
                     <>
                       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex items-start gap-2.5 min-w-0">
+                        <div className="flex items-start gap-3 min-w-0">
                           <button
                             type="button"
                             role="checkbox"
@@ -463,25 +678,18 @@ export default function IdeaCaptureView({
                             onClick={() => toggleSelectIdea(idea.id)}
                             className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                               isSelected
-                                ? 'border-[#2F6649] bg-[#2F6649] text-white'
-                                : 'border-[#C6BFB3] bg-white text-transparent hover:border-[#2F6649]'
+                                ? 'border-[#CC785C] bg-[#CC785C] text-[#FFFFFF]'
+                                : 'border-[#E6DFD8] bg-[#FAF9F5] text-transparent hover:border-[#CC785C]'
                             }`}
                           >
                             <Check className="h-4 w-4" aria-hidden="true" />
                           </button>
 
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                              <span className="rounded-md bg-[#EDF2F8] px-2 py-0.5 text-[#2B4C7E]">
-                                {factLabel}
-                              </span>
-                              {catLabel !== factLabel && (
-                                <span className="rounded-md border border-[#E2DACB] bg-white px-2 py-0.5 text-[#57534E]">
-                                  {catLabel}
-                                </span>
-                              )}
-                            </div>
-                            <h3 className="mt-1 font-serif text-base font-semibold text-[#292524] sm:text-lg">
+                            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+                              {catLabel}
+                            </p>
+                            <h3 className="mt-0.5 font-serif text-lg font-medium text-[#141413]">
                               {idea.title}
                             </h3>
                           </div>
@@ -492,16 +700,16 @@ export default function IdeaCaptureView({
                             type="button"
                             onClick={() => void onTurnIntoChapter(idea)}
                             disabled={isLoading}
-                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#2B4C7E] px-3 py-1 text-xs font-semibold text-white hover:bg-[#1E3A63] disabled:opacity-50"
+                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#181715] px-3 py-1 text-xs font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-50"
                           >
-                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Scrivi capitolo</span>
+                            <Sparkles className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
+                            <span>Trasforma in capitolo</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => startEditing(idea)}
-                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#D8CFC0] bg-white px-2.5 py-1 text-xs font-semibold text-[#292524] hover:bg-[#EFEAE0]"
+                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE]"
                           >
                             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Modifica</span>
@@ -515,14 +723,14 @@ export default function IdeaCaptureView({
                                   onDeleteIdea(idea.id);
                                   setConfirmDeleteId(null);
                                 }}
-                                className="min-h-[38px] rounded-lg bg-[#8C3B24] px-2.5 py-1 text-xs font-semibold text-white"
+                                className="min-h-[38px] rounded-lg bg-[#C64545] px-2.5 py-1 text-xs font-semibold text-[#FFFFFF]"
                               >
                                 Elimina
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="min-h-[38px] rounded-lg border border-[#D8CFC0] bg-white px-2.5 py-1 text-xs font-semibold text-[#292524]"
+                                className="min-h-[38px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413]"
                               >
                                 Annulla
                               </button>
@@ -532,7 +740,7 @@ export default function IdeaCaptureView({
                               type="button"
                               onClick={() => setConfirmDeleteId(idea.id)}
                               aria-label={`Elimina ${idea.title}`}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E2DACB] bg-white px-2.5 py-1 text-xs font-medium text-[#57534E] hover:text-[#8C3B24]"
+                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#6C6A64] hover:border-[#C64545] hover:text-[#A63535]"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Elimina</span>
@@ -541,7 +749,11 @@ export default function IdeaCaptureView({
                         </div>
                       </div>
 
-                      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#292524] sm:text-[15px]">
+                      <p
+                        className={`mt-2.5 whitespace-pre-wrap leading-relaxed text-[#3D3D3A] ${
+                          largeTextMode ? 'text-base sm:text-[17px]' : 'text-sm sm:text-[15px]'
+                        }`}
+                      >
                         {idea.content}
                       </p>
                     </>

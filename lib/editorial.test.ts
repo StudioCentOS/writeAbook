@@ -25,6 +25,7 @@ import {
   getInterviewProgressSummary,
   migrateProjectState,
   moveBookChapter,
+  sanitizeCoverSvg,
   transitionChapterStatus,
   transitionDraftStatus,
   updateBookChapterManually,
@@ -33,6 +34,10 @@ import {
   type BookChapter,
   type DraftEntry,
 } from './editorial';
+import {
+  resolveCoverArtworkDataUrl,
+  svgMarkupToDataUrl,
+} from './coverStorage';
 
 test('createInitialProjectState initializes generic 7-phase interview without hardcoded personal names', () => {
   const state = createInitialProjectState();
@@ -505,3 +510,43 @@ test('applyOnboardingBlueprint configures style, meaning, goals, frequency, info
   assert.match(configured.messages[0].content, /Cronache della Collina/);
 });
 
+test('sanitizeCoverSvg strips scripts, event handlers, external hrefs, and ensures viewBox and xmlns', () => {
+  const dirty = `
+    Preamble
+    <svg onclick="alert(1)"><script>fetch('https://evil.test')</script><foreignObject><div>bad</div></foreignObject><image href="https://evil.test/x.png" /><path d="M0 0 L10 10" onload="evil()" /></svg>
+    Trailing
+  `;
+  const clean = sanitizeCoverSvg(dirty);
+  assert.ok(clean.startsWith('<svg '));
+  assert.ok(clean.endsWith('</svg>'));
+  assert.ok(!/script/i.test(clean));
+  assert.ok(!/foreignObject/i.test(clean));
+  assert.ok(!/onclick|onload|javascript:/i.test(clean));
+  assert.ok(!/https:\/\/evil\.test/i.test(clean));
+  assert.match(clean, /viewBox="0 0 800 1200"/);
+  assert.match(clean, /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.equal(sanitizeCoverSvg('not an svg at all'), '');
+});
+
+test('svgMarkupToDataUrl and resolveCoverArtworkDataUrl prioritize safe uploaded image or sanitized SVG', () => {
+  const svgUrl = svgMarkupToDataUrl('<svg viewBox="0 0 800 1200"><rect width="800" height="1200" /></svg>');
+  assert.ok(svgUrl?.startsWith('data:image/svg+xml;charset=utf-8,'));
+
+  const resolvedSvg = resolveCoverArtworkDataUrl({
+    bookId: 'b1',
+    artStyle: 'incisione',
+    svgMarkup: '<svg viewBox="0 0 800 1200"><circle cx="400" cy="600" r="80" /></svg>',
+    updatedAt: '2026-12-05T00:00:00.000Z',
+  });
+  assert.ok(resolvedSvg?.startsWith('data:image/svg+xml;charset=utf-8,'));
+
+  const resolvedCustom = resolveCoverArtworkDataUrl({
+    bookId: 'b1',
+    artStyle: 'minimale',
+    svgMarkup: '<svg viewBox="0 0 800 1200"><circle cx="400" cy="600" r="80" /></svg>',
+    customImageDataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+    updatedAt: '2026-12-05T00:00:00.000Z',
+  });
+  assert.equal(resolvedCustom, 'data:image/png;base64,iVBORw0KGgo=');
+  assert.equal(resolveCoverArtworkDataUrl(null), null);
+});

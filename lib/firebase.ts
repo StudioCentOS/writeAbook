@@ -2,10 +2,16 @@
 
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
+  createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
+  linkWithPopup,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
+  type AuthError,
   type User,
 } from 'firebase/auth';
 import {
@@ -40,6 +46,19 @@ import {
   type ProjectFormat,
   type ProjectState,
 } from './editorial';
+import {
+  DEFAULT_LOGIN_EMAIL_DOMAIN,
+  formatFirebaseAuthErrorItalian,
+  formatFirestoreSyncErrorItalian,
+  normalizeLoginEmail,
+} from './authHelpers';
+
+export {
+  DEFAULT_LOGIN_EMAIL_DOMAIN,
+  formatFirebaseAuthErrorItalian,
+  formatFirestoreSyncErrorItalian,
+  normalizeLoginEmail,
+};
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const fallbackDbId =
@@ -143,6 +162,50 @@ export async function testConnection(): Promise<void> {
   }
 }
 
+
+export async function signInWithEmailForSync(
+  identifier: string,
+  password: string
+): Promise<User> {
+  const email = normalizeLoginEmail(identifier);
+  if (!email) {
+    throw new Error('Inserisci il tuo nome utente o indirizzo email.');
+  }
+  if (!password) {
+    throw new Error('Inserisci la password.');
+  }
+  const credential = await signInWithEmailAndPassword(auth, email, password);
+  return credential.user;
+}
+
+export async function registerWithEmailForSync(
+  identifier: string,
+  password: string,
+  displayName?: string
+): Promise<User> {
+  const email = normalizeLoginEmail(identifier);
+  if (!email) {
+    throw new Error('Inserisci un nome utente o un indirizzo email.');
+  }
+  if (password.length < 6) {
+    throw new Error('La password deve contenere almeno 6 caratteri.');
+  }
+  const credential = await createUserWithEmailAndPassword(auth, email, password);
+  const cleanName = displayName?.trim();
+  if (cleanName) {
+    await updateProfile(credential.user, { displayName: cleanName });
+  }
+  return credential.user;
+}
+
+export async function sendPasswordResetForSync(identifier: string): Promise<void> {
+  const email = normalizeLoginEmail(identifier);
+  if (!email) {
+    throw new Error('Inserisci prima il tuo indirizzo email.');
+  }
+  await sendPasswordResetEmail(auth, email);
+}
+
 export async function signInWithGoogleForSync(): Promise<User> {
   const credential = await signInWithPopup(auth, googleProvider);
   const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
@@ -154,6 +217,45 @@ export async function requestGoogleWorkspaceOAuthToken(): Promise<{
   user: User;
   accessToken: string;
 }> {
+  const currentUser = auth.currentUser;
+  const hasGoogleLinked = Boolean(
+    currentUser?.providerData.some((p) => p.providerId === 'google.com')
+  );
+
+  if (currentUser && !hasGoogleLinked) {
+    try {
+      const linked = await linkWithPopup(currentUser, googleProvider);
+      const oauthCred = GoogleAuthProvider.credentialFromResult(linked);
+      if (!oauthCred?.accessToken) {
+        throw new Error(
+          'Google non ha restituito i permessi per Google Drive e NotebookLM. Riprova spuntando gli accessi richiesti.'
+        );
+      }
+      cachedGoogleAccessToken = oauthCred.accessToken;
+      return { user: linked.user, accessToken: oauthCred.accessToken };
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (
+        code === 'auth/credential-already-in-use' ||
+        code === 'auth/email-already-in-use' ||
+        code === 'auth/provider-already-linked'
+      ) {
+        const errCred = GoogleAuthProvider.credentialFromError(err as AuthError);
+        if (errCred?.accessToken) {
+          cachedGoogleAccessToken = errCred.accessToken;
+          return { user: currentUser, accessToken: errCred.accessToken };
+        }
+        throw new Error(
+          'Questo account Google è già collegato a un altro profilo. Per usare Drive o NotebookLM con questo indirizzo Google, esci e accedi con Google.'
+        );
+      }
+      throw err;
+    }
+  }
+
   const credential = await signInWithPopup(auth, googleProvider);
   const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
   if (!oauthCred?.accessToken) {
@@ -379,52 +481,78 @@ export async function createBookInFirestore(
 ): Promise<FoundBookRecord> {
   const email = user.email?.trim() || '';
   if (!email) {
-    throw new Error('L’account Google non ha un indirizzo email verificabile.');
+    throw new Error('L’account non ha un indirizzo email associato.');
   }
 
-  const candidateId = sanitizeFirestoreId(
-    localState.id || `book_${user.uid}_${Date.now()}`,
-    'book'
-  );
-  const existingRef = doc(db, 'books', candidateId);
+  const isDefaultLocalId =
+    !localState.id ||
+    localState.id === 'libro-principale' ||
+    localState.id === 'book_default';
+  const candidateId = isDefaultLocalId
+    ? sanitizeFirestoreId(`book_${user.uid.slice(0, 12)}_${Date.now()}`, 'book')
+    : sanitizeFirestoreId(localState.id, 'book');
   let targetBookId = candidateId;
 
-  try {
-    const existingSnap = await getDoc(existingRef);
-    if (existingSnap.exists()) {
-      const existingData = existingSnap.data() as BookProjectDocData;
-      if (existingData.ownerId === user.uid) {
-        return {
-          bookId: candidateId,
-          isOwner: true,
-          ownerEmail: existingData.ownerEmail,
-        };
+  if (!isDefaultLocalId) {
+    const existingRef = doc(db, 'books', candidateId);
+    try {
+      const existingSnap = await getDoc(existingRef);
+      if (existingSnap.exists()) {
+        const existingData = existingSnap.data() as BookProjectDocData;
+        if (existingData.ownerId === user.uid) {
+          return {
+            bookId: candidateId,
+            isOwner: true,
+            ownerEmail: existingData.ownerEmail,
+          };
+        }
+        targetBookId = sanitizeFirestoreId(`${candidateId}_${user.uid.slice(0, 8)}`, 'book');
       }
-      targetBookId = sanitizeFirestoreId(`${candidateId}_${user.uid.slice(0, 8)}`, 'book');
+    } catch {
+      // Doc doesn't exist or cannot be read because unowned; fall back to a unique user-scoped ID
+      targetBookId = sanitizeFirestoreId(`book_${user.uid.slice(0, 12)}_${Date.now()}`, 'book');
     }
-  } catch {
-    // Doc doesn't exist or cannot be read because unowned; fall back to a unique user-scoped ID
-    targetBookId = sanitizeFirestoreId(`book_${user.uid.slice(0, 12)}_${Date.now()}`, 'book');
   }
 
+  const stateToSave: ProjectState =
+    !localState.registry.authorName?.trim() && user.displayName?.trim()
+      ? {
+          ...localState,
+          registry: {
+            ...localState.registry,
+            authorName: user.displayName.trim(),
+          },
+        }
+      : localState;
+
   const docPath = `books/${targetBookId}`;
-  const batch = writeBatch(db);
   const bookRef = doc(db, 'books', targetBookId);
 
   const initialPayload = {
     ownerId: sanitizeFirestoreId(user.uid),
     ownerEmail: email.slice(0, 254),
-    ...buildBookMetadataPayload(localState, true),
+    ...buildBookMetadataPayload(stateToSave, true),
     createdAt: serverTimestamp(),
   };
 
-  batch.set(bookRef, initialPayload);
-  await seedBookSubcollectionsBatch(batch, targetBookId, user.uid, localState);
-
   try {
-    await batch.commit();
+    await setDoc(bookRef, initialPayload);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, docPath);
+  }
+
+  const hasSubItems =
+    stateToSave.chapters.length > 0 ||
+    stateToSave.ideas.length > 0 ||
+    stateToSave.messages.length > 0;
+  if (hasSubItems) {
+    const subBatch = writeBatch(db);
+    await seedBookSubcollectionsBatch(subBatch, targetBookId, user.uid, stateToSave);
+    try {
+      await subBatch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `${docPath}/messages`);
+    }
   }
 
   return {
@@ -506,7 +634,7 @@ export async function listBooksForUser(user: User): Promise<CloudBookEntry[]> {
       });
     }
 
-    if (email) {
+    if (email && user.emailVerified) {
       const collabLowerSnap = await getDocs(
         query(
           collection(db, booksPath),
@@ -555,7 +683,7 @@ export async function findOrCreateBookForUser(
   const booksPath = 'books';
   const email = user.email?.trim() || '';
   if (!email) {
-    throw new Error('L’account Google non ha un indirizzo email verificabile.');
+    throw new Error('L’account non ha un indirizzo email associato.');
   }
 
   let matchedDoc: { id: string; ownerId: string; ownerEmail: string } | null = null;
@@ -568,7 +696,7 @@ export async function findOrCreateBookForUser(
       const d = ownedSnap.docs[0];
       const data = d.data() as BookProjectDocData;
       matchedDoc = { id: d.id, ownerId: data.ownerId, ownerEmail: data.ownerEmail };
-    } else {
+    } else if (user.emailVerified) {
       const collabLowerSnap = await getDocs(
         query(
           collection(db, booksPath),
@@ -580,19 +708,6 @@ export async function findOrCreateBookForUser(
         const d = collabLowerSnap.docs[0];
         const data = d.data() as BookProjectDocData;
         matchedDoc = { id: d.id, ownerId: data.ownerId, ownerEmail: data.ownerEmail };
-      } else if (email !== email.toLowerCase()) {
-        const collabExactSnap = await getDocs(
-          query(
-            collection(db, booksPath),
-            where('collaboratorEmails', 'array-contains', email),
-            limit(1)
-          )
-        );
-        if (!collabExactSnap.empty) {
-          const d = collabExactSnap.docs[0];
-          const data = d.data() as BookProjectDocData;
-          matchedDoc = { id: d.id, ownerId: data.ownerId, ownerEmail: data.ownerEmail };
-        }
       }
     }
   } catch (error) {

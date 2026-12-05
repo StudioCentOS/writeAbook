@@ -55,30 +55,30 @@ interface BookAgentPanelProps {
 const ONE_TAP_MISSIONS = [
   {
     id: 'full-book',
-    label: 'Organizza e scrivi tutto il libro dai miei ricordi',
+    label: 'Organizza gli appunti e scrivi i capitoli del libro',
     instruction:
-      'Leggi tutto lo stato del mio libro, controlla i ricordi già raccolti, proponi eventuali nuovi ricordi ordinati e prepara o migliora i capitoli completi senza toccare quelli già approvati. Verifica anche lo stile e dimmi il prossimo passo.',
+      'Leggi tutto lo stato del mio libro, controlla gli appunti già raccolti, proponi eventuali nuovi appunti ordinati per scopo e prepara o migliora i capitoli completi senza toccare quelli già approvati. Verifica anche lo stile e dimmi il prossimo passo.',
     icon: Wand2,
   },
   {
     id: 'audit-kdp',
-    label: 'Controlla stile, errori e cosa manca per Amazon KDP',
+    label: 'Controlla scorrevolezza e cosa manca per stampare',
     instruction:
-      'Controlla la qualità letteraria dei testi (stile, naturalezza, zero frasi fatte) e verifica esattamente cosa manca per preparare copertina e scheda Amazon KDP.',
+      'Controlla la qualità letteraria dei testi (stile, naturalezza, zero frasi fatte) e verifica esattamente cosa manca per preparare copertina e stampa del libro.',
     icon: ShieldCheck,
   },
   {
     id: 'cover-title',
-    label: 'Proponi titolo, copertina e presentazione del libro',
+    label: 'Proponi titolo, copertina e presentazione sul retro',
     instruction:
-      'Leggi tutto ciò che ho raccontato e preparami 3 proposte complete di titolo, sottotitolo, frase di copertina, stile grafico e scheda Amazon KDP fedeli alle mie parole.',
+      'Leggi tutto ciò che ho raccontato e preparami 3 proposte complete di titolo, sottotitolo, frase di copertina, stile grafico e presentazione fedeli alle mie parole.',
     icon: Palette,
   },
   {
     id: 'sync-all',
-    label: 'Controlla e prepara invio su NotebookLM e Google Drive',
+    label: 'Prepara salvataggio su Google Drive e taccuino esterno',
     instruction:
-      'Controlla i miei taccuini Google NotebookLM via MCP e la cartella Google Drive, poi prepara l’aggiornamento completo del libro su entrambi dopo la mia conferma.',
+      'Controlla i miei taccuini Google NotebookLM e la cartella Google Drive, poi prepara l’aggiornamento completo del libro su entrambi dopo la mia conferma.',
     icon: Cloud,
   },
 ] as const;
@@ -211,36 +211,35 @@ export default function BookAgentPanel({
   return (
     <section
       aria-label="Agente Regista Interno del Libro"
-      className="space-y-4 rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] p-4 sm:p-5"
+      className="space-y-4 rounded-2xl border border-[#E6DFD8] bg-[#FAF9F5] p-5 sm:p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2.5">
-        <div className="flex items-start gap-2.5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2B4C7E] text-white">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CC785C] text-[#FFFFFF]">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="font-serif text-lg font-semibold text-[#292524] sm:text-xl">
-              Agente Completo del Libro
+            <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413]">
+              Assistente Completo del Libro
             </h2>
             <p
-              className={`mt-0.5 leading-relaxed text-[#57534E] ${
+              className={`mt-1 leading-relaxed text-[#6C6A64] ${
                 largeTextMode ? 'text-[15px] sm:text-base' : 'text-sm'
               }`}
             >
-              Chiedi a voce o tocca un pulsante: l’agente legge i ricordi, controlla stile e fatti, prepara capitoli, copertina KDP e collega NotebookLM e Drive. <strong>Decidi sempre tu prima di salvare.</strong>
+              Chiedi a voce o tocca un pulsante: legge i tuoi appunti, li mette in ordine per scopo e prepara capitoli, titolo e copertina. <strong className="text-[#141413]">Decidi sempre tu prima di salvare.</strong>
             </p>
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#E2DACB] bg-[#F6F2EA] px-3 py-1.5 text-xs font-semibold text-[#57534E]">
-          Pronto al <strong className="text-[#292524]">{readinessPercent}%</strong> · {readiness.totalWords} parole · Google{' '}
-          {hasGoogleToken ? 'collegato' : 'da collegare'}
+        <div className="rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3 py-1.5 font-mono text-xs text-[#6C6A64] tabular-nums">
+          Pronto al <strong className="text-[#141413]">{readinessPercent}%</strong> · {readiness.totalWords} parole
         </div>
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#57534E]">
-          Azioni automatiche con un tocco
+        <p className="mb-2 font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+          Cosa vuoi fare adesso?
         </p>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {ONE_TAP_MISSIONS.map((mission) => {
@@ -251,11 +250,11 @@ export default function BookAgentPanel({
                 type="button"
                 disabled={isRunning}
                 onClick={() => void runAgentMission(mission.instruction)}
-                className={`flex min-h-[48px] items-center gap-2.5 rounded-xl border border-[#D8CFC0] bg-[#F6F2EA] px-3.5 py-2.5 text-left font-semibold text-[#292524] transition-colors hover:border-[#2B4C7E] hover:bg-[#EDF2F8]/70 disabled:opacity-55 ${
+                className={`flex min-h-[48px] items-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-2.5 text-left font-medium text-[#141413] transition-colors hover:border-[#CC785C] hover:bg-[#F5F0E8] disabled:opacity-55 ${
                   largeTextMode ? 'text-[15px]' : 'text-sm'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0 text-[#2B4C7E]" aria-hidden="true" />
+                <Icon className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
                 <span>{mission.label}</span>
               </button>
             );
@@ -266,17 +265,17 @@ export default function BookAgentPanel({
           <button
             type="button"
             onClick={onOpenFileImport}
-            className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#2F6649]/30 bg-[#EDF5F0] px-3.5 py-2 text-sm font-semibold text-[#2F6649] hover:border-[#2F6649]"
+            className="mt-2.5 inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] px-3.5 py-2 text-sm font-medium text-[#141413] hover:border-[#CC785C]"
           >
-            <FolderOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Carica prima foto, PDF o file Word (OCR)</span>
+            <FolderOpen className="h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
+            <span>Carica foto di una pagina o documento</span>
           </button>
         )}
       </div>
 
-      <div className="rounded-xl border border-[#E2DACB] bg-[#F6F2EA] p-3.5">
-        <p className="mb-1.5 text-xs font-semibold text-[#292524] sm:text-sm">
-          Oppure chiedi a voce cosa fare adesso:
+      <div className="rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+        <p className="mb-2 text-xs font-medium text-[#141413] sm:text-sm">
+          Oppure chiedi a voce cosa vuoi sistemare:
         </p>
         <MobileVoiceComposer
           id="book-agent-voice-input"
@@ -284,19 +283,19 @@ export default function BookAgentPanel({
           onChange={setCustomInstruction}
           onSubmit={() => void runAgentMission(customInstruction)}
           isSubmitting={isRunning}
-          placeholder="Es. Sistema i capitoli dell’infanzia, controlla lo stile e preparami il pacchetto per NotebookLM..."
-          submitLabel={isRunning ? 'Al lavoro...' : 'Avvia Agente'}
+          placeholder="Es. Sistema i capitoli dell’infanzia e suggerisci un bel titolo..."
+          submitLabel={isRunning ? 'Al lavoro...' : 'Chiedi all’Assistente'}
           largeTextMode={largeTextMode}
         />
 
-        <label className="mt-2.5 flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#E2DACB] bg-white px-3 py-1.5">
+        <label className="mt-3 flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5">
           <input
             type="checkbox"
             checked={requireConfirmBeforeSync}
             onChange={(e) => setRequireConfirmBeforeSync(e.target.checked)}
-            className="h-4 w-4 shrink-0 accent-[#2F6649]"
+            className="h-4 w-4 shrink-0 accent-[#CC785C]"
           />
-          <span className="text-xs font-medium text-[#292524] sm:text-sm">
+          <span className="text-xs font-medium text-[#141413] sm:text-sm">
             Chiedimi sempre conferma prima di salvare o inviare a Google
           </span>
         </label>
@@ -305,11 +304,11 @@ export default function BookAgentPanel({
       {isRunning && (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-xl border border-[#2B4C7E]/30 bg-[#EDF2F8] p-3.5 text-sm font-semibold text-[#2B4C7E]"
+          className="flex items-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] p-3.5 text-sm font-medium text-[#141413]"
         >
-          <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
+          <Loader2 className="h-4 w-4 animate-spin shrink-0 text-[#CC785C]" aria-hidden="true" />
           <span>
-            L’agente sta eseguendo gli strumenti interni: lettura ricordi, stile, struttura capitoli e controlli KDP...
+            Sto leggendo i tuoi appunti e preparando tutto con calma...
           </span>
         </div>
       )}
@@ -317,7 +316,7 @@ export default function BookAgentPanel({
       {agentError && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] p-3 text-sm font-medium text-[#8C3B24]"
+          className="flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{agentError}</span>
@@ -327,7 +326,7 @@ export default function BookAgentPanel({
       {applySuccessMessage && (
         <div
           role="status"
-          className="flex items-start gap-2 rounded-xl border border-[#2F6649]/30 bg-[#EDF5F0] p-3.5 text-sm font-semibold text-[#2F6649]"
+          className="flex items-start gap-2 rounded-xl border border-[#2E6B46]/30 bg-[#F2F8F4] p-3.5 text-sm font-medium text-[#2E6B46]"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{applySuccessMessage}</span>
@@ -335,29 +334,29 @@ export default function BookAgentPanel({
       )}
 
       {agentResult && (
-        <div className="space-y-3.5 rounded-xl border border-[#2F6649]/35 bg-[#F6F2EA] p-3.5 sm:p-4">
-          <div className="rounded-xl border border-[#E2DACB] bg-white p-3.5">
+        <div className="space-y-3.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4 sm:p-5">
+          <div className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-serif text-base font-semibold text-[#292524] sm:text-lg">
-                Ecco cosa ha preparato l’Agente
+              <h3 className="font-serif text-xl font-normal text-[#141413]">
+                Ecco la mia proposta per te
               </h3>
               <button
                 type="button"
                 onClick={() => onSpeakText(agentResult.reply, 'book-agent-reply')}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold sm:text-sm ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-medium sm:text-sm ${
                   speakingItemId === 'book-agent-reply'
-                    ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
-                    : 'border-[#2B4C7E]/35 bg-[#EDF2F8] text-[#2B4C7E]'
+                    ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
+                    : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:bg-[#EFE9DE]'
                 }`}
               >
-                <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Volume2 className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
                 <span>
                   {speakingItemId === 'book-agent-reply' ? 'Ferma voce' : 'Ascolta'}
                 </span>
               </button>
             </div>
             <p
-              className={`mt-2 whitespace-pre-wrap leading-relaxed text-[#292524] ${
+              className={`mt-2.5 whitespace-pre-wrap leading-relaxed text-[#252523] ${
                 largeTextMode ? 'text-base sm:text-[17px]' : 'text-sm sm:text-[15px]'
               }`}
             >
@@ -367,30 +366,30 @@ export default function BookAgentPanel({
 
           {agentResult.executedSteps.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-[#57534E]">
-                Strumenti usati dall’agente:
+              <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+                Passaggi completati
               </p>
               <ul className="space-y-1.5">
                 {agentResult.executedSteps.map((step) => (
                   <li
                     key={step.id}
-                    className="flex items-start gap-2 rounded-xl border border-[#E2DACB] bg-white p-2.5"
+                    className="flex items-start gap-2 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3"
                   >
                     <CheckCircle2
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
                         step.status === 'done'
-                          ? 'text-[#2F6649]'
+                          ? 'text-[#2E6B46]'
                           : step.status === 'needs_google_auth'
-                          ? 'text-[#8C3B24]'
-                          : 'text-[#2B4C7E]'
+                          ? 'text-[#A63535]'
+                          : 'text-[#A9583E]'
                       }`}
                       aria-hidden="true"
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-[#292524]">
+                      <p className="text-sm font-medium text-[#141413]">
                         {step.labelItalian}
                       </p>
-                      <p className="text-xs text-[#57534E]">{step.detail}</p>
+                      <p className="text-xs text-[#6C6A64]">{step.detail}</p>
                     </div>
                   </li>
                 ))}
@@ -399,15 +398,15 @@ export default function BookAgentPanel({
           )}
 
           {agentResult.proposals.toneAudit && (
-            <div className="rounded-xl border border-[#E2DACB] bg-white p-3.5">
-              <p className="text-sm font-semibold text-[#292524]">
+            <div className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5">
+              <p className="text-sm font-semibold text-[#141413]">
                 Controllo stile: {agentResult.proposals.toneAudit.verdictLabel}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#57534E] sm:text-sm">
+              <p className="mt-1 text-xs leading-relaxed text-[#6C6A64] sm:text-sm">
                 {agentResult.proposals.toneAudit.shortAnalysis}
               </p>
               {agentResult.proposals.toneAudit.gentleSuggestions.length > 0 && (
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-[#57534E]">
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-[#6C6A64]">
                   {agentResult.proposals.toneAudit.gentleSuggestions
                     .slice(0, 3)
                     .map((tip, idx) => (
@@ -420,7 +419,7 @@ export default function BookAgentPanel({
 
           {agentResult.proposals.coverProposals.length > 0 && (
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-[#292524] sm:text-sm">
+              <p className="text-xs font-medium text-[#141413] sm:text-sm">
                 Scegli l’idea di copertina:
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -433,19 +432,19 @@ export default function BookAgentPanel({
                       onClick={() => setSelectedCoverIndex(idx)}
                       className={`rounded-xl border p-3 text-left transition-colors ${
                         active
-                          ? 'border-[#2F6649] bg-[#EDF5F0]'
-                          : 'border-[#E2DACB] bg-white hover:border-[#2B4C7E]'
+                          ? 'border-[#CC785C] bg-[#FFFDF9]'
+                          : 'border-[#E6DFD8] bg-[#FFFFFF] hover:border-[#CC785C]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-serif text-sm font-semibold text-[#292524]">
+                        <span className="font-serif text-base font-medium text-[#141413]">
                           {cov.title}
                         </span>
                         {active && (
-                          <Check className="h-4 w-4 shrink-0 text-[#2F6649]" aria-hidden="true" />
+                          <Check className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#57534E]">{cov.subtitle}</p>
+                      <p className="mt-0.5 text-xs text-[#6C6A64]">{cov.subtitle}</p>
                     </button>
                   );
                 })}
@@ -455,9 +454,9 @@ export default function BookAgentPanel({
 
           {(agentResult.proposals.chaptersToUpsert.length > 0 ||
             agentResult.proposals.sourcesToAdd.length > 0) && (
-            <div className="space-y-1.5 rounded-xl border border-[#E2DACB] bg-white p-3.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#292524]">
-                <BookOpen className="h-4 w-4 text-[#2F6649]" aria-hidden="true" />
+            <div className="space-y-2 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5">
+              <div className="flex items-center gap-2 text-sm font-medium text-[#141413]">
+                <BookOpen className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
                 <span>
                   Pronti per tua conferma: {agentResult.proposals.sourcesToAdd.length} ricordi e{' '}
                   {agentResult.proposals.chaptersToUpsert.length} capitoli
@@ -466,33 +465,55 @@ export default function BookAgentPanel({
               {agentResult.proposals.chaptersToUpsert.map((ch, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg border border-[#E2DACB] bg-[#F6F2EA] px-3 py-2 text-xs sm:text-sm"
+                  className="rounded-lg border border-[#EBE6DF] bg-[#FAF9F5] px-3 py-2 text-xs sm:text-sm"
                 >
-                  <p className="font-semibold text-[#292524]">
+                  <p className="font-medium text-[#141413]">
                     Capitolo {ch.order}: {ch.title}
                   </p>
-                  <p className="text-[#57534E]">{ch.summary}</p>
+                  <p className="text-[#6C6A64]">{ch.summary}</p>
                 </div>
               ))}
             </div>
           )}
 
           {agentResult.proposals.kdpChecklist && (
-            <div className="rounded-xl border border-[#E2DACB] bg-white p-3.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#292524]">
-                <FileText className="h-4 w-4 text-[#2B4C7E]" aria-hidden="true" />
+            <div className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5">
+              <div className="flex items-center gap-2 text-sm font-medium text-[#141413]">
+                <FileText className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
                 <span>Scheda Amazon KDP ({agentResult.proposals.kdpChecklist.readyPercent}% pronta)</span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-[#57534E] sm:text-sm">
+              <p className="mt-1 text-xs leading-relaxed text-[#6C6A64] sm:text-sm">
                 {agentResult.proposals.kdpChecklist.suggestedDescription}
               </p>
               {agentResult.proposals.kdpChecklist.missingSteps.length > 0 && (
-                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-[#8C3B24]">
+                <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-[#A63535]">
                   {agentResult.proposals.kdpChecklist.missingSteps.map((m, i) => (
                     <li key={i}>{m}</li>
                   ))}
                 </ul>
               )}
+            </div>
+          )}
+
+          {agentResult.webSources && agentResult.webSources.length > 0 && (
+            <div className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#A9583E]">
+                Fonti web verificate (Ricerca Google)
+              </p>
+              <ul className="mt-1.5 space-y-1 text-xs sm:text-sm">
+                {agentResult.webSources.map((src, idx) => (
+                  <li key={idx}>
+                    <a
+                      href={src.uri}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#A9583E] underline underline-offset-2 hover:text-[#141413]"
+                    >
+                      {src.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -505,7 +526,7 @@ export default function BookAgentPanel({
                   type="button"
                   disabled={isApplying}
                   onClick={() => void handleConfirmApply(false)}
-                  className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#2F6649] px-4 py-2 text-sm font-semibold text-white hover:bg-[#245039] disabled:opacity-55"
+                  className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-55"
                 >
                   {isApplying ? (
                     <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
@@ -520,9 +541,9 @@ export default function BookAgentPanel({
                 type="button"
                 disabled={isApplying}
                 onClick={() => void handleConfirmApply(true)}
-                className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#2B4C7E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1E3A63] disabled:opacity-55"
+                className="inline-flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#181715] px-4 py-2 text-sm font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-55"
               >
-                <Cloud className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Cloud className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
                 <span>Conferma e invia a NotebookLM &amp; Drive</span>
               </button>
             </div>

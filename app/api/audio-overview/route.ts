@@ -25,7 +25,7 @@ const SCRIPT_SCHEMA = {
   properties: {
     turns: {
       type: Type.ARRAY,
-      description: 'Da 4 a 6 battute brevi alternate tra Marco ed Elena in italiano caloroso.',
+      description: 'Da 6 a 8 battute naturali e vivaci alternate tra Marco ed Elena in italiano caloroso.',
       items: {
         type: Type.OBJECT,
         properties: {
@@ -48,6 +48,14 @@ function stripClarificationTags(text: string): string {
   return text
     .replace(/\[DA CHIARIRE[^\]]*\]/gi, '')
     .replace(/\[DA CHIEDERE[^\]]*\]/gi, '')
+    .trim();
+}
+
+function cleanDisplayTranscriptLine(text: string): string {
+  return stripClarificationTags(text)
+    .replace(/<breath>/gi, '')
+    .replace(/\|mhm\|/gi, 'mhm')
+    .replace(/\s{2,}/g, ' ')
     .trim();
 }
 
@@ -116,11 +124,12 @@ ${chaptersSummary || 'Ancora nessun capitolo scritto'}
 RICORDI E FONTI:
 ${sourcesSummary || 'Prime idee raccolte'}`;
 
-    const scriptPrompt = `Crea una breve chiacchierata radiofonica (massimo 5 battute in totale, circa 110 parole complessive) tra due amici italiani, Marco ed Elena, che stanno sfogliando con entusiasmo la bozza del libro "${displayTitle}" scritto da ${displayAuthor}.
+    const scriptPrompt = `Crea un breve approfondimento podcast (6-8 battute alternate, circa 190-230 parole complessive) tra due editor e amici italiani, Marco ed Elena, che stanno leggendo con sincero coinvolgimento il libro "${displayTitle}" scritto da ${displayAuthor}.
 REGOLE TASSATIVE:
-- Usa SOLO i dettagli realmente presenti qui sotto. NON inventare mai date, nomi o episodi non presenti.
-- Tono caldo, rispettoso, incoraggiante, in italiano semplice e naturale (rivolgendosi con affetto direttamente a chi ascolta con il "tu"${reg.authorName?.trim() ? ` oppure chiamando ${reg.authorName.trim()}` : ''}).
-- Alla fine, invita con gentilezza a raccontare il prossimo dettaglio se c'è qualcosa da completare.
+- Usa SOLO i dettagli reali presenti qui sotto. NON inventare mai date, nomi o episodi assenti.
+- Tono caldo, vivo, radiofonico e rispettoso, parlando direttamente all'autore con il "tu"${reg.authorName?.trim() ? ` oppure chiamando ${reg.authorName.trim()}` : ''}.
+- Rendi il ritmo autentico: puoi inserire qualche naturale <breath> prima di una frase importante o un |mhm| di ascolto spontaneo all'inizio di 1-2 battute, senza esagerare.
+- Evidenziate immagini o momenti specifici già presenti nei capitoli e chiudete con un incoraggiamento concreto su quale scena raccontare adesso.
 
 ${focusInstruction}`;
 
@@ -130,12 +139,12 @@ ${focusInstruction}`;
       config: {
         responseMimeType: 'application/json',
         responseSchema: SCRIPT_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
       },
     });
 
     const parsed = JSON.parse((scriptRes.text ?? '{}').trim()) as { turns?: ScriptTurn[] };
-    const turns = (parsed.turns ?? []).filter((t) => t.line && t.line.trim()).slice(0, 6);
+    const turns = (parsed.turns ?? []).filter((t) => t.line && t.line.trim()).slice(0, 8);
 
     if (turns.length < 2) {
       return NextResponse.json(
@@ -229,10 +238,15 @@ ${focusInstruction}`;
       );
     }
 
+    const displayTurns = turns.map((turn) => ({
+      speaker: turn.speaker,
+      line: cleanDisplayTranscriptLine(turn.line),
+    }));
+
     return NextResponse.json({
       audioBase64,
       mimeType,
-      turns,
+      turns: displayTurns,
     });
   } catch (error) {
     console.error('Errore API /api/audio-overview:', error);

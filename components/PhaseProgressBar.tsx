@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, LogOut, Type } from 'lucide-react';
 import {
   INTERVIEW_PHASES,
   getInterviewProgressSummary,
@@ -12,12 +12,18 @@ interface PhaseProgressBarProps {
   currentPhase: InterviewPhaseId;
   completedPhases: InterviewPhaseId[];
   onSelectPhase: (phaseId: InterviewPhaseId) => void;
+  largeTextMode?: boolean;
+  onToggleLargeText?: () => void;
+  onSignOut?: () => void;
 }
 
 export default function PhaseProgressBar({
   currentPhase,
   completedPhases,
   onSelectPhase,
+  largeTextMode = false,
+  onToggleLargeText,
+  onSignOut,
 }: PhaseProgressBarProps) {
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const progress = getInterviewProgressSummary({
@@ -32,40 +38,75 @@ export default function PhaseProgressBar({
   return (
     <section
       aria-label="Avanzamento delle 7 tappe dell'intervista"
-      className="shrink-0 border-b border-[#E2DACB] bg-[#EFEAE0]/70"
+      className="shrink-0 border-b border-[#E6DFD8] bg-[#F5F0E8]/85"
     >
-      <div className="mx-auto max-w-6xl px-3.5 py-2 sm:px-6">
+      <div className="mx-auto max-w-[1200px] px-4 py-2 sm:px-6">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-[13px] font-medium text-[#57534E] sm:text-sm">
-            <span className="font-semibold text-[#2B4C7E] tabular-nums whitespace-nowrap">
+          <p className="truncate text-[13px] font-medium text-[#6C6A64] sm:text-sm">
+            <span className="font-mono text-xs font-medium text-[#CC785C] tabular-nums whitespace-nowrap">
               Passo {progress.currentPhase}/{progress.totalPhases}
             </span>
-            <span aria-hidden="true" className="mx-1.5 text-[#A8A29E]">
+            <span aria-hidden="true" className="mx-2 text-[#8E8B82]">
               ·
             </span>
-            <span className="font-semibold text-[#292524] sm:hidden">
+            <span className="font-medium text-[#141413] sm:hidden">
               {currentShortTitle}
             </span>
-            <span className="hidden font-semibold text-[#292524] sm:inline">
+            <span className="hidden font-medium text-[#141413] sm:inline">
               {progress.currentPhaseTitle}
             </span>
           </p>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <span className="hidden text-xs font-medium text-[#57534E] tabular-nums sm:inline">
-              {progress.completedCount} di {progress.totalPhases} completati
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="hidden font-mono text-xs text-[#6C6A64] tabular-nums md:inline">
+              {progress.completedCount}/{progress.totalPhases} completati
             </span>
+
+            {onToggleLargeText && (
+              <button
+                type="button"
+                onClick={onToggleLargeText}
+                aria-pressed={largeTextMode}
+                aria-label={
+                  largeTextMode
+                    ? 'Testo grande attivo: tocca per tornare al testo normale'
+                    : 'Attiva testo grande per leggere più facilmente'
+                }
+                className={`inline-flex min-h-[32px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  largeTextMode
+                    ? 'bg-[#EFE9DE] text-[#141413]'
+                    : 'text-[#6C6A64] hover:bg-[#EFE9DE]/70 hover:text-[#141413]'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{largeTextMode ? 'Testo +' : 'Testo'}</span>
+              </button>
+            )}
+
+            {onSignOut && (
+              <button
+                type="button"
+                onClick={onSignOut}
+                aria-label="Esci dall’account"
+                title="Esci dall’account"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-[#6C6A64] whitespace-nowrap shrink-0 transition-colors hover:bg-[#EFE9DE]/70 hover:text-[#C64545]"
+              >
+                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Esci</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setMobileExpanded((prev) => !prev)}
               aria-expanded={mobileExpanded}
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#D8CFC0] bg-[#FCFBF7] px-2.5 py-1 text-xs font-semibold text-[#292524] sm:hidden"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413] sm:hidden"
             >
               <span>Tappe</span>
               {mobileExpanded ? (
-                <ChevronUp className="h-3.5 w-3.5 text-[#57534E]" aria-hidden="true" />
+                <ChevronUp className="h-3.5 w-3.5 text-[#6C6A64]" aria-hidden="true" />
               ) : (
-                <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" aria-hidden="true" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#6C6A64]" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -78,10 +119,10 @@ export default function PhaseProgressBar({
           aria-valuemin={1}
           aria-valuemax={progress.totalPhases}
           aria-valuetext={`Passo ${progress.currentPhase} di ${progress.totalPhases}: ${progress.currentPhaseTitle}`}
-          className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#DFD6C5]"
+          className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[#E6DFD8]"
         >
           <div
-            className="h-full rounded-full bg-[#2B4C7E] transition-[width] duration-300 ease-out"
+            className="h-full rounded-full bg-[#CC785C] transition-[width] duration-300 ease-out"
             style={{ width: `${progress.stepPercent}%` }}
           />
         </div>
@@ -104,12 +145,12 @@ export default function PhaseProgressBar({
                 }}
                 aria-current={isCurrent ? 'step' : undefined}
                 title={`Fase ${phase.id}: ${phase.title}`}
-                className={`flex min-h-[38px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] ${
+                className={`flex min-h-[36px] items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-[32px] ${
                   isCurrent
-                    ? 'bg-[#2B4C7E] text-white'
+                    ? 'bg-[#181715] text-[#FAF9F5]'
                     : isDone
-                      ? 'border border-[#2F6649]/35 bg-[#FCFBF7] text-[#2F6649] hover:border-[#2B4C7E]'
-                      : 'border border-[#E2DACB] bg-[#FCFBF7] text-[#57534E] hover:border-[#2B4C7E] hover:text-[#292524]'
+                      ? 'border border-[#5DB872]/35 bg-[#FAF9F5] text-[#2E6B46] hover:border-[#CC785C]'
+                      : 'border border-[#E6DFD8] bg-[#FAF9F5] text-[#6C6A64] hover:border-[#CC785C]/50 hover:text-[#141413]'
                 }`}
               >
                 {isDone && !isCurrent && (

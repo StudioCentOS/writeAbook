@@ -8,7 +8,7 @@
 
 ## 2. Adversarial "Dirty Dozen" Payloads (All Must Fail with PERMISSION_DENIED)
 1. Unauthenticated read/write on `/books/book1`.
-2. Unverified email (`email_verified: false`) creating `/books/book1`.
+2. Unverified email (`email_verified: false`) accessing another user's book as collaborator via `collaboratorEmails`.
 3. Identity spoofing: user A creating `/books/book1` with `ownerId: "userB"`.
 4. Shadow/ghost field injection: creating `/books/book1` with extra key `isAdmin: true`.
 5. Client timestamp forgery: creating `/books/book1` with backdated `createdAt`.

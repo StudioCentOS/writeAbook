@@ -79,6 +79,13 @@ export interface BookChapter {
 
 export type CoverMotif = 'penna' | 'onde' | 'bussola' | 'ulivo' | 'casa' | 'nessuno';
 
+export type CoverArtStyle =
+  | 'incisione'
+  | 'acquarello'
+  | 'olio'
+  | 'architettura'
+  | 'minimale';
+
 export interface CoverProposal {
   id: string;
   title: string;
@@ -86,7 +93,45 @@ export interface CoverProposal {
   tagline: string;
   coverTheme: CoverTheme;
   coverMotif?: CoverMotif;
+  artStyle?: CoverArtStyle;
+  artDirection?: string;
+  backCoverBlurb?: string;
   reason: string;
+}
+
+export interface StudioTimelineItem {
+  period: string;
+  event: string;
+  sourceTitle: string;
+}
+
+export interface StudioEntityItem {
+  name: string;
+  roleOrPlace: string;
+  detail: string;
+}
+
+export interface StudioFactualCheckItem {
+  claim: string;
+  verificationNote: string;
+  confidence: 'confermato' | 'contesto_storico' | 'da_chiarire';
+}
+
+export interface StudioWebSource {
+  title: string;
+  uri: string;
+}
+
+export interface NotebookStudioReport {
+  generatedAt: string;
+  executiveSummary: string;
+  narrativeThemes: string[];
+  timeline: StudioTimelineItem[];
+  peopleAndPlaces: StudioEntityItem[];
+  factualChecks: StudioFactualCheckItem[];
+  authorQuestions: string[];
+  chapterRoadmap: string[];
+  webSources: StudioWebSource[];
 }
 
 export type ProjectFormat = 'libro_singolo' | 'saga' | 'multi_capitolo';
@@ -388,7 +433,7 @@ export const INTERVIEW_PHASES: InterviewPhaseDefinition[] = [
 ];
 
 export const WELCOME_MESSAGE_TEXT =
-  'Benvenuto nel tuo studio editoriale. Racconta liberamente a voce o per iscritto un’idea, un capitolo o un ricordo: organizzo le fonti e costruisco il libro passo dopo passo con te.';
+  'Ciao! Parla al microfono o scrivi un pensiero veloce: io metto in ordine gli appunti per scopo e preparo i capitoli del tuo libro con le tue parole.';
 
 export function generateBookId(prefix = 'book'): string {
   const rand = Math.random().toString(36).slice(2, 7);
@@ -1501,6 +1546,58 @@ export const COVER_MOTIF_LABELS: Record<CoverMotif, string> = {
   casa: 'Casa e famiglia',
   nessuno: 'Solo testo',
 };
+
+export const COVER_ART_STYLE_LABELS: Record<CoverArtStyle, string> = {
+  incisione: 'Incisione classica',
+  acquarello: 'Acquarello d’autore',
+  olio: 'Olio e luce',
+  architettura: 'Architettura italiana',
+  minimale: 'Minimale da collezione',
+};
+
+export const COVER_ART_STYLE_DESCRIPTIONS: Record<CoverArtStyle, string> = {
+  incisione: 'Tratti sottili calcografici, cornici editoriali e chiaroscuri precisi.',
+  acquarello: 'Velature morbide, orizzonti liquidi e luce atmosferica.',
+  olio: 'Profondità scenica, fasci di luce caldi e sagome ricche.',
+  architettura: 'Proporzioni auree, archi e geometrie della grande editoria.',
+  minimale: 'Ampio respiro museale con un unico segno scultoreo centrale.',
+};
+
+export function sanitizeCoverSvg(rawSvg: string): string {
+  const input = (rawSvg || '').trim();
+  if (!input) return '';
+
+  const startIdx = input.search(/<svg[\s>]/i);
+  const endIdx = input.search(/<\/svg>/i);
+  if (startIdx < 0 || endIdx < 0 || endIdx <= startIdx) {
+    return '';
+  }
+
+  let svg = input.slice(startIdx, endIdx + '</svg>'.length);
+  svg = svg
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
+    .replace(/<object[\s\S]*?<\/object>/gi, '')
+    .replace(/<embed[^>]*>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(?:xlink:)?href\s*=\s*("https?:[^"]*"|'https?:[^']*')/gi, '')
+    .replace(/javascript\s*:/gi, '')
+    .replace(/vbscript\s*:/gi, '')
+    .replace(/data\s*:\s*text\/html/gi, '');
+
+  if (!/viewBox\s*=/i.test(svg)) {
+    svg = svg.replace(/<svg/i, '<svg viewBox="0 0 800 1200"');
+  }
+  if (!/xmlns\s*=/i.test(svg)) {
+    svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+
+  if (svg.length > 180000) {
+    return '';
+  }
+  return svg;
+}
 
 export function deriveCoverMotifFromState(state: ProjectState): CoverMotif {
   const combined = `${state.registry.bookWorkingTitle} ${state.registry.bookConcept} ${state.registry.genreAndTone}`.toLowerCase();

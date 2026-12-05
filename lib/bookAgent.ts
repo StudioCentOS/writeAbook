@@ -6,6 +6,7 @@ import type {
   CoverTheme,
   IdeaNote,
   ProjectState,
+  StudioWebSource,
   ToneCheckResult,
 } from './editorial';
 
@@ -77,6 +78,7 @@ export interface BookAgentResponse {
   executedSteps: AgentExecutedToolStep[];
   proposals: AgentStagedProposals;
   nextQuestion?: string;
+  webSources?: StudioWebSource[];
   notebookLmSyncResult?: {
     notebookName: string;
     displayName: string;

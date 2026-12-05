@@ -1,18 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="108" fill="#1E3A8A"/>
-  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#F5E6C4" stroke-opacity="0.28" stroke-width="6"/>
-  <!-- Open book pages -->
-  <path d="M108 158 C108 140 122 128 140 128 H236 C248 128 256 136 256 148 V364 C256 354 244 348 232 348 H134 C118 348 108 338 108 322 Z" fill="#FAF8F4"/>
-  <path d="M404 158 C404 140 390 128 372 128 H276 C264 128 256 136 256 148 V364 C256 354 268 348 280 348 H378 C394 348 404 338 404 322 Z" fill="#F3EFE6"/>
-  <rect x="252" y="138" width="8" height="226" rx="4" fill="#D6CEBE"/>
-  <!-- Clean reading lines -->
-  <rect x="136" y="176" width="88" height="14" rx="7" fill="#1E3A8A" fill-opacity="0.78"/>
-  <rect x="136" y="212" width="76" height="12" rx="6" fill="#374151" fill-opacity="0.55"/>
-  <rect x="136" y="246" width="88" height="12" rx="6" fill="#374151" fill-opacity="0.55"/>
-  <rect x="136" y="280" width="66" height="12" rx="6" fill="#374151" fill-opacity="0.55"/>
-  <!-- Microphone emblem on right page -->
-  <rect x="312" y="174" width="38" height="72" rx="19" fill="#14532D"/>
-  <path d="M298 228 C298 252 313 268 331 268 C349 268 364 252 364 228" fill="none" stroke="#14532D" stroke-width="12" stroke-linecap="round"/>
-  <rect x="325" y="268" width="12" height="26" rx="6" fill="#14532D"/>
-  <rect x="307" y="290" width="48" height="12" rx="6" fill="#14532D"/>
+  <rect width="512" height="512" rx="112" fill="#181715"/>
+  <rect x="26" y="26" width="460" height="460" rx="90" fill="none" stroke="#CC785C" stroke-opacity="0.35" stroke-width="6"/>
+  <!-- Pagine del libro aperto -->
+  <path d="M104 156 C104 138 118 126 136 126 H232 C246 126 256 136 256 150 V368 C256 356 244 350 230 350 H130 C114 350 104 340 104 324 Z" fill="#FAF9F5"/>
+  <path d="M408 156 C408 138 394 126 376 126 H280 C266 126 256 136 256 150 V368 C256 356 268 350 282 350 H382 C398 350 408 340 408 324 Z" fill="#EFE9DE"/>
+  <!-- Dorso centrale -->
+  <rect x="252" y="138" width="8" height="230" rx="4" fill="#D5CDC3"/>
+  <!-- Righe di testo sulla pagina sinistra -->
+  <rect x="134" y="176" width="88" height="14" rx="7" fill="#141413" fill-opacity="0.82"/>
+  <rect x="134" y="212" width="76" height="12" rx="6" fill="#6C6A64" fill-opacity="0.65"/>
+  <rect x="134" y="246" width="88" height="12" rx="6" fill="#6C6A64" fill-opacity="0.65"/>
+  <rect x="134" y="280" width="66" height="12" rx="6" fill="#6C6A64" fill-opacity="0.65"/>
+  <!-- Segnalibro corallo -->
+  <path d="M312 126 H364 V224 L338 202 L312 224 Z" fill="#CC785C"/>
+  <!-- Microfono discreto sulla pagina destra -->
+  <rect x="322" y="250" width="32" height="52" rx="16" fill="#181715"/>
+  <path d="M308 286 C308 306 321 320 338 320 C355 320 368 306 368 286" fill="none" stroke="#181715" stroke-width="10" stroke-linecap="round"/>
+  <rect x="333" y="320" width="10" height="16" rx="5" fill="#181715"/>
 </svg>

@@ -15,6 +15,7 @@ import {
   type CoverProposal,
   type IdeaNote,
   type ProjectState,
+  type StudioWebSource,
   type ToneCheckResult,
 } from '@/lib/editorial';
 import {
@@ -39,6 +40,10 @@ import {
   type AgentStagedProposals,
   type BookAgentResponse,
 } from '@/lib/bookAgent';
+import {
+  checkItalianTextWithLanguageTool,
+  fetchWikipediaItalianSummary,
+} from '@/lib/freeEditorialTools';
 
 export const maxDuration = 60;
 
@@ -223,6 +228,52 @@ const TOOL_DECLARATIONS: FunctionDeclaration[] = [
         },
       },
       required: ['mode'],
+    },
+  },
+  {
+    name: 'verify_historical_context',
+    description:
+      'Usa Ricerca Google in tempo reale per verificare un contesto storico, geografico, una data pubblica o un luogo citato nei ricordi o nei capitoli dell’autore.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        query: {
+          type: Type.STRING,
+          description:
+            'Domanda storica o geografica precisa in italiano da verificare tramite Google Search.',
+        },
+      },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'verify_wikipedia_history',
+    description:
+      'Consulta gratuitamente Wikipedia in italiano per verificare città, date storiche, monumenti o eventi d’epoca citati nei ricordi.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        topic: {
+          type: Type.STRING,
+          description: 'Nome della città, luogo o evento storico in italiano.',
+        },
+      },
+      required: ['topic'],
+    },
+  },
+  {
+    name: 'check_italian_spelling',
+    description:
+      'Esegue un controllo gratuito di ortografia e punteggiatura italiana su un testo o capitolo del libro.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        text: {
+          type: Type.STRING,
+          description: 'Testo in italiano da controllare.',
+        },
+      },
+      required: ['text'],
     },
   },
 ];
@@ -441,18 +492,19 @@ export async function POST(req: NextRequest) {
       coverProposals: [],
     };
     let notebookLmSyncResult: BookAgentResponse['notebookLmSyncResult'] | undefined;
+    const collectedWebSources: StudioWebSource[] = [];
 
     const systemInstruction = `Sei l'Agente Regista Interno del "Laboratorio Editoriale" per il libro "${bookDisplay}" (autore: ${authorDisplay}).
-Hai a disposizione strumenti veri (skill di ispezione, organizzazione fonti e capitoli, controllo stile e qualità, preparazione copertina e Amazon KDP, Google NotebookLM MCP e Google Drive).
+Hai a disposizione strumenti veri (skill di ispezione, riordino fonti e stesura letteraria dei capitoli, verifica storica con Ricerca Google, controllo stile e qualità, preparazione copertina e Amazon KDP, Google NotebookLM MCP e Google Drive).
 
 COME DEVI LAVORARE:
 1. Chiama PRIMA \`inspect_book_blueprint\` per vedere esattamente cosa esiste già nel libro, quanti ricordi ci sono e quali capitoli sono "approvata" (IMMODIFICABILI).
-2. Poi chiama gli strumenti necessari per soddisfare tutta la richiesta dell'autore in autonomia (puoi chiamare più strumenti in sequenza prima di rispondere!).
+2. Poi chiama gli strumenti necessari per soddisfare tutta la richiesta dell'autore in autonomia (puoi chiamare più strumenti in sequenza prima di rispondere!). Se l'autore chiede verifiche storiche o contesto di luoghi/epoche, chiama \`verify_historical_context\`.
 3. REGOLE HUMAN-FIRST E VERITÀ:
    - Non inventare mai date, nomi, luoghi o fatti assenti dalle fonti dell'autore: usa "[DA CHIARIRE CON L'AUTORE: ...]" nei testi se manca un dettaglio.
    - Non modificare mai i capitoli già marcati "approvata".
-   - Zero frasi fatte o retorica generica nei testi proposti: frasi concrete, semplici, vive, fedeli alla voce dell'autore.
-   - Rispondi alla fine in italiano semplicissimo, caldo e paziente (adatto a un autore adulto con occhiali che vuole capire subito cosa hai preparato e cosa confermare con un tocco).`;
+   - Quando proponi nuovi capitoli o riscritture, scrivi prosa italiana ricca, viva e concreta, mai riassuntini generici o frasi fatte.
+   - Rispondi alla fine in italiano semplicissimo, caldo e paziente (adatto a un autore adulto che vuole capire subito cosa hai preparato e cosa confermare con un tocco).`;
 
     const contents: Content[] = [
       {
@@ -477,7 +529,7 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
         config: {
           systemInstruction,
           tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
         },
       });
 
@@ -838,7 +890,126 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
             });
             toolOutput = { readyForClientConfirmedBackup: true };
           }
-        }
+        } else if (callName === 'verify_historical_context') {
+          const query = String(args.query || '').trim();
+          if (!query) {
+            toolOutput = { error: 'Query storica vuota.' };
+          } else {
+            try {
+              const searchRes = await ai.models.generateContent({
+                model: 'gemini-4-hydrogen',
+                contents: `Verifica con Ricerca Google in modo sintetico e rigoroso in italiano (max 150 parole): ${query}`,
+                config: {
+                  tools: [{ googleSearch: {} }],
+                  thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+                },
+              });
+              const chunks = searchRes.candidates?.[0]?.groundingMetadata
+                ?.groundingChunks as
+                | Array<{ web?: { uri?: string; title?: string } }>
+                | undefined;
+              const seenUris = new Set(collectedWebSources.map((s) => s.uri));
+              const foundSources: StudioWebSource[] = [];
+              for (const chunk of chunks ?? []) {
+                const uri = chunk?.web?.uri?.trim();
+                if (!uri || seenUris.has(uri)) continue;
+                seenUris.add(uri);
+                const item = {
+                  uri,
+                  title: chunk.web?.title?.trim() || uri,
+                };
+                collectedWebSources.push(item);
+                foundSources.push(item);
+              }
+              const verificationSummary = (searchRes.text ?? '').trim();
+              executedSteps.push({
+                id: `step_${executedSteps.length + 1}`,
+                toolName: callName,
+                labelItalian: 'Verifica storica su Ricerca Google',
+                status: 'done',
+                detail: `${query.slice(0, 90)}${foundSources.length > 0 ? ` (${foundSources.length} fonti web)` : ''}`,
+              });
+              toolOutput = {
+                summary: verificationSummary,
+                sourcesCount: foundSources.length,
+              };
+            } catch (searchErr) {
+              executedSteps.push({
+                id: `step_${executedSteps.length + 1}`,
+                toolName: callName,
+                labelItalian: 'Verifica storica su Ricerca Google',
+                status: 'skipped',
+                detail: 'Ricerca web non disponibile al momento.',
+              });
+                toolOutput = {
+                  error: searchErr instanceof Error ? searchErr.message : 'Errore ricerca Google.',
+                };
+              }
+            }
+          } else if (callName === 'verify_wikipedia_history') {
+            const topic = String(args.topic || '').trim();
+            if (!topic) {
+              toolOutput = { error: 'Argomento Wikipedia vuoto.' };
+            } else {
+              try {
+                const insight = await fetchWikipediaItalianSummary(topic);
+                if (insight) {
+                  collectedWebSources.push({
+                    uri: insight.url,
+                    title: `Wikipedia · ${insight.title}`,
+                  });
+                  executedSteps.push({
+                    id: `step_${executedSteps.length + 1}`,
+                    toolName: callName,
+                    labelItalian: 'Verifica storica su Wikipedia Italia',
+                    status: 'done',
+                    detail: `${insight.title}`,
+                  });
+                  toolOutput = {
+                    title: insight.title,
+                    extract: insight.extract,
+                    url: insight.url,
+                  };
+                } else {
+                  executedSteps.push({
+                    id: `step_${executedSteps.length + 1}`,
+                    toolName: callName,
+                    labelItalian: 'Verifica storica su Wikipedia Italia',
+                    status: 'skipped',
+                    detail: `Nessuna voce trovata per «${topic}».`,
+                  });
+                  toolOutput = { found: false };
+                }
+              } catch {
+                toolOutput = { error: 'Wikipedia non raggiungibile al momento.' };
+              }
+            }
+          } else if (callName === 'check_italian_spelling') {
+            const targetText = String(args.text || '').trim();
+            if (!targetText) {
+              toolOutput = { issues: [] };
+            } else {
+              try {
+                const issues = await checkItalianTextWithLanguageTool(targetText);
+                executedSteps.push({
+                  id: `step_${executedSteps.length + 1}`,
+                  toolName: callName,
+                  labelItalian: 'Controllo ortografia e punteggiatura italiana',
+                  status: 'done',
+                  detail:
+                    issues.length === 0
+                      ? 'Nessun refuso evidente trovato.'
+                      : `Trovati ${issues.length} suggerimenti di punteggiatura o ortografia.`,
+                });
+                toolOutput = {
+                  issuesCount: issues.length,
+                  issues: issues.slice(0, 10),
+                };
+              } catch {
+                toolOutput = { error: 'Correttore bozze occupato al momento.' };
+              }
+            }
+          }
 
         functionResponsesParts.push({
           functionResponse: {
@@ -864,6 +1035,8 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
       reply: finalReplyText,
       executedSteps,
       proposals: stagedProposals,
+      webSources:
+        collectedWebSources.length > 0 ? collectedWebSources.slice(0, 8) : undefined,
       notebookLmSyncResult,
     };
 

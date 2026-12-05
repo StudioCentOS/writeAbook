@@ -4,19 +4,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   BookOpen,
-  Cloud,
   Download,
   Lightbulb,
+  Loader2,
+  LogOut,
   MessageSquareText,
   Sparkles,
-  Type,
+  Type as TypeIcon,
   X,
 } from 'lucide-react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   applyEditorialEngineOutput,
-  completeCurrentPhaseAndAdvance,
+  buildKdpPublishingMetadata,
   createInitialProjectState,
   createManualBookChapter,
   deleteBookChapter,
@@ -31,6 +32,7 @@ import {
   updateIdeaNote,
   type BookChapter,
   type ChatMessage,
+  type CoverArtStyle,
   type CoverMotif,
   type CoverProposal,
   type CoverTheme,
@@ -38,6 +40,7 @@ import {
   type IdeaCategory,
   type IdeaNote,
   type InterviewPhaseId,
+  type NotebookStudioReport,
   type ProjectState,
   type ToneCheckResult,
 } from '@/lib/editorial';
@@ -51,10 +54,14 @@ import {
   deleteMessageFromFirestore,
   deleteSourceFromFirestore,
   findOrCreateBookForUser,
+  formatFirestoreSyncErrorItalian,
   getGoogleWorkspaceAccessToken,
   mapBookDocToProjectState,
+  registerWithEmailForSync,
   requestGoogleWorkspaceOAuthToken,
   resetBookInFirestore,
+  sendPasswordResetForSync,
+  signInWithEmailForSync,
   signInWithGoogleForSync,
   signOutFromSync,
   syncBookMetadataToFirestore,
@@ -64,7 +71,16 @@ import {
   upsertSourceToFirestore,
   type BookProjectDocData,
 } from '@/lib/firebase';
-import { generateBookCoverPngBase64 } from '@/lib/coverCanvas';
+import { renderHighResBookCoverPngBase64 } from '@/lib/coverCanvas';
+import {
+  clearCoverAssetForBook,
+  loadCoverAssetForBook,
+  loadStudioReportForBook,
+  resolveCoverArtworkDataUrl,
+  saveCoverAssetForBook,
+  saveStudioReportForBook,
+  type BespokeCoverAsset,
+} from '@/lib/coverStorage';
 import { type LinkedGoogleDriveInfo } from '@/lib/googleDrive';
 import { type NotebookLmNotebookSummary } from '@/lib/notebooklmMcp';
 import {
@@ -81,7 +97,6 @@ import {
   splitSpeechChunks,
   stopBrowserSpeech,
 } from '@/lib/voiceAudio';
-import PhaseProgressBar from './PhaseProgressBar';
 import TalkAndCollectView from './TalkAndCollectView';
 import IdeaCaptureView from './IdeaCaptureView';
 import DocumentImportPanel from './DocumentImportPanel';
@@ -91,10 +106,11 @@ import BookPreviewView, {
   type BookSubTab,
 } from './BookPreviewView';
 import SaveAndSyncView, { type LinkedNotebookLmInfo } from './SaveAndSyncView';
-import ProjectRegistryPanel from './ProjectRegistryPanel';
 import ExportModal from './ExportModal';
-import PWAInstallButton from './PWAInstallButton';
+import LoginView from './LoginView';
 import OfflineIndicator from './OfflineIndicator';
+import PhotoMemoryModal from './PhotoMemoryModal';
+import BrandSpikeMark from './BrandSpikeMark';
 
 type MainTab = 'talk' | 'ideas' | 'book' | 'save';
 
@@ -137,8 +153,21 @@ export default function EditorialWorkspace() {
 
   const [coverProposals, setCoverProposals] = useState<CoverProposal[]>([]);
   const [manualCoverMotif, setManualCoverMotif] = useState<CoverMotif | null>(null);
+  const [coverAsset, setCoverAsset] = useState<BespokeCoverAsset | null>(null);
+  const [isGeneratingArtwork, setIsGeneratingArtwork] = useState(false);
+  const [artworkError, setArtworkError] = useState<string | null>(null);
+
+  const [studioReport, setStudioReport] = useState<NotebookStudioReport | null>(null);
+  const [isGeneratingStudio, setIsGeneratingStudio] = useState(false);
+  const [studioError, setStudioError] = useState<string | null>(null);
 
   const [autoReadReplies, setAutoReadReplies] = useState(true);
+  const [handsFreeMode, setHandsFreeMode] = useState(false);
+  const handsFreeModeRef = useRef(false);
+  useEffect(() => {
+    handsFreeModeRef.current = handsFreeMode;
+  }, [handsFreeMode]);
+  const [handsFreeListenTick, setHandsFreeListenTick] = useState(0);
   const [largeTextMode, setLargeTextMode] = useState(false);
   const [speakingItemId, setSpeakingItemId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -156,8 +185,10 @@ export default function EditorialWorkspace() {
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isBookAgentOpen, setIsBookAgentOpen] = useState(false);
+  const [isPhotoMemoryOpen, setIsPhotoMemoryOpen] = useState(false);
 
   // Firebase Auth + Firestore Sync state
+  const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [bookId, setBookId] = useState<string | null>(null);
   const [isBookOwner, setIsBookOwner] = useState(false);
@@ -322,9 +353,29 @@ export default function EditorialWorkspace() {
     }
   }, [linkedDriveFolder, hydrated]);
 
+  const activeAssetKey = bookId || projectState.id;
+
+  useEffect(() => {
+    if (!hydrated || !activeAssetKey) return;
+    let cancelled = false;
+    void (async () => {
+      const [savedCover, savedStudio] = await Promise.all([
+        loadCoverAssetForBook(activeAssetKey),
+        loadStudioReportForBook(activeAssetKey),
+      ]);
+      if (cancelled) return;
+      setCoverAsset(savedCover);
+      setStudioReport(savedStudio);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, activeAssetKey]);
+
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
+      setAuthReady(true);
       if (!user) {
         clearGoogleWorkspaceAccessToken();
         setHasGoogleToken(false);
@@ -335,10 +386,25 @@ export default function EditorialWorkspace() {
       }
       setHasGoogleToken(Boolean(getGoogleWorkspaceAccessToken()));
 
+      const currentLocal = stateRef.current;
+      const seededLocal =
+        !currentLocal.registry.authorName?.trim() && user.displayName?.trim()
+          ? {
+              ...currentLocal,
+              registry: {
+                ...currentLocal.registry,
+                authorName: user.displayName.trim(),
+              },
+            }
+          : currentLocal;
+      if (seededLocal !== currentLocal) {
+        setProjectState(seededLocal);
+      }
+
       try {
         setIsSyncingAuth(true);
         setSyncError(null);
-        const found = await findOrCreateBookForUser(user, stateRef.current);
+        const found = await findOrCreateBookForUser(user, seededLocal);
         setBookId(found.bookId);
         setIsBookOwner(found.isOwner);
         setSyncFeedback(
@@ -347,11 +413,7 @@ export default function EditorialWorkspace() {
             : `Collegato al libro condiviso di ${found.ownerEmail}.`
         );
       } catch (err) {
-        setSyncError(
-          err instanceof Error
-            ? err.message
-            : 'Impossibile collegare il salvataggio online in questo momento.'
-        );
+        setSyncError(formatFirestoreSyncErrorItalian(err));
       } finally {
         setIsSyncingAuth(false);
       }
@@ -386,11 +448,19 @@ export default function EditorialWorkspace() {
       );
     };
 
-    const unsubBook = onSnapshot(doc(db, 'books', bookId), (snap) => {
-      if (!snap.exists()) return;
-      latestBookDoc = snap.data() as BookProjectDocData;
-      applySnapshotMerge();
-    });
+    const onSnapErr = (err: Error) => {
+      setSyncError(formatFirestoreSyncErrorItalian(err));
+    };
+
+    const unsubBook = onSnapshot(
+      doc(db, 'books', bookId),
+      (snap) => {
+        if (!snap.exists()) return;
+        latestBookDoc = snap.data() as BookProjectDocData;
+        applySnapshotMerge();
+      },
+      onSnapErr
+    );
 
     const unsubChapters = onSnapshot(
       query(collection(db, 'books', bookId, 'chapters'), orderBy('order', 'asc')),
@@ -415,7 +485,8 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
-      }
+      },
+      onSnapErr
     );
 
     const unsubSources = onSnapshot(
@@ -434,7 +505,8 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
-      }
+      },
+      onSnapErr
     );
 
     const unsubMessages = onSnapshot(
@@ -453,7 +525,8 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
-      }
+      },
+      onSnapErr
     );
 
     return () => {
@@ -486,6 +559,9 @@ export default function EditorialWorkspace() {
           onEnd: () => {
             if (runToken === speakRunTokenRef.current) {
               setSpeakingItemId(null);
+              if (handsFreeModeRef.current && itemId.startsWith('assistant-')) {
+                setHandsFreeListenTick((n) => n + 1);
+              }
             }
           },
           onError: () => {
@@ -541,6 +617,9 @@ export default function EditorialWorkspace() {
 
       if (runToken === speakRunTokenRef.current) {
         setSpeakingItemId(null);
+        if (handsFreeModeRef.current && itemId.startsWith('assistant-')) {
+          setHandsFreeListenTick((n) => n + 1);
+        }
       }
     },
     [speakingItemId, stopCurrentAudio, unlockAudioForMobileGesture]
@@ -716,81 +795,6 @@ export default function EditorialWorkspace() {
     }
   };
 
-  const handleRequestPhaseSummary = async () => {
-    if (autoReadReplies) {
-      unlockAudioForMobileGesture();
-    }
-    const phase = getPhaseDefinition(projectState.currentPhase);
-    setIsLoading(true);
-    setErrorMessage(null);
-    const output = await callEditorialEngine(
-      'phase_summary',
-      `L'autore chiede il riepilogo della Fase ${phase.id}: ${phase.title}.`
-    );
-    setIsLoading(false);
-    if (!output) return;
-
-    const summaryMsg: ChatMessage = {
-      id: `summary-${Date.now()}`,
-      role: 'assistant',
-      content: output.reply,
-      createdAt: new Date().toISOString(),
-      phaseId: projectState.currentPhase,
-      isPhaseSummary: true,
-    };
-
-    const merged = applyEditorialEngineOutput(
-      {
-        ...projectState,
-        messages: [...projectState.messages, summaryMsg],
-      },
-      output
-    );
-    setProjectState(merged);
-    await syncEngineChangesToCloud(projectState, merged, [summaryMsg]);
-
-    if (autoReadReplies) {
-      void handleSpeakText(summaryMsg.content, summaryMsg.id);
-    }
-  };
-
-  const handleConfirmAdvancePhase = async () => {
-    const next = completeCurrentPhaseAndAdvance(projectState);
-    const addedMsg = next.messages[next.messages.length - 1];
-    setProjectState(next);
-    await syncEngineChangesToCloud(projectState, next, addedMsg ? [addedMsg] : []);
-  };
-
-  const handleSelectPhase = async (phaseId: InterviewPhaseId) => {
-    if (phaseId === projectState.currentPhase) return;
-    const phaseDef = getPhaseDefinition(phaseId);
-    const now = new Date().toISOString();
-    const switchMsg: ChatMessage = {
-      id: `switch-${Date.now()}`,
-      role: 'assistant',
-      phaseId,
-      createdAt: now,
-      content: `Passiamo insieme al Passo ${phaseDef.id} di 7: "${phaseDef.title}". ${phaseDef.description}\n\n${phaseDef.guidingQuestions[0]}`,
-      quickOptions: {
-        prompt: 'Puoi toccare una di queste risposte oppure raccontare a voce:',
-        options: phaseDef.starterOptions,
-        multiSelect: phaseDef.multiSelectStarter,
-      },
-    };
-    const next: ProjectState = {
-      ...projectState,
-      currentPhase: phaseId,
-      messages: [...projectState.messages, switchMsg],
-      registry: {
-        ...projectState.registry,
-        nextAction: `Lavorare al Passo ${phaseDef.id}: ${phaseDef.title}.`,
-      },
-      lastUpdatedAt: now,
-    };
-    setProjectState(next);
-    await syncEngineChangesToCloud(projectState, next, [switchMsg]);
-  };
-
   const handleBuildFullBook = async () => {
     setIsBuildingFullBook(true);
     setErrorMessage(null);
@@ -960,6 +964,33 @@ export default function EditorialWorkspace() {
     }
   };
 
+  const handleUpdateBookPurpose = async (patch: {
+    bookWorkingTitle?: string;
+    bookConcept?: string;
+    bookMeaning?: string;
+    writingGoals?: string;
+    targetReaders?: string;
+  }) => {
+    const next: ProjectState = {
+      ...projectState,
+      registry: {
+        ...projectState.registry,
+        ...(patch.bookWorkingTitle !== undefined
+          ? { bookWorkingTitle: patch.bookWorkingTitle }
+          : {}),
+        ...(patch.bookConcept !== undefined ? { bookConcept: patch.bookConcept } : {}),
+        ...(patch.bookMeaning !== undefined ? { bookMeaning: patch.bookMeaning } : {}),
+        ...(patch.writingGoals !== undefined ? { writingGoals: patch.writingGoals } : {}),
+        ...(patch.targetReaders !== undefined ? { targetReaders: patch.targetReaders } : {}),
+      },
+      lastUpdatedAt: new Date().toISOString(),
+    };
+    setProjectState(next);
+    if (firebaseUser && bookId) {
+      await syncBookMetadataToFirestore(bookId, next, isBookOwner);
+    }
+  };
+
   const handleApplyCoverProposal = (proposal: CoverProposal) => {
     if (proposal.coverMotif) {
       setManualCoverMotif(proposal.coverMotif);
@@ -971,6 +1002,163 @@ export default function EditorialWorkspace() {
       coverTheme: proposal.coverTheme,
       coverMotif: proposal.coverMotif,
     });
+    if (proposal.backCoverBlurb || proposal.artStyle || proposal.artDirection) {
+      const nextAsset: BespokeCoverAsset = {
+        ...(coverAsset ?? {
+          bookId: activeAssetKey,
+          artStyle: proposal.artStyle ?? 'incisione',
+          updatedAt: new Date().toISOString(),
+        }),
+        bookId: activeAssetKey,
+        artStyle: proposal.artStyle ?? coverAsset?.artStyle ?? 'incisione',
+        artDirectionNote: proposal.artDirection || coverAsset?.artDirectionNote,
+        backCoverBlurb: proposal.backCoverBlurb || coverAsset?.backCoverBlurb,
+        updatedAt: new Date().toISOString(),
+      };
+      setCoverAsset(nextAsset);
+      void saveCoverAssetForBook(activeAssetKey, nextAsset);
+    }
+  };
+
+  const handleGenerateCoverArtwork = async (
+    artStyle: CoverArtStyle,
+    refinementInstruction?: string
+  ) => {
+    setIsGeneratingArtwork(true);
+    setArtworkError(null);
+    try {
+      const res = await fetch('/api/generate-cover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectState: stateRef.current,
+          artStyle,
+          refinementInstruction,
+        }),
+      });
+      const data = (await res.json()) as {
+        artTitle?: string;
+        artDirectionNote?: string;
+        suggestedSpineTitle?: string;
+        backCoverBlurb?: string;
+        artStyle?: CoverArtStyle;
+        svgMarkup?: string;
+        error?: string;
+      };
+      if (!res.ok || data.error || !data.svgMarkup) {
+        setArtworkError(
+          data.error || 'Non è stato possibile disegnare la copertina in questo momento.'
+        );
+        return;
+      }
+      const nextAsset: BespokeCoverAsset = {
+        bookId: activeAssetKey,
+        artStyle: data.artStyle ?? artStyle,
+        artTitle: data.artTitle,
+        artDirectionNote: data.artDirectionNote,
+        suggestedSpineTitle: data.suggestedSpineTitle,
+        backCoverBlurb: data.backCoverBlurb || coverAsset?.backCoverBlurb,
+        svgMarkup: data.svgMarkup,
+        customImageDataUrl: undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      setCoverAsset(nextAsset);
+      await saveCoverAssetForBook(activeAssetKey, nextAsset);
+    } catch {
+      setArtworkError(
+        'Connessione assente durante la creazione dell’illustrazione di copertina.'
+      );
+    } finally {
+      setIsGeneratingArtwork(false);
+    }
+  };
+
+  const handleUploadCustomCoverImage = async (dataUrl: string, fileName: string) => {
+    setArtworkError(null);
+    const nextAsset: BespokeCoverAsset = {
+      ...(coverAsset ?? {
+        bookId: activeAssetKey,
+        artStyle: 'minimale',
+        updatedAt: new Date().toISOString(),
+      }),
+      bookId: activeAssetKey,
+      artTitle: fileName,
+      customImageDataUrl: dataUrl,
+      updatedAt: new Date().toISOString(),
+    };
+    setCoverAsset(nextAsset);
+    await saveCoverAssetForBook(activeAssetKey, nextAsset);
+  };
+
+  const handleUpdateBackCoverBlurb = async (blurb: string) => {
+    const nextAsset: BespokeCoverAsset = {
+      ...(coverAsset ?? {
+        bookId: activeAssetKey,
+        artStyle: 'incisione',
+        updatedAt: new Date().toISOString(),
+      }),
+      bookId: activeAssetKey,
+      backCoverBlurb: blurb,
+      updatedAt: new Date().toISOString(),
+    };
+    setCoverAsset(nextAsset);
+    await saveCoverAssetForBook(activeAssetKey, nextAsset);
+  };
+
+  const handleClearArtwork = async () => {
+    setArtworkError(null);
+    setCoverAsset(null);
+    await clearCoverAssetForBook(activeAssetKey);
+  };
+
+  const handleGenerateStudioReport = async (includeWebResearch: boolean) => {
+    setIsGeneratingStudio(true);
+    setStudioError(null);
+    try {
+      const res = await fetch('/api/notebook-studio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectState: stateRef.current,
+          includeWebResearch,
+        }),
+      });
+      const data = (await res.json()) as {
+        report?: NotebookStudioReport;
+        error?: string;
+      };
+      if (!res.ok || data.error || !data.report) {
+        setStudioError(
+          data.error || 'Non è stato possibile preparare lo Studio & Ricerca.'
+        );
+        return;
+      }
+      setStudioReport(data.report);
+      await saveStudioReportForBook(activeAssetKey, data.report);
+    } catch {
+      setStudioError('Connessione assente durante l’analisi dello Studio & Ricerca.');
+    } finally {
+      setIsGeneratingStudio(false);
+    }
+  };
+
+  const handleAnswerStudioQuestion = (question: string) => {
+    const now = new Date().toISOString();
+    const promptMsg: ChatMessage = {
+      id: `studio-q-${Date.now()}`,
+      role: 'assistant',
+      phaseId: projectState.currentPhase,
+      createdAt: now,
+      content: `Approfondiamo insieme questo punto dal tuo Studio di Ricerca:\n\n«${question}»\n\nRaccontamelo qui sotto o premi il microfono: lo userò subito per arricchire i tuoi capitoli.`,
+    };
+    const next: ProjectState = {
+      ...projectState,
+      messages: [...projectState.messages, promptMsg],
+      lastUpdatedAt: now,
+    };
+    setProjectState(next);
+    selectTab('talk');
+    void syncEngineChangesToCloud(projectState, next, [promptMsg]);
   };
 
   const handleApproveChapter = async (chapterId: string) => {
@@ -1124,6 +1312,56 @@ export default function EditorialWorkspace() {
     }
   };
 
+  const handleSavePhotoMemory = async (
+    ideaInput: Omit<IdeaNote, 'id' | 'createdAt'>,
+    alsoCreateChapter: boolean
+  ) => {
+    const now = new Date().toISOString();
+    const newIdea: IdeaNote = {
+      id: `src_${Date.now()}`,
+      createdAt: now,
+      ...ideaInput,
+    };
+
+    const nextWithIdea: ProjectState = {
+      ...projectState,
+      ideas: [...projectState.ideas, newIdea],
+      lastUpdatedAt: now,
+    };
+    setProjectState(nextWithIdea);
+
+    if (firebaseUser && bookId) {
+      await upsertSourceToFirestore(bookId, firebaseUser, newIdea);
+    }
+
+    if (alsoCreateChapter) {
+      setIsCreatingChapter(true);
+      setErrorMessage(null);
+      const output = await callEditorialEngine(
+        'build_chapter_from_sources',
+        `Trasforma questo ricordo raccontato da una fotografia ("${newIdea.title}") in un capitolo fedele alle parole dell'autore:\n\n${newIdea.content}`,
+        nextWithIdea,
+        { selectedSourceIds: [newIdea.id] }
+      );
+      setIsCreatingChapter(false);
+      if (output) {
+        const merged = applyEditorialEngineOutput(nextWithIdea, output);
+        setProjectState(merged);
+        if (merged.chapters.length > 0) {
+          const newest = [...merged.chapters].sort((a, b) =>
+            b.updatedAt.localeCompare(a.updatedAt)
+          )[0];
+          if (newest) setSelectedChapterId(newest.id);
+        }
+        setBookSubTab('chapters');
+        selectTab('book');
+        await syncEngineChangesToCloud(nextWithIdea, merged, []);
+      }
+    } else {
+      selectTab('ideas');
+    }
+  };
+
   const handleUpdateIdea = async (
     ideaId: string,
     patch: {
@@ -1194,30 +1432,78 @@ export default function EditorialWorkspace() {
     }
   };
 
+  const handleSignInEmail = async (identifier: string, password: string) => {
+    setIsSyncingAuth(true);
+    setSyncError(null);
+    try {
+      await signInWithEmailForSync(identifier, password);
+    } catch (err) {
+      setIsSyncingAuth(false);
+      throw err;
+    }
+  };
+
+  const handleRegisterEmail = async (
+    identifier: string,
+    password: string,
+    displayName: string
+  ) => {
+    setIsSyncingAuth(true);
+    setSyncError(null);
+    try {
+      await registerWithEmailForSync(identifier, password, displayName);
+    } catch (err) {
+      setIsSyncingAuth(false);
+      throw err;
+    }
+  };
+
+  const handleSendPasswordReset = async (identifier: string) => {
+    await sendPasswordResetForSync(identifier);
+  };
+
   const handleSignInGoogle = async () => {
     setIsSyncingAuth(true);
     setSyncError(null);
     try {
       await signInWithGoogleForSync();
       setHasGoogleToken(Boolean(getGoogleWorkspaceAccessToken()));
-    } catch {
+    } catch (err) {
       setSyncError(
-        'Accesso con Google annullato o non riuscito. Puoi comunque continuare a usare l’app qui sul telefono.'
+        'Accesso con Google annullato o non riuscito. Riprova tra qualche secondo.'
       );
       setIsSyncingAuth(false);
+      throw err;
     }
   };
 
   const handleSignOut = async () => {
+    stopCurrentAudio();
     await signOutFromSync();
     setHasGoogleToken(false);
     setNotebookList([]);
+    setLinkedNotebook(null);
+    setLinkedDriveFolder(null);
     setNotebookLmFeedback(null);
     setNotebookLmError(null);
     setDriveFeedback(null);
     setDriveError(null);
     setSyncFeedback(null);
     setSyncError(null);
+    setCoverProposals([]);
+    setCoverAsset(null);
+    setArtworkError(null);
+    setStudioReport(null);
+    setStudioError(null);
+    setSelectedChapterId(null);
+    setProjectState(createInitialProjectState());
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Ignora
+      }
+    }
   };
 
   const fetchNotebookListWithToken = async (token: string) => {
@@ -1492,13 +1778,14 @@ export default function EditorialWorkspace() {
 
       const current = stateOverride ?? stateRef.current;
       const motif = manualCoverMotif ?? deriveCoverMotifFromState(current);
-      const coverPngBase64 = generateBookCoverPngBase64({
+      const coverPngBase64 = await renderHighResBookCoverPngBase64({
         authorName: current.registry.authorName,
         title: current.registry.bookWorkingTitle,
         subtitle: current.registry.bookSubtitle,
         tagline: current.registry.coverTagline,
         coverTheme: current.registry.coverTheme,
         coverMotif: motif,
+        artworkDataUrl: resolveCoverArtworkDataUrl(coverAsset),
       });
 
       const res = await fetch('/api/google-drive', {
@@ -1652,6 +1939,13 @@ export default function EditorialWorkspace() {
     setProjectState(fresh);
     setCoverProposals([]);
     setManualCoverMotif(null);
+    setCoverAsset(null);
+    setArtworkError(null);
+    setStudioReport(null);
+    setStudioError(null);
+    if (activeAssetKey) {
+      void clearCoverAssetForBook(activeAssetKey);
+    }
     setLinkedNotebook(null);
     setNotebookLmFeedback(null);
     setNotebookLmError(null);
@@ -1687,52 +1981,81 @@ export default function EditorialWorkspace() {
     deriveCoverMotifFromState(projectState);
   const chaptersCount = projectState.chapters.length;
 
+  if (!authReady) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[#FAF9F5] px-4 text-[#141413]">
+        <div className="flex items-center gap-3 rounded-xl border border-[#E6DFD8] bg-white px-6 py-4">
+          <BrandSpikeMark size={22} className="text-[#CC785C]" />
+          <span className="font-serif text-lg font-normal tracking-[-0.02em] text-[#141413]">
+            Apertura de Il Mio Libro...
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!firebaseUser) {
+    return (
+      <LoginView
+        isAuthBusy={isSyncingAuth}
+        externalError={syncError}
+        onSignInWithEmail={handleSignInEmail}
+        onRegisterWithEmail={handleRegisterEmail}
+        onSendPasswordReset={handleSendPasswordReset}
+        onSignInWithGoogle={handleSignInGoogle}
+      />
+    );
+  }
+
   return (
-    <div className="min-h-[100dvh] bg-[#F6F2EA] pb-[calc(68px+env(safe-area-inset-bottom))] text-[#292524] md:pb-10">
-      {/* Barra superiore compatta e ordinata */}
-      <header className="sticky top-0 z-30 shrink-0 border-b border-[#E2DACB] bg-[#F6F2EA]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-[50px] max-w-6xl items-center justify-between gap-3 px-3.5 sm:px-6 md:h-[58px]">
+    <div className="min-h-[100dvh] bg-[#FAF9F5] pb-[calc(72px+env(safe-area-inset-bottom))] text-[#141413] md:pb-12">
+      {/* Barra superiore semplice e ariosa */}
+      <header className="sticky top-0 z-30 shrink-0 border-b border-[#E6DFD8] bg-[#FAF9F5]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-[58px] max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[64px]">
           <button
             type="button"
             onClick={() => selectTab('talk')}
-            className="min-w-0 flex-1 truncate text-left font-serif text-[16px] font-semibold tracking-tight text-[#292524] hover:text-[#2B4C7E] md:flex-initial md:text-lg"
+            className="flex min-w-0 max-w-[200px] shrink-0 items-center gap-2.5 text-left transition-opacity hover:opacity-80 sm:max-w-[260px]"
           >
-            {getDisplayBookTitle(projectState.registry.bookWorkingTitle)}
+            <BrandSpikeMark size={22} className="text-[#CC785C]" />
+            <span className="truncate whitespace-nowrap font-serif text-[20px] font-normal tracking-[-0.02em] text-[#141413] md:text-[22px]">
+              {getDisplayBookTitle(projectState.registry.bookWorkingTitle)}
+            </span>
           </button>
 
           <nav
             aria-label="Navigazione principale"
-            className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#57534E]"
+            className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#6C6A64]"
           >
             <button
               type="button"
               onClick={() => selectTab('talk')}
-              className={`py-1.5 whitespace-nowrap transition-colors ${
+              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'talk'
-                  ? 'border-b-2 border-[#2B4C7E] text-[#2B4C7E]'
-                  : 'hover:text-[#292524]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  : 'hover:text-[#141413]'
               }`}
             >
-              Parla
+              Racconta
             </button>
             <button
               type="button"
               onClick={() => selectTab('ideas')}
-              className={`py-1.5 whitespace-nowrap transition-colors ${
+              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'ideas'
-                  ? 'border-b-2 border-[#2B4C7E] text-[#2B4C7E]'
-                  : 'hover:text-[#292524]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  : 'hover:text-[#141413]'
               }`}
             >
-              Ricordi {projectState.ideas.length > 0 ? `(${projectState.ideas.length})` : ''}
+              Appunti &amp; Scopo {projectState.ideas.length > 0 ? `(${projectState.ideas.length})` : ''}
             </button>
             <button
               type="button"
               onClick={() => selectTab('book')}
-              className={`py-1.5 whitespace-nowrap transition-colors ${
+              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'book'
-                  ? 'border-b-2 border-[#2B4C7E] text-[#2B4C7E]'
-                  : 'hover:text-[#292524]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  : 'hover:text-[#141413]'
               }`}
             >
               Il Mio Libro {chaptersCount > 0 ? `(${chaptersCount})` : ''}
@@ -1740,86 +2063,57 @@ export default function EditorialWorkspace() {
             <button
               type="button"
               onClick={() => selectTab('save')}
-              className={`py-1.5 whitespace-nowrap transition-colors ${
+              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'save'
-                  ? 'border-b-2 border-[#2B4C7E] text-[#2B4C7E]'
-                  : 'hover:text-[#292524]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  : 'hover:text-[#141413]'
               }`}
             >
-              Salva &amp; Esporta
+              Stampa e Salva
             </button>
           </nav>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setIsBookAgentOpen(true)}
-              aria-label="Apri Agente Completo del Libro"
-              className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-[#2B4C7E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#1E3A63] sm:px-3 sm:text-sm"
-            >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="sm:hidden">Agente</span>
-              <span className="hidden sm:inline">Agente AI</span>
-            </button>
-
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setLargeTextMode((prev) => !prev)}
               aria-pressed={largeTextMode}
-              aria-label={
+              title="Ingrandisci i caratteri"
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                 largeTextMode
-                  ? 'Testo grande attivo per leggere meglio: tocca per testo normale'
-                  : 'Attiva testo grande per leggere meglio'
-              }
-              className={`inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors sm:text-sm ${
-                largeTextMode
-                  ? 'border-[#2B4C7E] bg-[#EDF2F8] text-[#2B4C7E]'
-                  : 'border-[#D8CFC0] bg-[#FCFBF7] text-[#57534E] hover:text-[#292524]'
+                  ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
+                  : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#141413] hover:bg-[#EFE9DE]'
               }`}
             >
-              <Type className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{largeTextMode ? 'Testo +' : 'Testo'}</span>
+              <TypeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Testo +</span>
             </button>
 
-            <div className="hidden sm:inline-flex">
-              <PWAInstallButton variant="compact" />
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsBookAgentOpen(true)}
+              aria-label="Apri Assistente completo del libro"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#CC785C] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#A9583E] sm:px-4 sm:text-[14px]"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Assistente</span>
+            </button>
 
-            {firebaseUser ? (
-              <button
-                type="button"
-                onClick={() => selectTab('save')}
-                className="hidden min-h-[38px] items-center gap-1.5 rounded-lg border border-[#2F6649]/35 bg-[#EDF5F0] px-2.5 py-1 text-xs font-semibold text-[#2F6649] lg:inline-flex"
-              >
-                <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Online</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsExportOpen(true)}
-                className="hidden min-h-[38px] items-center gap-1.5 rounded-lg border border-[#D8CFC0] bg-[#FCFBF7] px-3 py-1 text-xs font-semibold text-[#292524] hover:bg-[#EFEAE0] lg:inline-flex"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Esporta</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              aria-label="Esci dall'account"
+              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#6C6A64] transition-colors hover:bg-[#EFE9DE] hover:text-[#141413] lg:inline-flex"
+            >
+              <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Esci</span>
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Barra delle 7 fasi */}
-      <PhaseProgressBar
-        currentPhase={projectState.currentPhase}
-        completedPhases={projectState.completedPhases}
-        onSelectPhase={(phaseId) => {
-          void handleSelectPhase(phaseId);
-          selectTab('talk');
-        }}
-      />
-
       {/* Contenuto principale */}
-      <main className="mx-auto w-full max-w-6xl px-3.5 py-4 sm:px-6 sm:py-6">
+      <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
         <AnimatePresence mode="wait">
           {activeTab === 'talk' && (
             <motion.div
@@ -1828,67 +2122,59 @@ export default function EditorialWorkspace() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.14 }}
-              className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12"
+              className="mx-auto max-w-3xl"
             >
-              <div className="lg:col-span-8">
-                <TalkAndCollectView
-                  currentPhase={projectState.currentPhase}
-                  completedPhases={projectState.completedPhases}
-                  messages={projectState.messages}
-                  chapters={projectState.chapters}
-                  ideasCount={projectState.ideas.length}
-                  isLoading={isLoading}
-                  isBuildingFullBook={isBuildingFullBook}
-                  errorMessage={errorMessage}
-                  autoReadReplies={autoReadReplies}
-                  speakingMessageId={speakingItemId}
-                  onToggleAutoRead={() => {
-                    const nextVal = !autoReadReplies;
-                    if (nextVal) unlockAudioForMobileGesture();
-                    setAutoReadReplies(nextVal);
-                  }}
-                  onSpeakText={(t, id) => void handleSpeakText(t, id)}
-                  onSendMessage={handleSendMessage}
-                  onDeleteMessage={(id) => void handleDeleteMessage(id)}
-                  onClearMessages={() => void handleClearMessages()}
-                  onRequestPhaseSummary={handleRequestPhaseSummary}
-                  onConfirmAdvancePhase={() => void handleConfirmAdvancePhase()}
-                  onBuildFullBook={handleBuildFullBook}
-                  onOpenChapter={(chId) => {
-                    if (chId) setSelectedChapterId(chId);
-                    setBookSubTab('chapters');
-                    selectTab('book');
-                  }}
-                  onOpenNewChapterBuilder={() => {
-                    setBookSubTab('chapters');
-                    setIsNewChapterBuilderOpen(true);
-                    selectTab('book');
-                  }}
-                  onOpenFileImport={openFileImportView}
-                  onOpenBookAgent={() => setIsBookAgentOpen(true)}
-                  largeTextMode={largeTextMode}
-                />
-              </div>
-
-              <div className="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
-                <ProjectRegistryPanel
-                  projectState={projectState}
-                  onUpdateTitle={(title) =>
-                    handleChangeCoverFields({ bookWorkingTitle: title })
+              <TalkAndCollectView
+                authorName={projectState.registry.authorName}
+                bookTitle={projectState.registry.bookWorkingTitle}
+                projectFormat={projectState.registry.projectFormat}
+                dailyWritingFrequency={projectState.registry.dailyWritingFrequency}
+                onboardingCompleted={projectState.registry.onboardingCompleted}
+                messages={projectState.messages}
+                chapters={projectState.chapters}
+                ideasCount={projectState.ideas.length}
+                isLoading={isLoading}
+                isBuildingFullBook={isBuildingFullBook}
+                errorMessage={errorMessage}
+                autoReadReplies={autoReadReplies}
+                speakingMessageId={speakingItemId}
+                onToggleAutoRead={() => {
+                  const nextVal = !autoReadReplies;
+                  if (nextVal) unlockAudioForMobileGesture();
+                  setAutoReadReplies(nextVal);
+                }}
+                onSpeakText={(t, id) => void handleSpeakText(t, id)}
+                onSendMessage={handleSendMessage}
+                onDeleteMessage={(id) => void handleDeleteMessage(id)}
+                onClearMessages={() => void handleClearMessages()}
+                onBuildFullBook={handleBuildFullBook}
+                onOpenChapter={(chId) => {
+                  if (chId) setSelectedChapterId(chId);
+                  setBookSubTab('chapters');
+                  selectTab('book');
+                }}
+                onOpenNewChapterBuilder={() => {
+                  setBookSubTab('chapters');
+                  setIsNewChapterBuilderOpen(true);
+                  selectTab('book');
+                }}
+                onOpenFileImport={openFileImportView}
+                onOpenPhotoMemory={() => setIsPhotoMemoryOpen(true)}
+                onOpenBookAgent={() => setIsBookAgentOpen(true)}
+                onOpenIdeas={() => selectTab('ideas')}
+                handsFreeMode={handsFreeMode}
+                onToggleHandsFree={() => {
+                  const next = !handsFreeMode;
+                  if (next) {
+                    unlockAudioForMobileGesture();
+                    setAutoReadReplies(true);
+                    setHandsFreeListenTick((n) => n + 1);
                   }
-                  onOpenExportModal={() => setIsExportOpen(true)}
-                  onGoToIdeas={() => selectTab('ideas')}
-                  onGoToDrafts={() => {
-                    setBookSubTab('chapters');
-                    selectTab('book');
-                  }}
-                  onRequestReset={() => setIsResetModalOpen(true)}
-                  toneCheckResult={toneCheckResult}
-                  isCheckingTone={isCheckingTone}
-                  toneCheckError={toneCheckError}
-                  onCheckTone={() => void handleCheckTone()}
-                />
-              </div>
+                  setHandsFreeMode(next);
+                }}
+                handsFreeListeningTrigger={handsFreeListenTick}
+                largeTextMode={largeTextMode}
+              />
             </motion.div>
           )}
 
@@ -1903,6 +2189,7 @@ export default function EditorialWorkspace() {
             >
               <IdeaCaptureView
                 ideas={projectState.ideas}
+                registry={projectState.registry}
                 isLoading={isLoading || isCreatingChapter}
                 errorMessage={errorMessage}
                 assistantFeedback={ideaFeedback}
@@ -1911,6 +2198,9 @@ export default function EditorialWorkspace() {
                 onDeleteIdea={(id) => void handleDeleteIdea(id)}
                 onTurnIntoChapter={handleTurnIdeaIntoChapter}
                 onBuildChapterFromIdeas={handleBuildChapterFromIdeas}
+                onUpdateBookPurpose={handleUpdateBookPurpose}
+                onOpenPhotoMemory={() => setIsPhotoMemoryOpen(true)}
+                largeTextMode={largeTextMode}
                 importPanel={
                   <DocumentImportPanel
                     projectState={projectState}
@@ -1941,14 +2231,21 @@ export default function EditorialWorkspace() {
                 coverTagline={projectState.registry.coverTagline}
                 coverTheme={projectState.registry.coverTheme}
                 coverMotif={activeMotif}
+                defaultBackBlurb={buildKdpPublishingMetadata(projectState).description}
                 coverProposals={coverProposals}
+                coverAsset={coverAsset}
                 chapters={projectState.chapters}
                 ideas={projectState.ideas}
                 activeSubTab={bookSubTab}
                 selectedChapterId={selectedChapterId}
                 isNewChapterBuilderOpen={isNewChapterBuilderOpen}
                 studyQuestions={studyQuestions}
+                studioReport={studioReport}
+                isGeneratingStudio={isGeneratingStudio}
+                studioError={studioError}
                 isGeneratingCovers={isGeneratingCovers}
+                isGeneratingArtwork={isGeneratingArtwork}
+                artworkError={artworkError}
                 isRevisingChapter={isRevisingChapter}
                 isBuildingFullBook={isBuildingFullBook}
                 isCreatingChapter={isCreatingChapter}
@@ -1958,12 +2255,19 @@ export default function EditorialWorkspace() {
                 overviewAudioError={overviewAudioError}
                 errorMessage={errorMessage}
                 speakingItemId={speakingItemId}
+                linkedNotebookUrl={linkedNotebook?.notebookUrl ?? null}
                 onChangeSubTab={setBookSubTab}
                 onSelectChapter={setSelectedChapterId}
                 onToggleNewChapterBuilder={setIsNewChapterBuilderOpen}
                 onChangeCoverFields={handleChangeCoverFields}
                 onRequestCoverProposals={() => void handleRequestCoverProposals()}
                 onApplyCoverProposal={handleApplyCoverProposal}
+                onGenerateArtwork={handleGenerateCoverArtwork}
+                onUploadCustomCoverImage={handleUploadCustomCoverImage}
+                onUpdateBackCoverBlurb={handleUpdateBackCoverBlurb}
+                onClearArtwork={handleClearArtwork}
+                onGenerateStudioReport={handleGenerateStudioReport}
+                onAnswerStudioQuestion={handleAnswerStudioQuestion}
                 onApproveChapter={(id) => void handleApproveChapter(id)}
                 onUnlockChapter={(id) => void handleUnlockChapter(id)}
                 onUpdateChapterManual={handleUpdateChapterManual}
@@ -1992,6 +2296,7 @@ export default function EditorialWorkspace() {
             >
               <SaveAndSyncView
                 projectState={projectState}
+                coverDataUrl={resolveCoverArtworkDataUrl(coverAsset)}
                 userEmail={firebaseUser?.email ?? null}
                 isOwner={isBookOwner}
                 isSyncingAuth={isSyncingAuth}
@@ -2039,45 +2344,54 @@ export default function EditorialWorkspace() {
       {/* 4 schede pulite in basso per smartphone */}
       <nav
         aria-label="Schede principali smartphone"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E2DACB] bg-[#FCFBF7]/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E6DFD8] bg-[#FAF9F5]/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="mx-auto grid h-[56px] max-w-lg grid-cols-4">
+        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-4">
           <button
             type="button"
             onClick={() => selectTab('talk')}
-            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'talk'
-                ? 'bg-[#EDF2F8]/70 text-[#2B4C7E]'
-                : 'text-[#57534E]'
+                ? 'bg-[#EFE9DE] text-[#141413]'
+                : 'text-[#6C6A64]'
             }`}
           >
-            <MessageSquareText className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>Parla</span>
+            <MessageSquareText
+              className={`h-5 w-5 shrink-0 ${activeTab === 'talk' ? 'text-[#CC785C]' : ''}`}
+              aria-hidden="true"
+            />
+            <span>Racconta</span>
           </button>
 
           <button
             type="button"
             onClick={() => selectTab('ideas')}
-            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'ideas'
-                ? 'bg-[#EDF2F8]/70 text-[#2B4C7E]'
-                : 'text-[#57534E]'
+                ? 'bg-[#EFE9DE] text-[#141413]'
+                : 'text-[#6C6A64]'
             }`}
           >
-            <Lightbulb className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>Ricordi</span>
+            <Lightbulb
+              className={`h-5 w-5 shrink-0 ${activeTab === 'ideas' ? 'text-[#CC785C]' : ''}`}
+              aria-hidden="true"
+            />
+            <span>Appunti</span>
           </button>
 
           <button
             type="button"
             onClick={() => selectTab('book')}
-            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'book'
-                ? 'bg-[#EDF2F8]/70 text-[#2B4C7E]'
-                : 'text-[#57534E]'
+                ? 'bg-[#EFE9DE] text-[#141413]'
+                : 'text-[#6C6A64]'
             }`}
           >
-            <BookOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <BookOpen
+              className={`h-5 w-5 shrink-0 ${activeTab === 'book' ? 'text-[#CC785C]' : ''}`}
+              aria-hidden="true"
+            />
             <span>
               Libro{chaptersCount > 0 ? ` (${chaptersCount})` : ''}
             </span>
@@ -2086,14 +2400,17 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('save')}
-            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold whitespace-nowrap transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'save'
-                ? 'bg-[#EDF2F8]/70 text-[#2B4C7E]'
-                : 'text-[#57534E]'
+                ? 'bg-[#EFE9DE] text-[#141413]'
+                : 'text-[#6C6A64]'
             }`}
           >
-            <Download className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <span>Salva</span>
+            <Download
+              className={`h-5 w-5 shrink-0 ${activeTab === 'save' ? 'text-[#CC785C]' : ''}`}
+              aria-hidden="true"
+            />
+            <span>Stampa</span>
           </button>
         </div>
       </nav>
@@ -2104,38 +2421,47 @@ export default function EditorialWorkspace() {
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
         projectState={projectState}
+        coverDataUrl={resolveCoverArtworkDataUrl(coverAsset)}
+      />
+
+      <PhotoMemoryModal
+        isOpen={isPhotoMemoryOpen}
+        bookTitle={getDisplayBookTitle(projectState.registry.bookWorkingTitle)}
+        onClose={() => setIsPhotoMemoryOpen(false)}
+        onSaveMemory={handleSavePhotoMemory}
+        largeTextMode={largeTextMode}
       />
 
       {isResetModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/45 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="reset-dialog-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] p-5 sm:p-6">
+          <div className="w-full max-w-md rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-6">
             <h2
               id="reset-dialog-title"
-              className="font-serif text-xl font-semibold text-[#292524]"
+              className="font-serif text-[26px] font-normal tracking-[-0.02em] text-[#141413]"
             >
               Vuoi iniziare un progetto nuovo?
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
+            <p className="mt-2 text-sm leading-relaxed text-[#3D3D3A]">
               Questa azione riporterà l’intervista all’inizio su questo dispositivo. Ti consigliamo di scaricare prima una copia nella scheda{' '}
-              <strong>Salva &amp; Esporta</strong>.
+              <strong className="font-medium text-[#141413]">Stampa e Salva</strong>.
             </p>
-            <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+            <div className="mt-6 flex flex-wrap justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setIsResetModalOpen(false)}
-                className="min-h-[42px] rounded-xl border border-[#D8CFC0] bg-white px-4 py-2 text-sm font-semibold text-[#292524]"
+                className="min-h-[40px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
               >
                 Annulla, conserva tutto
               </button>
               <button
                 type="button"
                 onClick={handleConfirmReset}
-                className="min-h-[42px] rounded-xl bg-[#8C3B24] px-4 py-2 text-sm font-semibold text-white"
+                className="min-h-[40px] rounded-lg bg-[#C64545] px-4 py-2 text-sm font-medium text-white hover:bg-[#A63535]"
               >
                 Sì, ricomincia da zero
               </button>
@@ -2145,17 +2471,17 @@ export default function EditorialWorkspace() {
       )}
       {isBookAgentOpen && (
         <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-black/45 p-3 sm:p-6"
+          className="fixed inset-0 z-50 overflow-y-auto bg-[#141413]/50 p-3 backdrop-blur-[2px] sm:p-6"
           role="dialog"
           aria-modal="true"
-          aria-label="Agente Completo del Libro"
+          aria-label="Assistente Completo del Libro"
         >
           <div className="mx-auto max-w-3xl space-y-3 pb-10">
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setIsBookAgentOpen(false)}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3.5 py-2 text-sm font-semibold text-[#292524] hover:bg-[#EFEAE0]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
                 <span>Chiudi</span>

@@ -271,7 +271,7 @@ export function formatNotebookLmItalianError(status: number, rawMessage: string)
       lower.includes('accessnotconfigured') ||
       lower.includes('notebook.googleapis.com'))
   ) {
-    return 'L’API Google Gemini Notebook (notebook.googleapis.com) va prima abilitata nella Google Cloud Console di questo progetto.';
+    return 'L’API Google NotebookLM (notebook.googleapis.com) non è attiva su questo progetto Google Cloud: attivala in Google Cloud Console oppure usa subito «Scarica fonti ordinate (.md)» qui sotto per caricare il libro su notebooklm.google.com.';
   }
   if (status === 401 || lower.includes('unauthenticated') || lower.includes('invalid authentication')) {
     return 'Il permesso Google per NotebookLM è scaduto: tocca «Collega Google NotebookLM» per rinnovarlo.';

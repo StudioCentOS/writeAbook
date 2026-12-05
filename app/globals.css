@@ -1,8 +1,26 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+:root {
+  --claude-canvas: #faf9f5;
+  --claude-surface-soft: #f5f0e8;
+  --claude-surface-card: #efe9de;
+  --claude-surface-strong: #e8e0d2;
+  --claude-surface-dark: #181715;
+  --claude-surface-dark-elevated: #252320;
+  --claude-surface-dark-soft: #1f1e1b;
+  --claude-primary: #cc785c;
+  --claude-primary-active: #a9583e;
+  --claude-ink: #141413;
+  --claude-body: #3d3d3a;
+  --claude-muted: #6c6a64;
+  --claude-hairline: #e6dfd8;
+  --claude-hairline-soft: #ebe6df;
 }
 
 @layer base {
@@ -12,8 +30,8 @@
   }
 
   body {
-    background-color: #f6f2ea;
-    color: #292524;
+    background-color: #faf9f5;
+    color: #141413;
     overflow-x: hidden;
   }
 
@@ -29,7 +47,39 @@
   textarea:focus-visible,
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid #2b4c7e;
+    outline: 2px solid #cc785c;
     outline-offset: 2px;
+  }
+}
+
+.editorial-drop-cap::first-letter {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 3.6rem;
+  line-height: 0.82;
+  float: left;
+  padding-top: 0.16rem;
+  padding-right: 0.6rem;
+  color: #cc785c;
+}
+
+.book-3d-stage {
+  perspective: 1400px;
+}
+
+.book-3d-volume {
+  transform-style: preserve-3d;
+  transform: rotateY(-24deg) rotateX(4deg);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.book-3d-stage:hover .book-3d-volume {
+  transform: rotateY(-12deg) rotateX(2deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-3d-volume {
+    transition: none;
+    transform: rotateY(-18deg);
   }
 }

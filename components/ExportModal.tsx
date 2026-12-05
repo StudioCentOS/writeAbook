@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Copy, Download, Info, Printer, X } from 'lucide-react';
+import { Check, Copy, Download, Info, Loader2, Printer, X } from 'lucide-react';
 import {
   buildPrintableBookHtml,
   buildProjectExportText,
   type ProjectState,
 } from '@/lib/editorial';
+import { buildBookDocxBlob, buildBookEpubBlob } from '@/lib/bookExportFormats';
 import { sanitizeDriveFilenamePart } from '@/lib/googleDrive';
 import { printHtmlDocumentSafely } from '@/lib/printBook';
 
@@ -14,16 +15,19 @@ interface ExportModalProps {
   isOpen: boolean;
   onClose: () => void;
   projectState: ProjectState;
+  coverDataUrl?: string | null;
 }
 
 export default function ExportModal({
   isOpen,
   onClose,
   projectState,
+  coverDataUrl = null,
 }: ExportModalProps) {
   const [format, setFormat] = useState<'txt' | 'md'>('txt');
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
+  const [downloadingExt, setDownloadingExt] = useState<'docx' | 'epub' | null>(null);
 
   if (!isOpen) return null;
 
@@ -62,6 +66,30 @@ export default function ExportModal({
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadBinary = async (ext: 'docx' | 'epub') => {
+    setDownloadingExt(ext);
+    setCopyError(null);
+    try {
+      const blob =
+        ext === 'epub'
+          ? await buildBookEpubBlob(projectState, coverDataUrl)
+          : await buildBookDocxBlob(projectState);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `${fileSlug}-${dateStamp}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      setCopyError(`Impossibile preparare il file .${ext} in questo momento.`);
+    } finally {
+      setDownloadingExt(null);
+    }
+  };
+
   const handlePrintPdf = () => {
     const html = buildPrintableBookHtml(projectState);
     const ok = printHtmlDocumentSafely(html);
@@ -80,43 +108,43 @@ export default function ExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#141413]/50 p-3 backdrop-blur-[2px] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-[#E2DACB] bg-[#F6F2EA]">
-        <div className="flex items-center justify-between gap-3 border-b border-[#E2DACB] px-4 py-3.5 sm:px-5">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-[#E6DFD8] bg-[#FAF9F5]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#E6DFD8] px-4 py-4 sm:px-6">
           <div>
             <h2
               id="export-modal-title"
-              className="font-serif text-xl font-bold text-[#292524]"
+              className="font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413]"
             >
               Esporta, Stampa o Salva PDF
             </h2>
-            <p className="mt-0.5 text-sm text-[#57534E]">
-              Tutto il tuo libro pronto da salvare, stampare o caricare su Google Drive e Amazon KDP.
+            <p className="mt-0.5 text-sm text-[#6C6A64]">
+              Il tuo libro pronto da stampare su carta, salvare in PDF, Word (.docx) o eBook (.epub).
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Chiudi finestra di esportazione"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] text-[#292524] hover:bg-[#EFEAE0]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] text-[#141413] hover:bg-[#EFE9DE]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2DACB] bg-[#FCFBF7] px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-1 rounded-xl bg-[#EFEAE0] p-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E6DFD8] bg-[#FFFFFF] px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-1 rounded-xl bg-[#EFE9DE] p-1">
             <button
               type="button"
               onClick={() => setFormat('txt')}
-              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                 format === 'txt'
-                  ? 'bg-[#FCFBF7] text-[#292524]'
-                  : 'text-[#57534E] hover:text-[#292524]'
+                  ? 'bg-[#181715] text-[#FAF9F5]'
+                  : 'text-[#6C6A64] hover:text-[#141413]'
               }`}
             >
               Testo semplice (.txt)
@@ -124,10 +152,10 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => setFormat('md')}
-              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                 format === 'md'
-                  ? 'bg-[#FCFBF7] text-[#292524]'
-                  : 'text-[#57534E] hover:text-[#292524]'
+                  ? 'bg-[#181715] text-[#FAF9F5]'
+                  : 'text-[#6C6A64] hover:text-[#141413]'
               }`}
             >
               Ordinato (.md)
@@ -138,7 +166,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2F6649] px-3.5 py-1.5 text-sm font-semibold text-[#FCFBF7] whitespace-nowrap shrink-0 hover:bg-[#245039]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-3.5 py-1.5 text-sm font-semibold text-[#FFFFFF] whitespace-nowrap shrink-0 hover:bg-[#B8674C]"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
               <span>Stampa / PDF</span>
@@ -146,12 +174,40 @@ export default function ExportModal({
 
             <button
               type="button"
+              onClick={() => void handleDownloadBinary('docx')}
+              disabled={downloadingExt !== null}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#181715] px-3.5 py-1.5 text-sm font-medium text-[#FAF9F5] whitespace-nowrap shrink-0 hover:bg-[#252320] disabled:opacity-50"
+            >
+              {downloadingExt === 'docx' ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#CC785C]" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+              )}
+              <span>.docx</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleDownloadBinary('epub')}
+              disabled={downloadingExt !== null}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE] disabled:opacity-50"
+            >
+              {downloadingExt === 'epub' ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#A9583E]" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+              )}
+              <span>.epub</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleCopy}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3.5 py-1.5 text-sm font-semibold text-[#292524] whitespace-nowrap shrink-0 hover:bg-[#F6F2EA]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
             >
               {copied ? (
                 <>
-                  <Check className="h-4 w-4 text-[#2F6649]" aria-hidden="true" />
+                  <Check className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
                   <span>Copiato!</span>
                 </>
               ) : (
@@ -165,7 +221,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => handleDownload('txt')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2B4C7E] px-3.5 py-1.5 text-sm font-semibold text-[#FCFBF7] whitespace-nowrap shrink-0 hover:bg-[#1E3A63]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>.txt</span>
@@ -174,7 +230,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => handleDownload('md')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#2B4C7E]/40 bg-[#FCFBF7] px-3.5 py-1.5 text-sm font-semibold text-[#2B4C7E] whitespace-nowrap shrink-0 hover:bg-[#EDF2F8]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>.md</span>
@@ -182,29 +238,29 @@ export default function ExportModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {copyError && (
             <p
               role="alert"
-              className="mb-3 rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] px-3.5 py-2 text-sm font-semibold text-[#8C3B24]"
+              className="mb-3 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] px-3.5 py-2 text-sm font-medium text-[#A63535]"
             >
               {copyError}
             </p>
           )}
-          <pre className="whitespace-pre-wrap rounded-xl border border-[#E2DACB] bg-[#FCFBF7] p-4 font-sans text-sm leading-relaxed text-[#292524]">
+          <pre className="whitespace-pre-wrap rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-4 font-mono text-xs leading-relaxed text-[#252523] sm:text-sm">
             {content}
           </pre>
         </div>
 
-        <div className="border-t border-[#E2DACB] bg-[#EFEAE0] px-4 py-3 sm:px-5">
-          <div className="flex items-start gap-2.5 text-sm leading-relaxed text-[#57534E]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2B4C7E]" aria-hidden="true" />
+        <div className="border-t border-[#E6DFD8] bg-[#EFE9DE] px-4 py-3.5 sm:px-6">
+          <div className="flex items-start gap-2.5 text-sm leading-relaxed text-[#6C6A64]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
             <div>
-              <p className="font-semibold text-[#292524]">
+              <p className="font-semibold text-[#141413]">
                 Come salvare su Google Drive o pubblicare su Amazon KDP
               </p>
               <p className="mt-0.5">
-                Premi <strong className="text-[#292524]">Stampa / PDF</strong> per salvare il libro impaginato oppure usa il collegamento diretto a <strong className="text-[#292524]">Google Drive</strong> nella scheda Salva per generare subito Google Doc, PDF e copertina pronti per Amazon KDP. Non condividere mai password o codici.
+                Premi <strong className="text-[#141413]">Stampa / PDF</strong> per salvare il libro impaginato oppure usa il collegamento diretto a <strong className="text-[#141413]">Google Drive</strong> nella scheda Salva per generare subito Google Doc, PDF e copertina pronti per Amazon KDP.
               </p>
             </div>
           </div>

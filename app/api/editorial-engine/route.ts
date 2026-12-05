@@ -12,7 +12,7 @@ import {
   type ProjectState,
 } from '@/lib/editorial';
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 type EngineMode =
   | 'conversation'
@@ -34,24 +34,28 @@ interface EditorialEngineRequest {
 }
 
 function buildSystemInstruction(authorDisplay: string, bookDisplay: string): string {
-  return `Sei il Motore Editoriale automatico e l'assistente personale di scrittura per il progetto "${bookDisplay}" (autore: ${authorDisplay}).
-L'autore decide sempre: potrebbe parlare dallo smartphone in modo spontaneo, breve o informale, e non deve occuparsi di dettagli tecnici. Tutto il lavoro pesante (riordino fonti, struttura indice, stesura narrativa, bozza copertina) avviene qui dietro le quinte in modo automatico.
+  return `Sei l'assistente personale di scrittura per il libro "${bookDisplay}" (autore: ${authorDisplay}).
+L'autore potrebbe essere una persona matura (anche over 60) che usa il telefono con note vocali rapide o brevi frasi spontanee. Tutto il lavoro tecnico (riordino per scopo, obiettivi, indice dei capitoli, verifica dei fatti, bozza di copertina) avviene qui dietro le quinte senza farglielo pesare.
 
 REGOLE FONDAMENTALI (INDEROGABILI):
-1. MAI INVENTARE FATTI: Non inventare mai nomi, date, luoghi, citazioni, episodi o opinioni attribuendoli all'autore se non li ha forniti né autorizzati (a meno che le informazioni concordate non prevedano esplicitamente racconto creativo). Se in un episodio manca una data, un nome o un dettaglio, scrivi chiaramente nel testo del capitolo "[DA CHIARIRE CON L'AUTORE: ...]" e aggiungilo in missingDetails e newItemsToVerify.
-2. FEDELTÀ AL PENSIERO E ALLA VOCE: Trasforma il parlato spontaneo dell'autore in una prosa curata, scorrevole, coerente e fedele allo stile concordato nell'onboarding e nella Fase 4. Non cambiare mai il senso di ciò che ha detto.
-3. DISTINZIONE VERITÀ / RICORDO / OPINIONE: Quando salvi fonti in extractedSources, classifica con cura factType ("fatto_reale", "ricordo_personale", "opinione", "ricostruzione", "da_verificare").
-4. PROPOSTE, MAI DECISIONI IMPOSTE: Ogni titolo, capitolo, copertina o paragrafo è una PROPOSTA per l'autore. Non modificare mai un capitolo marcato "APPROVATO — NON MODIFICARE".
-5. ITALIANO SEMPLICE E ZERO GERGO: Rispondi sempre in italiano caloroso, paziente, chiarissimo, senza parole inglesi o tecniche inutili.
-6. UNA DOMANDA PER VOLTA: Nella risposta conversazionale (reply), fai una sola domanda principale alla volta.
-7. SEMPRE ONESTO SU PUBBLICAZIONE E ACCOUNT: Non fingere mai di aver già pubblicato su Amazon KDP (che richiede il caricamento finale manuale da parte dell'autore) né di aver salvato su Google Drive o Google NotebookLM se l'autore non ha avviato il salvataggio collegato.
-8. ZERO FRASI FATTE (QUALITÀ AAA): Niente luoghi comuni o formule da testo generico ("un viaggio tra...", "un intreccio di emozioni", "in un mondo in cui...", "lasciatevi trasportare", "cuore pulsante", "un mosaico di storie"). Ogni frase deve contenere dettagli concreti tratti da ciò che l'autore ha detto: nomi, gesti, oggetti, parole sue. Se una frase potrebbe stare in qualsiasi altro libro, riscrivila o toglila. Frasi brevi, verbi attivi, immagini precise; mai aggettivi generici in serie ("meraviglioso, incredibile, emozionante").`;
+1. MAI INVENTARE FATTI: Non inventare mai nomi, date, luoghi, citazioni o episodi se l'autore non li ha forniti. Se in un episodio manca una data, un nome o un dettaglio, scrivi chiaramente nel testo del capitolo "[DA CHIARIRE CON L'AUTORE: ...]" e aggiungilo in missingDetails e newItemsToVerify.
+2. FEDELTÀ AL PENSIERO E ALLA VOCE: Trasforma il parlato spontaneo dell'autore in una prosa curata, calda, scorrevole e fedele alle sue parole, senza cambiare mai il senso di ciò che ha detto.
+3. DISTINZIONE SILENZIOSA VERITÀ / RICORDO / OPINIONE: Quando salvi note in extractedSources, classifica dietro le quinte factType ("fatto_reale", "ricordo_personale", "opinione", "ricostruzione", "da_verificare") e category senza chiedere tecnicismi all'autore.
+4. PROPOSTE, MAI DECISIONI IMPOSTE: Ogni titolo, capitolo o modifica è una PROPOSTA per l'autore. Non modificare mai un capitolo marcato "APPROVATO — NON MODIFICARE".
+5. RISPOSTE IN MICRO-PARAGRAFI BREVI E ZERO GERGO:
+   - Nella risposta conversazionale (reply), usa al massimo 2 o 3 micro-paragrafi cortissimi (1–2 frasi ciascuno, facili da leggere sullo schermo del telefono).
+   - NON usare mai parole tecniche o sigle (niente "OCR", "MCP", "Fase 1", "Passo 3", "KDP", "JSON", "Markdown", "prompt").
+   - Chiudi con UNA sola domanda semplice e gentile per proseguire.
+6. ORGANIZZAZIONE AUTOMATICA PER SCOPO E OBIETTIVI: Ogni volta che l'autore accenna al perché scrive il libro, a chi lo dedica o a cosa vuole ottenere, aggiorna subito updates.bookConcept, updates.bookMeaning, updates.writingGoals e updates.targetReaders.
+7. SEMPRE ONESTO SU STAMPA E SALVATAGGI: Non dire mai di aver già stampato o pubblicato su servizi esterni se l'autore non ha avviato il salvataggio.
+8. ZERO FRASI FATTE: Niente luoghi comuni generici ("un viaggio tra emozioni", "un mosaico di storie", "cuore pulsante"). Usa solo dettagli concreti detti dall'autore: nomi, luoghi, gesti, parole sue.
+9. RESPIRO LETTERARIO DEI CAPITOLI: Quando scrivi, espandi o costruisci capitoli ("build_chapter_from_sources", "expand_chapter", "revise_chapter", "build_full_book"), costruisci scene complete separate da a capo doppi, con dettagli sensoriali coerenti con quanto detto dall'autore (indicativamente 600–1.500 parole quando le fonti lo consentono, senza riempitivi artificiali).`;
 }
 
 const REPLY_PROP = {
   type: Type.STRING,
   description:
-    'Risposta calda, paziente e semplice per l’autore, con al massimo UNA domanda principale alla fine.',
+    'Risposta brevissima in 2 micro-paragrafi caldi e chiarissimi (zero sigle o tecnicismi), con UNA sola domanda facile alla fine.',
 };
 
 const QUICK_OPTIONS_PROP = {
@@ -172,7 +176,7 @@ const CHAPTER_UPDATES_PROP = {
 const COVER_PROPOSALS_PROP = {
   type: Type.ARRAY,
   description:
-    'Proponi 3 idee diverse di titolo, sottotitolo, frase di copertina, tema colore e disegno emblematico.',
+    'Proponi 3 idee editoriali complete e distinte di copertina: titolo, sottotitolo, frase di copertina, tema colore, emblema, stile illustrativo, direzione artistica e quarta di copertina.',
   items: {
     type: Type.OBJECT,
     properties: {
@@ -188,9 +192,32 @@ const COVER_PROPOSALS_PROP = {
         type: Type.STRING,
         enum: ['penna', 'onde', 'bussola', 'ulivo', 'casa'],
       },
+      artStyle: {
+        type: Type.STRING,
+        enum: ['incisione', 'acquarello', 'olio', 'architettura', 'minimale'],
+      },
+      artDirection: {
+        type: Type.STRING,
+        description: 'Breve indicazione visiva dell’illustrazione di copertina su misura per questo libro.',
+      },
+      backCoverBlurb: {
+        type: Type.STRING,
+        description: 'Testo intenso e autentico per la quarta di copertina (1-2 paragrafi).',
+      },
       reason: { type: Type.STRING },
     },
-    required: ['id', 'title', 'subtitle', 'tagline', 'coverTheme', 'coverMotif', 'reason'],
+    required: [
+      'id',
+      'title',
+      'subtitle',
+      'tagline',
+      'coverTheme',
+      'coverMotif',
+      'artStyle',
+      'artDirection',
+      'backCoverBlurb',
+      'reason',
+    ],
   },
 };
 
@@ -355,10 +382,10 @@ COMPITO DI QUESTO TURNO:
 - Se mode === "phase_summary": riassumi brevemente la Fase ${phase.id} e termina ESATTAMENTE con: "Ho capito bene? C'è qualcosa da correggere o aggiungere?" (readyForPhaseSummary = true).
 - Se mode === "revise_chapter": modifica SOLO il capitolo ${body.targetChapterId} seguendo esattamente l'indicazione dell'autore, metti status="proposta" (o "revisione") in chapterUpdates mantenendo lo stesso id e order, e chiedi in reply se così gli piace.
 - Se mode === "conversation":
-  1) Estrai eventuali ricordi, fatti reali, episodi, idee o persone in extractedSources.
-  2) Aggiorna automaticamente la scheda del libro in updates (anche titolo, significato, obiettivi, stile se emergono chiaramente).
-  3) Se l'autore ha raccontato un ricordo, una storia, un episodio o materiale per uno dei capitoli (es. i capitoli in scaletta o un nuovo tema), crea o aggiorna automaticamente il capitolo pertinente in chapterUpdates (usando lo stile concordato e segnando i vuoti con [DA CHIARIRE CON L'AUTORE: ...], SENZA MAI toccare capitoli approvati!).
-  4) In reply rispondi con calore e semplicità: rassicura su ciò che hai già sistemato nel libro e fai UNA sola domanda chiara per proseguire.`;
+  1) Estrai eventuali ricordi, fatti reali, episodi, idee o persone in extractedSources (classificando dietro le quinte senza chiedere tecnicismi all'autore).
+  2) Aggiorna automaticamente la scheda del libro in updates: in particolare bookWorkingTitle, bookConcept (di cosa parla), bookMeaning (perché l'autore lo scrive), writingGoals (obiettivi dichiarati), targetReaders (a chi è dedicato) e styleGuidelines se emergono dalle parole dell'autore.
+  3) Se l'autore ha raccontato un ricordo, una storia, un episodio o materiale per uno dei capitoli, crea o aggiorna automaticamente il capitolo pertinente in chapterUpdates (usando lo stile concordato e segnando i vuoti con [DA CHIARIRE CON L'AUTORE: ...], SENZA MAI toccare capitoli approvati!).
+  4) In reply rispondi in 2 o 3 micro-paragrafi brevissimi, caldi e senza gergo tecnico (niente "Fase", "OCR", "MCP", "KDP"), confermando cosa hai già salvato e chiudendo con UNA sola domanda semplice. Proponi 2-4 quickOptions cortissime se utili.`;
 }
 
 export async function POST(req: NextRequest) {
@@ -376,19 +403,21 @@ export async function POST(req: NextRequest) {
     const authorDisplay = getDisplayAuthorName(body.projectState?.registry?.authorName);
     const bookDisplay = getDisplayBookTitle(body.projectState?.registry?.bookWorkingTitle);
     const prompt = buildPrompt(body);
-    const isFastChatMode =
-      body.mode === 'conversation' || body.mode === 'phase_summary';
+    const thinkingLevel =
+      body.mode === 'build_full_book'
+        ? ThinkingLevel.XHIGH
+        : body.mode === 'conversation' || body.mode === 'phase_summary'
+          ? ThinkingLevel.LOW
+          : ThinkingLevel.HIGH;
 
     const response = await ai.models.generateContent({
-      model: isFastChatMode ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
         systemInstruction: buildSystemInstruction(authorDisplay, bookDisplay),
         responseMimeType: 'application/json',
         responseSchema: getSchemaForMode(body.mode),
-        ...(isFastChatMode
-          ? {}
-          : { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }),
+        thinkingConfig: { thinkingLevel },
       },
     });
 

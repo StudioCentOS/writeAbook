@@ -1,11 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
+import {
+  Cormorant_Garamond,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+} from 'next/font/google';
 import './globals.css';
 
-const fraunces = Fraunces({
+const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
-  weight: ['400', '600', '700'],
-  variable: '--font-fraunces',
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-cormorant',
   display: 'swap',
 });
 
@@ -16,8 +21,15 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-jetbrains',
+  display: 'swap',
+});
+
 export const viewport: Viewport = {
-  themeColor: '#FAF8F4',
+  themeColor: '#FAF9F5',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -63,10 +75,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="it" className={`${fraunces.variable} ${plusJakarta.variable}`}>
+    <html
+      lang="it"
+      className={`${cormorant.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+    >
       <body
         suppressHydrationWarning
-        className="min-h-screen bg-[#F6F2EA] text-[#292524] font-sans antialiased selection:bg-[#2B4C7E]/15 selection:text-[#2B4C7E]"
+        className="min-h-screen bg-[#FAF9F5] text-[#141413] font-sans antialiased selection:bg-[#CC785C]/20 selection:text-[#141413]"
       >
         {children}
       </body>
