@@ -1,0 +1,245 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { ThinkingLevel, Type } from '@google/genai';
+import { getGeminiClient, getTtsGeminiClient } from '@/lib/gemini';
+import {
+  BOOK_CHAPTER_STATUS_LABELS,
+  getDisplayAuthorName,
+  getDisplayBookTitle,
+  type ProjectState,
+} from '@/lib/editorial';
+
+interface AudioOverviewRequest {
+  projectState?: ProjectState;
+  focusChapterId?: string;
+}
+
+interface ScriptTurn {
+  speaker: 'Marco' | 'Elena';
+  line: string;
+}
+
+const SCRIPT_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    turns: {
+      type: Type.ARRAY,
+      description: 'Da 4 a 6 battute brevi alternate tra Marco ed Elena in italiano caloroso.',
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          speaker: {
+            type: Type.STRING,
+            enum: ['Marco', 'Elena'],
+          },
+          line: {
+            type: Type.STRING,
+          },
+        },
+        required: ['speaker', 'line'],
+      },
+    },
+  },
+  required: ['turns'],
+};
+
+function stripClarificationTags(text: string): string {
+  return text
+    .replace(/\[DA CHIARIRE[^\]]*\]/gi, '')
+    .replace(/\[DA CHIEDERE[^\]]*\]/gi, '')
+    .trim();
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json()) as AudioOverviewRequest;
+    const state = body?.projectState;
+    if (!state) {
+      return NextResponse.json(
+        { error: 'Manca il contenuto del libro da raccontare.' },
+        { status: 400 }
+      );
+    }
+
+    const reg = state.registry;
+    const displayAuthor = getDisplayAuthorName(reg.authorName);
+    const displayTitle = getDisplayBookTitle(reg.bookWorkingTitle);
+    const directAuthor = reg.authorName?.trim() || "l'autore";
+
+    const focusChapter = body.focusChapterId
+      ? (state.chapters ?? []).find((c) => c.id === body.focusChapterId)
+      : undefined;
+
+    const chaptersSummary = [...(state.chapters ?? [])]
+      .sort((a, b) => a.order - b.order)
+      .slice(0, 8)
+      .map(
+        (c) =>
+          `Cap. ${c.order}: ${c.title} (${BOOK_CHAPTER_STATUS_LABELS[c.status]}) — ${c.summary || c.content.slice(0, 350)}`
+      )
+      .join('\n');
+
+    const sourcesSummary = (state.ideas ?? [])
+      .slice(-12)
+      .map((i) => `- ${i.title}: ${i.content.slice(0, 220)}`)
+      .join('\n');
+
+    const hasMaterial =
+      Boolean(focusChapter) ||
+      chaptersSummary.length > 0 ||
+      sourcesSummary.length > 0 ||
+      Boolean(reg.bookConcept);
+    if (!hasMaterial) {
+      return NextResponse.json(
+        {
+          error:
+            'Racconta prima almeno una piccola idea o un ricordo: poi potrò farti ascoltare il racconto audio del tuo libro.',
+        },
+        { status: 400 }
+      );
+    }
+
+    const ai = getGeminiClient();
+    const focusInstruction = focusChapter
+      ? `FOCUS SPECIALE SU QUESTO CAPITOLO:
+Capitolo ${focusChapter.order} — "${focusChapter.title}"
+Riassunto: ${focusChapter.summary}
+Testo: ${focusChapter.content.slice(0, 2200)}
+Domande aperte: ${focusChapter.missingDetails.join('; ') || 'Nessuna'}
+Commentate insieme quanto è riuscito questo capitolo e quale piccolo dettaglio ${directAuthor} potrebbe aggiungere.`
+      : `TITOLO ATTUALE: ${displayTitle}
+IDEA CENTRALE: ${reg.bookConcept || 'In fase di definizione'}
+SIGNIFICATO: ${reg.bookMeaning || 'Da raccontare'}
+CAPITOLI:
+${chaptersSummary || 'Ancora nessun capitolo scritto'}
+RICORDI E FONTI:
+${sourcesSummary || 'Prime idee raccolte'}`;
+
+    const scriptPrompt = `Crea una breve chiacchierata radiofonica (massimo 5 battute in totale, circa 110 parole complessive) tra due amici italiani, Marco ed Elena, che stanno sfogliando con entusiasmo la bozza del libro "${displayTitle}" scritto da ${displayAuthor}.
+REGOLE TASSATIVE:
+- Usa SOLO i dettagli realmente presenti qui sotto. NON inventare mai date, nomi o episodi non presenti.
+- Tono caldo, rispettoso, incoraggiante, in italiano semplice e naturale (rivolgendosi con affetto direttamente a chi ascolta con il "tu"${reg.authorName?.trim() ? ` oppure chiamando ${reg.authorName.trim()}` : ''}).
+- Alla fine, invita con gentilezza a raccontare il prossimo dettaglio se c'è qualcosa da completare.
+
+${focusInstruction}`;
+
+    const scriptRes = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: scriptPrompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: SCRIPT_SCHEMA,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
+    });
+
+    const parsed = JSON.parse((scriptRes.text ?? '{}').trim()) as { turns?: ScriptTurn[] };
+    const turns = (parsed.turns ?? []).filter((t) => t.line && t.line.trim()).slice(0, 6);
+
+    if (turns.length < 2) {
+      return NextResponse.json(
+        { error: 'Non sono riuscito a preparare il dialogo audio. Riprova tra qualche secondo.' },
+        { status: 502 }
+      );
+    }
+
+    const ttsAi = getTtsGeminiClient();
+    const parts = turns.map((turn) => ({
+      text: `${turn.speaker}: ${stripClarificationTags(turn.line)}`,
+      speechMetadata: {
+        speaker: turn.speaker,
+        style:
+          turn.speaker === 'Marco'
+            ? 'Caldo, rassicurante e appassionato di storie italiane'
+            : 'Solare, chiara e incoraggiante verso l’autore',
+      },
+    }));
+
+    let ttsRes;
+    try {
+      ttsRes = await ttsAi.models.generateContent({
+        model: 'gemini-3.8-flash-tts',
+        contents: [
+          {
+            role: 'user',
+            parts,
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            multiSpeakerVoiceConfig: {
+              speakerVoiceConfigs: [
+                {
+                  speaker: 'Marco',
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: 'Puck' },
+                  },
+                },
+                {
+                  speaker: 'Elena',
+                  voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: 'Kore' },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      });
+    } catch (multiErr) {
+      console.warn('Fallback da gemini-3.8-flash-tts a voce singola:', multiErr);
+      const dialogueNarrative = turns
+        .map((t) => `${t.speaker}: ${stripClarificationTags(t.line)}`)
+        .join('\n');
+      ttsRes = await ttsAi.models.generateContent({
+        model: 'gemini-3.8-flash-lite-tts',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: `Leggi in italiano con tono caldo, espressivo e rassicurante questo dialogo radiofonico sul libro "${displayTitle}":\n\n${dialogueNarrative}`,
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Kore' },
+            },
+          },
+        },
+      });
+    }
+
+    const audioPart = (ttsRes.candidates?.[0]?.content?.parts ?? []).find(
+      (p) => p.inlineData?.data
+    );
+    const audioBase64 = audioPart?.inlineData?.data;
+    const mimeType = audioPart?.inlineData?.mimeType || 'audio/wav';
+
+    if (!audioBase64) {
+      return NextResponse.json(
+        { error: 'La voce del riepilogo audio non è disponibile in questo momento.' },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json({
+      audioBase64,
+      mimeType,
+      turns,
+    });
+  } catch (error) {
+    console.error('Errore API /api/audio-overview:', error);
+    return NextResponse.json(
+      {
+        error:
+          'Non riesco a preparare il racconto audio in questo momento. Puoi comunque leggere tutti i capitoli sullo schermo.',
+      },
+      { status: 500 }
+    );
+  }
+}

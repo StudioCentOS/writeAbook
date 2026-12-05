@@ -1,0 +1,6 @@
+{
+  "name": "Laboratorio Editoriale",
+  "description": "Assistente editoriale guidato in italiano: dalla prima idea al manoscritto e alla pubblicazione su Amazon KDP.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

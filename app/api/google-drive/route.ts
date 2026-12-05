@@ -1,0 +1,337 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  buildPrintableBookHtml,
+  buildProjectExportText,
+  getDisplayBookTitle,
+  type ProjectState,
+} from '@/lib/editorial';
+import {
+  DRIVE_API_BASE,
+  DRIVE_DEFAULT_FOLDER_NAME,
+  DRIVE_UPLOAD_API_BASE,
+  GOOGLE_DOC_MIME,
+  GOOGLE_FOLDER_MIME,
+  buildDriveBookFilenames,
+  buildDriveFolderWebUrl,
+  buildDriveMultipartPayload,
+  escapeDriveQueryTerm,
+  formatGoogleDriveItalianError,
+  getDriveBookFolderName,
+  type DriveSyncedFileSummary,
+} from '@/lib/googleDrive';
+
+interface GoogleDriveRequestBody {
+  action?: 'list_folder' | 'sync_book';
+  bookTitle?: string;
+  projectState?: ProjectState;
+  coverPngBase64?: string | null;
+}
+
+class GoogleDriveHttpError extends Error {
+  status: number;
+  rawMessage: string;
+
+  constructor(status: number, rawMessage: string) {
+    super(rawMessage);
+    this.status = status;
+    this.rawMessage = rawMessage;
+  }
+}
+
+async function parseDriveError(res: Response): Promise<GoogleDriveHttpError> {
+  const rawText = await res.text();
+  let message = rawText || res.statusText;
+  try {
+    const parsed = JSON.parse(rawText) as {
+      error?: { message?: string };
+    };
+    if (parsed?.error?.message) {
+      message = parsed.error.message;
+    }
+  } catch {
+    // Mantiene rawText
+  }
+  return new GoogleDriveHttpError(res.status, message);
+}
+
+interface RawDriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  webViewLink?: string;
+}
+
+async function findFolderByName(
+  accessToken: string,
+  folderName: string
+): Promise<RawDriveFile | null> {
+  const q = `name = '${escapeDriveQueryTerm(folderName)}' and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
+  const url = `${DRIVE_API_BASE}/files?q=${encodeURIComponent(
+    q
+  )}&fields=${encodeURIComponent('files(id,name,mimeType,webViewLink)')}&pageSize=5`;
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseDriveError(res);
+
+  const data = (await res.json()) as { files?: RawDriveFile[] };
+  return data.files?.[0] ?? null;
+}
+
+async function createDriveFolder(
+  accessToken: string,
+  folderName: string
+): Promise<RawDriveFile> {
+  const url = `${DRIVE_API_BASE}/files?fields=${encodeURIComponent(
+    'id,name,mimeType,webViewLink'
+  )}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: folderName,
+      mimeType: GOOGLE_FOLDER_MIME,
+    }),
+  });
+  if (!res.ok) throw await parseDriveError(res);
+  return (await res.json()) as RawDriveFile;
+}
+
+async function listFilesInFolder(
+  accessToken: string,
+  folderId: string
+): Promise<RawDriveFile[]> {
+  const q = `'${escapeDriveQueryTerm(folderId)}' in parents and trashed = false`;
+  const url = `${DRIVE_API_BASE}/files?q=${encodeURIComponent(
+    q
+  )}&fields=${encodeURIComponent('files(id,name,mimeType,webViewLink)')}&pageSize=50`;
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseDriveError(res);
+  const data = (await res.json()) as { files?: RawDriveFile[] };
+  return Array.isArray(data.files) ? data.files : [];
+}
+
+async function upsertMultipartDriveFile(params: {
+  accessToken: string;
+  folderId: string;
+  existingFiles: RawDriveFile[];
+  fileName: string;
+  targetMimeType: string;
+  sourceContentType: string;
+  content: string | Buffer;
+}): Promise<DriveSyncedFileSummary> {
+  const existing = params.existingFiles.find((f) => f.name === params.fileName);
+  const isUpdate = Boolean(existing?.id);
+
+  const metadata: Record<string, unknown> = {
+    name: params.fileName,
+    mimeType: params.targetMimeType,
+  };
+  if (!isUpdate) {
+    metadata.parents = [params.folderId];
+  }
+
+  const { contentTypeHeader, body } = buildDriveMultipartPayload(
+    metadata,
+    params.content,
+    params.sourceContentType
+  );
+
+  const fields = encodeURIComponent('id,name,mimeType,webViewLink');
+  const url = isUpdate
+    ? `${DRIVE_UPLOAD_API_BASE}/files/${encodeURIComponent(
+        existing!.id
+      )}?uploadType=multipart&fields=${fields}`
+    : `${DRIVE_UPLOAD_API_BASE}/files?uploadType=multipart&fields=${fields}`;
+
+  const res = await fetch(url, {
+    method: isUpdate ? 'PATCH' : 'POST',
+    headers: {
+      Authorization: `Bearer ${params.accessToken}`,
+      'Content-Type': contentTypeHeader,
+    },
+    body: new Uint8Array(body),
+  });
+
+  if (!res.ok) throw await parseDriveError(res);
+  const saved = (await res.json()) as RawDriveFile;
+  return {
+    id: saved.id,
+    name: saved.name,
+    mimeType: saved.mimeType,
+    webViewLink:
+      saved.webViewLink ||
+      `https://drive.google.com/file/d/${encodeURIComponent(saved.id)}/view`,
+  };
+}
+
+async function exportGoogleDocAsPdfBuffer(
+  accessToken: string,
+  docId: string
+): Promise<Buffer> {
+  const url = `${DRIVE_API_BASE}/files/${encodeURIComponent(
+    docId
+  )}/export?mimeType=${encodeURIComponent('application/pdf')}`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw await parseDriveError(res);
+  const arrBuf = await res.arrayBuffer();
+  return Buffer.from(arrBuf);
+}
+
+export async function POST(req: NextRequest) {
+  const authHeader = req.headers.get('Authorization') || '';
+  const match = authHeader.match(/^Bearer\s+(.+)$/i);
+  const accessToken = match?.[1]?.trim();
+
+  if (!accessToken) {
+    return NextResponse.json(
+      {
+        error:
+          'Serve il permesso Google per Google Drive: tocca «Collega Google Drive» per accedere.',
+        needsAuth: true,
+      },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const body = (await req.json()) as GoogleDriveRequestBody;
+    const action = body?.action || 'list_folder';
+
+    if (action === 'list_folder') {
+      const folderName = getDriveBookFolderName(
+        body.bookTitle || body.projectState?.registry.bookWorkingTitle
+      );
+      const folder = await findFolderByName(accessToken, folderName);
+      if (!folder) {
+        return NextResponse.json({ folder: null, files: [] });
+      }
+      const files = await listFilesInFolder(accessToken, folder.id);
+      return NextResponse.json({
+        folder: {
+          id: folder.id,
+          name: folder.name,
+          url: folder.webViewLink || buildDriveFolderWebUrl(folder.id),
+        },
+        files,
+      });
+    }
+
+    if (action === 'sync_book') {
+      const state = body.projectState;
+      if (!state) {
+        return NextResponse.json(
+          { error: 'Manca il contenuto del libro da salvare su Google Drive.' },
+          { status: 400 }
+        );
+      }
+
+      const bookTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
+      const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
+      let folder = await findFolderByName(accessToken, folderName);
+      if (!folder) {
+        folder = await createDriveFolder(accessToken, folderName || DRIVE_DEFAULT_FOLDER_NAME);
+      }
+
+      const existingFiles = await listFilesInFolder(accessToken, folder.id);
+      const filenames = buildDriveBookFilenames(bookTitle);
+
+      // 1. Upload/update native editable Google Doc converted from KDP HTML
+      const printableHtml = buildPrintableBookHtml(state);
+      const docFile = await upsertMultipartDriveFile({
+        accessToken,
+        folderId: folder.id,
+        existingFiles,
+        fileName: filenames.docName,
+        targetMimeType: GOOGLE_DOC_MIME,
+        sourceContentType: 'text/html; charset=UTF-8',
+        content: printableHtml,
+      });
+
+      // 2. Export the Google Doc via Google Drive as real PDF and save PDF in folder
+      let pdfFile: DriveSyncedFileSummary | undefined;
+      try {
+        const pdfBuffer = await exportGoogleDocAsPdfBuffer(accessToken, docFile.id);
+        pdfFile = await upsertMultipartDriveFile({
+          accessToken,
+          folderId: folder.id,
+          existingFiles,
+          fileName: filenames.pdfName,
+          targetMimeType: 'application/pdf',
+          sourceContentType: 'application/pdf',
+          content: pdfBuffer,
+        });
+      } catch (pdfErr) {
+        console.warn('Avviso esportazione PDF da Google Doc:', pdfErr);
+      }
+
+      // 3. Upload/update 1600x2400 Cover PNG if provided
+      let coverFile: DriveSyncedFileSummary | undefined;
+      const cleanCoverBase64 = (body.coverPngBase64 || '')
+        .replace(/^data:image\/png;base64,/i, '')
+        .trim();
+      if (cleanCoverBase64) {
+        const pngBuffer = Buffer.from(cleanCoverBase64, 'base64');
+        if (pngBuffer.length > 0) {
+          coverFile = await upsertMultipartDriveFile({
+            accessToken,
+            folderId: folder.id,
+            existingFiles,
+            fileName: filenames.coverName,
+            targetMimeType: 'image/png',
+            sourceContentType: 'image/png',
+            content: pngBuffer,
+          });
+        }
+      }
+
+      // 4. Upload/update complete plain text backup
+      const fullText = buildProjectExportText(state, 'txt');
+      const txtFile = await upsertMultipartDriveFile({
+        accessToken,
+        folderId: folder.id,
+        existingFiles,
+        fileName: filenames.txtName,
+        targetMimeType: 'text/plain',
+        sourceContentType: 'text/plain; charset=UTF-8',
+        content: fullText,
+      });
+
+      return NextResponse.json({
+        folderId: folder.id,
+        folderName: folder.name,
+        folderUrl: folder.webViewLink || buildDriveFolderWebUrl(folder.id),
+        docFile,
+        pdfFile,
+        coverFile,
+        txtFile,
+      });
+    }
+
+    return NextResponse.json({ error: 'Azione non supportata.' }, { status: 400 });
+  } catch (error) {
+    if (error instanceof GoogleDriveHttpError) {
+      return NextResponse.json(
+        {
+          error: formatGoogleDriveItalianError(error.status, error.rawMessage),
+          needsAuth: error.status === 401,
+        },
+        { status: error.status >= 400 && error.status < 600 ? error.status : 502 }
+      );
+    }
+    const rawMsg = error instanceof Error ? error.message : String(error);
+    return NextResponse.json(
+      { error: formatGoogleDriveItalianError(500, rawMsg) },
+      { status: 500 }
+    );
+  }
+}

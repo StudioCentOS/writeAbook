@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidBoundedList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen;
+    }
+
+    function isBookMember(bookData) {
+      return isSignedIn() && (
+        bookData.ownerId == request.auth.uid ||
+        (request.auth.token.email != null && request.auth.token.email in bookData.collaboratorEmails)
+      );
+    }
+
+    function parentBookExists(bookId) {
+      return exists(/databases/$(database)/documents/books/$(bookId));
+    }
+
+    function canAccessParentBook(bookId) {
+      return parentBookExists(bookId) &&
+        isBookMember(get(/databases/$(database)/documents/books/$(bookId)).data);
+    }
+
+    function isValidBookProject(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerEmail', 'collaboratorEmails', 'authorName',
+          'currentPhase', 'completedPhases', 'bookWorkingTitle', 'bookSubtitle',
+          'coverTheme', 'coverTagline', 'bookConcept', 'genreAndTone',
+          'targetReaders', 'bookPromise', 'styleGuidelines',
+          'boundariesAndExclusions', 'materialsAndRights',
+          'publishingPreferences', 'collaborationRules', 'nextAction',
+          'confirmedFacts', 'itemsToVerify', 'openQuestions',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'ownerEmail', 'collaboratorEmails', 'authorName',
+          'currentPhase', 'completedPhases', 'bookWorkingTitle', 'bookSubtitle',
+          'seriesName', 'volumeNumber', 'projectFormat', 'coverTheme', 'coverMotif',
+          'coverTagline', 'bookConcept', 'bookMeaning', 'writingGoals',
+          'dailyWritingFrequency', 'informationTypes', 'genreAndTone',
+          'targetReaders', 'bookPromise', 'styleGuidelines',
+          'plannedChapterCount', 'plannedStructure', 'onboardingCompleted',
+          'boundariesAndExclusions', 'materialsAndRights',
+          'publishingPreferences', 'collaborationRules', 'nextAction',
+          'confirmedFacts', 'itemsToVerify', 'openQuestions',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        isValidString(data.ownerEmail, 3, 254) &&
+        isValidBoundedList(data.collaboratorEmails, 5) &&
+        (data.collaboratorEmails.size() == 0 || data.collaboratorEmails[0] is string) &&
+        isValidString(data.authorName, 0, 120) &&
+        data.currentPhase is int && data.currentPhase >= 1 && data.currentPhase <= 7 &&
+        isValidBoundedList(data.completedPhases, 7) &&
+        (data.completedPhases.size() == 0 || data.completedPhases[0] is int) &&
+        isValidString(data.bookWorkingTitle, 0, 200) &&
+        isValidString(data.bookSubtitle, 0, 260) &&
+        (!('seriesName' in data) || isValidString(data.seriesName, 0, 200)) &&
+        (!('volumeNumber' in data) || (data.volumeNumber is int && data.volumeNumber >= 1 && data.volumeNumber <= 99)) &&
+        (!('projectFormat' in data) || data.projectFormat in ['libro_singolo', 'saga', 'multi_capitolo']) &&
+        data.coverTheme in ['lapis', 'avorio', 'bordeaux', 'bosco'] &&
+        (!('coverMotif' in data) || data.coverMotif in ['penna', 'onde', 'bussola', 'ulivo', 'casa', 'nessuno']) &&
+        isValidString(data.coverTagline, 0, 400) &&
+        isValidString(data.bookConcept, 0, 4000) &&
+        (!('bookMeaning' in data) || isValidString(data.bookMeaning, 0, 3000)) &&
+        (!('writingGoals' in data) || isValidString(data.writingGoals, 0, 2000)) &&
+        (!('dailyWritingFrequency' in data) || isValidString(data.dailyWritingFrequency, 0, 200)) &&
+        (!('informationTypes' in data) || isValidString(data.informationTypes, 0, 1500)) &&
+        isValidString(data.genreAndTone, 0, 2000) &&
+        isValidString(data.targetReaders, 0, 2000) &&
+        isValidString(data.bookPromise, 0, 2000) &&
+        isValidString(data.styleGuidelines, 0, 3000) &&
+        (!('plannedChapterCount' in data) || (data.plannedChapterCount is int && data.plannedChapterCount >= 1 && data.plannedChapterCount <= 100)) &&
+        (!('plannedStructure' in data) || isValidString(data.plannedStructure, 0, 3000)) &&
+        (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+        isValidString(data.boundariesAndExclusions, 0, 3000) &&
+        isValidString(data.materialsAndRights, 0, 3000) &&
+        isValidString(data.publishingPreferences, 0, 2000) &&
+        isValidString(data.collaborationRules, 0, 2000) &&
+        isValidString(data.nextAction, 0, 500) &&
+        isValidBoundedList(data.confirmedFacts, 50) &&
+        (data.confirmedFacts.size() == 0 || data.confirmedFacts[0] is string) &&
+        isValidBoundedList(data.itemsToVerify, 50) &&
+        (data.itemsToVerify.size() == 0 || data.itemsToVerify[0] is string) &&
+        isValidBoundedList(data.openQuestions, 50) &&
+        (data.openQuestions.size() == 0 || data.openQuestions[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBookChapter(data, bookId) {
+      return data.keys().hasAll([
+          'bookId', 'ownerId', 'order', 'title', 'summary',
+          'content', 'status', 'missingDetails', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookId', 'ownerId', 'order', 'title', 'summary',
+          'content', 'status', 'missingDetails', 'approvedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.bookId) &&
+        data.bookId == bookId &&
+        isValidId(data.ownerId) &&
+        data.order is int && data.order >= 1 && data.order <= 100 &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.summary, 0, 1000) &&
+        isValidString(data.content, 0, 25000) &&
+        data.status in ['proposta', 'revisione', 'approvata', 'da_completare'] &&
+        isValidBoundedList(data.missingDetails, 20) &&
+        (data.missingDetails.size() == 0 || data.missingDetails[0] is string) &&
+        (!('approvedAt' in data) || isValidString(data.approvedAt, 0, 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSourceEntry(data, bookId) {
+      return data.keys().hasAll([
+          'bookId', 'ownerId', 'title', 'content',
+          'category', 'factType', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookId', 'ownerId', 'title', 'content',
+          'category', 'factType', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.bookId) &&
+        data.bookId == bookId &&
+        isValidId(data.ownerId) &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.content, 1, 15000) &&
+        data.category in ['ricordo', 'idea', 'episodio', 'persona', 'materiale', 'da_verificare'] &&
+        data.factType in ['fatto_reale', 'ricordo_personale', 'opinione', 'ricostruzione', 'da_verificare'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidInterviewMessage(data, bookId) {
+      return data.keys().hasAll([
+          'bookId', 'ownerId', 'role', 'content',
+          'phaseId', 'isPhaseSummary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookId', 'ownerId', 'role', 'content',
+          'phaseId', 'isPhaseSummary', 'createdAt'
+        ]) &&
+        isValidId(data.bookId) &&
+        data.bookId == bookId &&
+        isValidId(data.ownerId) &&
+        data.role in ['assistant', 'user'] &&
+        isValidString(data.content, 1, 10000) &&
+        data.phaseId is int && data.phaseId >= 1 && data.phaseId <= 7 &&
+        data.isPhaseSummary is bool &&
+        data.createdAt is timestamp;
+    }
+
+    match /books/{bookId} {
+      allow get: if isSignedIn() && isValidId(bookId) && isBookMember(existing());
+      allow list: if isSignedIn() && isBookMember(existing());
+
+      allow create: if isSignedIn() &&
+        isValidId(bookId) &&
+        isValidBookProject(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().ownerEmail == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(bookId) &&
+        isValidBookProject(incoming()) &&
+        isBookMember(existing()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'collaboratorEmails', 'authorName', 'currentPhase', 'completedPhases',
+              'bookWorkingTitle', 'bookSubtitle', 'seriesName', 'volumeNumber',
+              'projectFormat', 'coverTheme', 'coverMotif', 'coverTagline',
+              'bookConcept', 'bookMeaning', 'writingGoals', 'dailyWritingFrequency',
+              'informationTypes', 'genreAndTone', 'targetReaders', 'bookPromise',
+              'styleGuidelines', 'plannedChapterCount', 'plannedStructure',
+              'onboardingCompleted', 'boundariesAndExclusions', 'materialsAndRights',
+              'publishingPreferences', 'collaborationRules', 'nextAction',
+              'confirmedFacts', 'itemsToVerify', 'openQuestions', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().collaboratorEmails == existing().collaboratorEmails &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorName', 'currentPhase', 'completedPhases',
+              'bookWorkingTitle', 'bookSubtitle', 'seriesName', 'volumeNumber',
+              'projectFormat', 'coverTheme', 'coverMotif', 'coverTagline',
+              'bookConcept', 'bookMeaning', 'writingGoals', 'dailyWritingFrequency',
+              'informationTypes', 'genreAndTone', 'targetReaders', 'bookPromise',
+              'styleGuidelines', 'plannedChapterCount', 'plannedStructure',
+              'onboardingCompleted', 'boundariesAndExclusions', 'materialsAndRights',
+              'publishingPreferences', 'collaborationRules', 'nextAction',
+              'confirmedFacts', 'itemsToVerify', 'openQuestions', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn() &&
+        isValidId(bookId) &&
+        existing().ownerId == request.auth.uid;
+
+      match /chapters/{chapterId} {
+        allow get: if isSignedIn() && isValidId(bookId) && isValidId(chapterId) && canAccessParentBook(bookId);
+        allow list: if isSignedIn() && isValidId(bookId) && canAccessParentBook(bookId);
+
+        allow create: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(chapterId) &&
+          isValidBookChapter(incoming(), bookId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          canAccessParentBook(bookId);
+
+        allow update: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(chapterId) &&
+          isValidBookChapter(incoming(), bookId) &&
+          canAccessParentBook(bookId) &&
+          incoming().bookId == existing().bookId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              existing().status != 'approvata' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'order', 'title', 'summary', 'content', 'status', 'missingDetails', 'approvedAt', 'updatedAt'
+              ])
+            ) ||
+            (
+              existing().status == 'approvata' &&
+              incoming().status == 'revisione' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedAt', 'updatedAt'])
+            ) ||
+            (
+              existing().status == 'approvata' &&
+              incoming().status == 'approvata' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['order', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(chapterId) &&
+          existing().status != 'approvata' &&
+          canAccessParentBook(bookId);
+      }
+
+      match /sources/{sourceId} {
+        allow get: if isSignedIn() && isValidId(bookId) && isValidId(sourceId) && canAccessParentBook(bookId);
+        allow list: if isSignedIn() && isValidId(bookId) && canAccessParentBook(bookId);
+
+        allow create: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(sourceId) &&
+          isValidSourceEntry(incoming(), bookId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          canAccessParentBook(bookId);
+
+        allow update: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(sourceId) &&
+          isValidSourceEntry(incoming(), bookId) &&
+          canAccessParentBook(bookId) &&
+          incoming().bookId == existing().bookId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'category', 'factType', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(sourceId) &&
+          canAccessParentBook(bookId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(bookId) && isValidId(messageId) && canAccessParentBook(bookId);
+        allow list: if isSignedIn() && isValidId(bookId) && canAccessParentBook(bookId);
+
+        allow create: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(messageId) &&
+          isValidInterviewMessage(incoming(), bookId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          canAccessParentBook(bookId);
+
+        allow update: if false;
+        allow delete: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(messageId) &&
+          canAccessParentBook(bookId);
+      }
+    }
+  }
+}

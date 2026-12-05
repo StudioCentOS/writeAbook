@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createInitialProjectState } from './editorial';
+import {
+  buildNotebookLmWebUrl,
+  buildNotebookSourcePayloads,
+  extractMcpToolPayload,
+  formatNotebookLmItalianError,
+  parseMcpStreamableResponse,
+} from './notebooklmMcp';
+
+test('parseMcpStreamableResponse parses plain JSON and SSE stream payloads cleanly', () => {
+  const jsonEnv = parseMcpStreamableResponse(
+    JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { content: [{ type: 'text', text: '{"notebooks":[{"name":"notebooks/nb-1","displayName":"Libro"}]}' }] },
+    })
+  );
+  const extracted = extractMcpToolPayload<{ notebooks: { name: string }[] }>(jsonEnv);
+  assert.equal(extracted.notebooks[0].name, 'notebooks/nb-1');
+
+  const sseBody = [
+    'event: message',
+    'data: {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\\"name\\":\\"notebooks/nb-sse\\"}"}]}}',
+    '',
+  ].join('\n');
+  const sseEnv = parseMcpStreamableResponse(sseBody);
+  const sseExtracted = extractMcpToolPayload<{ name: string }>(sseEnv);
+  assert.equal(sseExtracted.name, 'notebooks/nb-sse');
+});
+
+test('extractMcpToolPayload throws meaningful error on isError or JSON-RPC error', () => {
+  assert.throws(
+    () =>
+      extractMcpToolPayload({
+        jsonrpc: '2.0',
+        id: 1,
+        error: { code: 403, message: 'WORKSPACE_ACCOUNT_NOT_SUPPORTED' },
+      }),
+    /WORKSPACE_ACCOUNT_NOT_SUPPORTED/
+  );
+
+  assert.throws(
+    () =>
+      extractMcpToolPayload({
+        jsonrpc: '2.0',
+        id: 1,
+        result: { isError: true, content: [{ type: 'text', text: 'Permission denied' }] },
+      }),
+    /Permission denied/
+  );
+});
+
+test('buildNotebookSourcePayloads formats overview, memories, and chapters and skips existing titles', () => {
+  const state = createInitialProjectState();
+  state.registry.bookWorkingTitle = 'Vento sul Molo';
+  state.registry.bookConcept = 'Una storia di mare e famiglia.';
+  state.ideas.push({
+    id: 'src_1',
+    title: 'Barca azzurra',
+    content: 'Mio padre dipinse la barca di azzurro nel 1978.',
+    category: 'ricordo',
+    factType: 'fatto_reale',
+    createdAt: new Date().toISOString(),
+  });
+  state.chapters.push({
+    id: 'cap_1',
+    order: 1,
+    title: 'Il porto alle cinque',
+    summary: 'La partenza mattutina.',
+    content: 'Alle cinque del mattino il porto profumava di sale.',
+    status: 'approvata',
+    missingDetails: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+
+  const firstSync = buildNotebookSourcePayloads(state, []);
+  assert.equal(firstSync.length, 3);
+  assert.equal(firstSync[0].displayName, '00 · Scheda editoriale e stile — Vento sul Molo');
+  assert.equal(firstSync[1].displayName, 'Ricordo · Barca azzurra');
+  assert.equal(firstSync[2].displayName, 'Cap. 1 · Il porto alle cinque');
+
+  const secondSync = buildNotebookSourcePayloads(
+    state,
+    firstSync.map((s) => s.displayName)
+  );
+  assert.equal(secondSync.length, 0);
+});
+
+test('buildNotebookLmWebUrl and formatNotebookLmItalianError produce friendly Italian output', () => {
+  assert.equal(
+    buildNotebookLmWebUrl('notebooks/abc-123'),
+    'https://notebooklm.google.com/notebook/abc-123'
+  );
+  assert.match(
+    formatNotebookLmItalianError(403, 'WORKSPACE_ACCOUNT_NOT_SUPPORTED'),
+    /account Google personale/i
+  );
+  assert.match(
+    formatNotebookLmItalianError(403, 'API has not been used in project gen-lang'),
+    /Google Cloud Console/i
+  );
+});

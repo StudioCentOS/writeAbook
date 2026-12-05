@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "BookProject": {
+      "title": "BookProject",
+      "description": "Progetto editoriale condiviso di un libro, sincronizzato tra smartphone e computer.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "maxLength": 254 },
+        "collaboratorEmails": { "type": "array" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "currentPhase": { "type": "integer" },
+        "completedPhases": { "type": "array" },
+        "bookWorkingTitle": { "type": "string", "maxLength": 200 },
+        "bookSubtitle": { "type": "string", "maxLength": 260 },
+        "seriesName": { "type": "string", "maxLength": 200 },
+        "volumeNumber": { "type": "integer" },
+        "projectFormat": { "type": "string", "enum": ["libro_singolo", "saga", "multi_capitolo"] },
+        "coverTheme": { "type": "string", "enum": ["lapis", "avorio", "bordeaux", "bosco"] },
+        "coverMotif": { "type": "string", "enum": ["penna", "onde", "bussola", "ulivo", "casa", "nessuno"] },
+        "coverTagline": { "type": "string", "maxLength": 400 },
+        "bookConcept": { "type": "string", "maxLength": 4000 },
+        "bookMeaning": { "type": "string", "maxLength": 3000 },
+        "writingGoals": { "type": "string", "maxLength": 2000 },
+        "dailyWritingFrequency": { "type": "string", "maxLength": 200 },
+        "informationTypes": { "type": "string", "maxLength": 1500 },
+        "genreAndTone": { "type": "string", "maxLength": 2000 },
+        "targetReaders": { "type": "string", "maxLength": 2000 },
+        "bookPromise": { "type": "string", "maxLength": 2000 },
+        "styleGuidelines": { "type": "string", "maxLength": 3000 },
+        "plannedChapterCount": { "type": "integer" },
+        "plannedStructure": { "type": "string", "maxLength": 3000 },
+        "onboardingCompleted": { "type": "boolean" },
+        "boundariesAndExclusions": { "type": "string", "maxLength": 3000 },
+        "materialsAndRights": { "type": "string", "maxLength": 3000 },
+        "publishingPreferences": { "type": "string", "maxLength": 2000 },
+        "collaborationRules": { "type": "string", "maxLength": 2000 },
+        "nextAction": { "type": "string", "maxLength": 500 },
+        "confirmedFacts": { "type": "array" },
+        "itemsToVerify": { "type": "array" },
+        "openQuestions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "ownerEmail",
+        "collaboratorEmails",
+        "authorName",
+        "currentPhase",
+        "completedPhases",
+        "bookWorkingTitle",
+        "bookSubtitle",
+        "coverTheme",
+        "coverTagline",
+        "bookConcept",
+        "genreAndTone",
+        "targetReaders",
+        "bookPromise",
+        "styleGuidelines",
+        "boundariesAndExclusions",
+        "materialsAndRights",
+        "publishingPreferences",
+        "collaborationRules",
+        "nextAction",
+        "confirmedFacts",
+        "itemsToVerify",
+        "openQuestions",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookChapter": {
+      "title": "BookChapter",
+      "description": "Capitolo o sezione del libro generata o modificata dal Motore Editoriale e approvata dall'autore.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "order": { "type": "integer" },
+        "title": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "content": { "type": "string", "maxLength": 25000 },
+        "status": { "type": "string", "enum": ["proposta", "revisione", "approvata", "da_completare"] },
+        "missingDetails": { "type": "array" },
+        "approvedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookId",
+        "ownerId",
+        "order",
+        "title",
+        "summary",
+        "content",
+        "status",
+        "missingDetails",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SourceEntry": {
+      "title": "SourceEntry",
+      "description": "Fonte di memoria interna: ricordi, trascrizioni vocali, fatti reali e note raccolte dall'autore.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "content": { "type": "string", "maxLength": 15000 },
+        "category": { "type": "string", "enum": ["ricordo", "idea", "episodio", "persona", "materiale", "da_verificare"] },
+        "factType": { "type": "string", "enum": ["fatto_reale", "ricordo_personale", "opinione", "ricostruzione", "da_verificare"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookId",
+        "ownerId",
+        "title",
+        "content",
+        "category",
+        "factType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InterviewMessage": {
+      "title": "InterviewMessage",
+      "description": "Messaggio della conversazione guidata tra l'autore e l'assistente editoriale.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["assistant", "user"] },
+        "content": { "type": "string", "maxLength": 10000 },
+        "phaseId": { "type": "integer" },
+        "isPhaseSummary": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookId",
+        "ownerId",
+        "role",
+        "content",
+        "phaseId",
+        "isPhaseSummary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/BookProject" },
+      "description": "Documento principale del progetto editoriale del libro."
+    },
+    "/books/{bookId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/BookChapter" },
+      "description": "Capitoli dell'indice e bozze narrative generate per il libro."
+    },
+    "/books/{bookId}/sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/SourceEntry" },
+      "description": "Archivio delle fonti, trascrizioni e ricordi del libro."
+    },
+    "/books/{bookId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/InterviewMessage" },
+      "description": "Cronologia della conversazione guidata con l'assistente."
+    }
+  }
+}

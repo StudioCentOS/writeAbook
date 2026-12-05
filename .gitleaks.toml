@@ -1,0 +1,11 @@
+# firebase-applet-config.json contiene la configurazione client Firebase:
+# apiKey, appId e projectId sono identificatori pubblici per natura, non segreti.
+# Finiscono nel bundle JavaScript servito al browser; la sicurezza la fanno
+# le Firestore Security Rules (firestore.rules), non la chiave.
+# Committarla e' il comportamento standard di Firebase (vedi docs Google:
+# "Firebase API keys are not secret"). Il resto del repo resta scansionato.
+[allowlist]
+description = "Firebase web client config: public by design, protected by Firestore rules"
+paths = [
+  '''firebase-applet-config\.json''',
+]
