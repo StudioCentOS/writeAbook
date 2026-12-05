@@ -71,7 +71,7 @@ const EASY_STARTERS = [
     icon: Heart,
   },
   {
-    label: 'Fammi una domanda tu',
+    label: 'Fammi una domanda',
     prompt: 'Fammi tu una domanda semplice per aiutarmi a cominciare.',
     icon: HelpCircle,
   },
@@ -106,7 +106,7 @@ export default function TalkAndCollectView({
   onOpenOnboarding,
   onOpenFileImport,
   onOpenBookAgent,
-  largeTextMode = true,
+  largeTextMode = false,
 }: TalkAndCollectViewProps) {
   const [inputValue, setInputValue] = useState('');
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
@@ -123,7 +123,9 @@ export default function TalkAndCollectView({
     lastMessage?.role === 'assistant' && Boolean(lastMessage.isPhaseSummary);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    if (messages.length > 1) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
   }, [messages.length, isLoading]);
 
   const handleToggleOption = (option: string, multiSelect: boolean) => {
@@ -157,11 +159,11 @@ export default function TalkAndCollectView({
   const isFreshWelcome = messages.length === 1 && messages[0].id === 'msg-welcome';
 
   return (
-    <div className="flex h-full min-h-0 flex-col justify-between gap-2 md:h-auto md:gap-4">
-      {/* Conversazione aperta stile Gemini: caratteri grandi AAA, zero muri di testo */}
+    <div className="space-y-4">
+      {/* Conversazione calma e leggibile */}
       <div
         aria-label="Conversazione guidata per il libro"
-        className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-1 py-1.5 md:max-h-[58vh]"
+        className="space-y-3.5"
       >
         {messages.map((msg, idx) => {
           const isAssistant = msg.role === 'assistant';
@@ -171,11 +173,11 @@ export default function TalkAndCollectView({
 
           if (!isAssistant) {
             return (
-              <div key={msg.id} className="flex flex-col items-end gap-1.5">
-                <div className="max-w-[90%] rounded-3xl bg-[#1E3A8A] px-4 py-3 text-white shadow-xs">
+              <div key={msg.id} className="flex flex-col items-end gap-1">
+                <div className="max-w-[88%] rounded-2xl bg-[#2B4C7E] px-4 py-2.5 text-white">
                   <p
                     className={`whitespace-pre-wrap leading-[1.6] ${
-                      largeTextMode ? 'text-[20px]' : 'text-[18px]'
+                      largeTextMode ? 'text-[17px]' : 'text-[15px]'
                     }`}
                   >
                     {msg.content}
@@ -183,21 +185,21 @@ export default function TalkAndCollectView({
                 </div>
 
                 {isConfirmingDelete ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
                         onDeleteMessage(msg.id);
                         setConfirmDeleteMsgId(null);
                       }}
-                      className="min-h-[40px] rounded-xl bg-[#7C2D12] px-3 py-1 text-sm font-bold text-white"
+                      className="min-h-[34px] rounded-lg bg-[#8C3B24] px-2.5 py-1 text-xs font-semibold text-white"
                     >
                       Conferma elimina
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteMsgId(null)}
-                      className="min-h-[40px] rounded-xl border border-[#9CA3AF] bg-white px-3 py-1 text-sm font-bold text-[#111827]"
+                      className="min-h-[34px] rounded-lg border border-[#D8CFC0] bg-[#FCFBF7] px-2.5 py-1 text-xs font-semibold text-[#292524]"
                     >
                       Annulla
                     </button>
@@ -207,9 +209,9 @@ export default function TalkAndCollectView({
                     type="button"
                     onClick={() => setConfirmDeleteMsgId(msg.id)}
                     aria-label="Elimina questo messaggio"
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-2.5 py-1 text-sm font-bold text-[#374151] hover:bg-[#FEE2E2] hover:text-[#7C2D12]"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-medium text-[#78716C] hover:text-[#8C3B24]"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Elimina</span>
                   </button>
                 )}
@@ -222,10 +224,10 @@ export default function TalkAndCollectView({
               {isWelcome && (
                 <div className="space-y-1">
                   <h1
-                    className={`font-serif font-bold leading-tight tracking-tight text-[#111827] ${
+                    className={`font-serif font-semibold leading-snug tracking-tight text-[#292524] ${
                       largeTextMode
-                        ? 'text-[25px] sm:text-3xl'
-                        : 'text-[22px] sm:text-3xl'
+                        ? 'text-2xl sm:text-3xl'
+                        : 'text-xl sm:text-2xl'
                     }`}
                   >
                     {authorName?.trim()
@@ -233,7 +235,7 @@ export default function TalkAndCollectView({
                       : 'Raccontami il tuo libro.'}
                   </h1>
                   {onboardingCompleted && (
-                    <p className="text-[14px] font-semibold text-[#374151]">
+                    <p className="text-xs font-medium text-[#57534E] sm:text-sm">
                       {getDisplayBookTitle(bookTitle)} · {PROJECT_FORMAT_LABELS[projectFormat]}
                       {dailyWritingFrequency ? ` · ${dailyWritingFrequency}` : ''}
                       {onOpenOnboarding && (
@@ -242,9 +244,9 @@ export default function TalkAndCollectView({
                           <button
                             type="button"
                             onClick={onOpenOnboarding}
-                            className="font-bold text-[#1E3A8A] underline underline-offset-2"
+                            className="font-semibold text-[#2B4C7E] underline underline-offset-2"
                           >
-                            Modifica impostazioni
+                            Modifica
                           </button>
                         </>
                       )}
@@ -253,51 +255,48 @@ export default function TalkAndCollectView({
                 </div>
               )}
 
-              <div className="max-w-[98%] space-y-2.5 text-[#111827]">
+              <div className="rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] px-4 py-3.5 text-[#292524]">
                 <p
-                  className={`whitespace-pre-wrap leading-[1.65] text-[#111827] ${
+                  className={`whitespace-pre-wrap leading-[1.65] text-[#292524] ${
                     largeTextMode
-                      ? 'text-[20px] sm:text-[21px]'
-                      : 'text-[17px] sm:text-[19px]'
+                      ? 'text-[17px] sm:text-[18px]'
+                      : 'text-[15px] sm:text-[16px]'
                   }`}
                 >
                   {msg.content}
                 </p>
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onSpeakText(msg.content, msg.id)}
-                    className={`inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 px-4 py-1.5 text-[16px] font-bold transition-colors ${
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold transition-colors sm:text-sm ${
                       isSpeaking
-                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                        : 'border-[#1E3A8A]/45 bg-[#EEF2FF] text-[#172554] hover:bg-[#E0E7FF]'
+                        ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
+                        : 'border-[#D8CFC0] bg-[#F6F2EA] text-[#2B4C7E] hover:bg-[#EDF2F8]'
                     }`}
                   >
-                    <Volume2
-                      className={`h-5 w-5 ${isSpeaking ? 'text-white' : 'text-[#1E3A8A]'}`}
-                      aria-hidden="true"
-                    />
+                    <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{isSpeaking ? 'Ferma audio' : 'Ascolta'}</span>
                   </button>
 
                   {!isWelcome && (
                     isConfirmingDelete ? (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
                             onDeleteMessage(msg.id);
                             setConfirmDeleteMsgId(null);
                           }}
-                          className="min-h-[44px] rounded-xl bg-[#7C2D12] px-3.5 py-1.5 text-sm font-bold text-white"
+                          className="min-h-[36px] rounded-lg bg-[#8C3B24] px-3 py-1 text-xs font-semibold text-white"
                         >
                           Sì, elimina
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteMsgId(null)}
-                          className="min-h-[44px] rounded-xl border border-[#9CA3AF] bg-white px-3.5 py-1.5 text-sm font-bold text-[#111827]"
+                          className="min-h-[36px] rounded-lg border border-[#D8CFC0] bg-white px-3 py-1 text-xs font-semibold text-[#292524]"
                         >
                           Annulla
                         </button>
@@ -307,9 +306,9 @@ export default function TalkAndCollectView({
                         type="button"
                         onClick={() => setConfirmDeleteMsgId(msg.id)}
                         aria-label="Elimina risposta"
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#D6CEBE] bg-white px-3.5 py-1.5 text-sm font-bold text-[#374151] hover:border-[#7C2D12] hover:text-[#7C2D12]"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#78716C] hover:text-[#8C3B24]"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Elimina</span>
                       </button>
                     )
@@ -320,13 +319,13 @@ export default function TalkAndCollectView({
           );
         })}
 
-        {/* Schermata iniziale super chiara stile Gemini: 3 grandi pulsanti facili */}
+        {/* Avvio rapido essenziale e riposante */}
         {isFreshWelcome && (
-          <div className="space-y-2 pt-0.5">
-            <p className="text-[15px] font-bold text-[#374151]">
-              Da dove vuoi iniziare oggi? Tocca una scelta:
+          <div className="space-y-2.5 pt-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#57534E]">
+              Da dove vuoi iniziare oggi?
             </p>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {EASY_STARTERS.map((item) => {
                 const StarterIcon = item.icon;
                 return (
@@ -335,78 +334,80 @@ export default function TalkAndCollectView({
                     type="button"
                     disabled={isLoading}
                     onClick={() => void onSendMessage(item.prompt)}
-                    className={`flex min-h-[58px] items-center justify-between gap-3 rounded-2xl border-2 border-[#1E3A8A]/40 bg-white px-4 py-2.5 text-left font-bold text-[#111827] transition-colors hover:border-[#1E3A8A] hover:bg-[#EEF2FF] disabled:opacity-50 ${
-                      largeTextMode ? 'text-[18px]' : 'text-[16px]'
+                    className={`flex min-h-[46px] items-center justify-between gap-2 rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3.5 py-2.5 text-left font-semibold text-[#292524] transition-colors hover:border-[#2B4C7E] hover:bg-[#EDF2F8]/55 disabled:opacity-50 ${
+                      largeTextMode ? 'text-[16px]' : 'text-sm'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-2 min-w-0">
                       <StarterIcon
-                        className="h-6 w-6 shrink-0 text-[#1E3A8A]"
+                        className="h-4 w-4 shrink-0 text-[#2B4C7E]"
                         aria-hidden="true"
                       />
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </span>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
                   </button>
                 );
               })}
-            {onOpenFileImport && (
-              <button
-                type="button"
-                onClick={onOpenFileImport}
-                className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#14532D]/45 bg-[#F0FDF4] px-4 py-2.5 text-left font-bold text-[#14532D] transition-colors hover:border-[#14532D] hover:bg-[#DCFCE7] sm:col-span-3 ${
-                  largeTextMode ? 'text-[18px]' : 'text-[16px]'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <FileUp className="h-6 w-6 shrink-0 text-[#14532D]" aria-hidden="true" />
-                  <span>Ho già foto, lettere, PDF o file pronti (OCR)</span>
-                </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-[#14532D]" aria-hidden="true" />
-              </button>
-            )}
-            {onOpenBookAgent && (
-              <button
-                type="button"
-                onClick={onOpenBookAgent}
-                className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#1E3A8A] bg-[#1E3A8A] px-4 py-2.5 text-left font-bold text-white transition-colors hover:bg-[#172554] sm:col-span-3 ${
-                  largeTextMode ? 'text-[18px]' : 'text-[16px]'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Sparkles className="h-6 w-6 shrink-0 text-white" aria-hidden="true" />
-                  <span>Fai fare tutto all’Agente AI (capitoli, stile, KDP, NotebookLM)</span>
-                </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-white" aria-hidden="true" />
-              </button>
-            )}
             </div>
+
+            {(onOpenFileImport || onOpenBookAgent) && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {onOpenFileImport && (
+                  <button
+                    type="button"
+                    onClick={onOpenFileImport}
+                    className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#2F6649]/30 bg-[#EDF5F0] px-3.5 py-2 text-left text-sm font-semibold text-[#2F6649] transition-colors hover:border-[#2F6649]"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Carica foto, PDF o file (OCR)</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+
+                {onOpenBookAgent && (
+                  <button
+                    type="button"
+                    onClick={onOpenBookAgent}
+                    className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-[#2B4C7E]/30 bg-[#EDF2F8] px-3.5 py-2 text-left text-sm font-semibold text-[#2B4C7E] transition-colors hover:border-[#2B4C7E]"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Agente AI tuttofare</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
 
             {activeQuickOptions && activeQuickOptions.options.length > 0 && (
               <div>
                 <button
                   type="button"
                   onClick={() => setShowPhaseGenres((p) => !p)}
-                  className="min-h-[44px] text-[15px] font-bold text-[#172554] underline underline-offset-4"
+                  className="min-h-[36px] text-xs font-semibold text-[#2B4C7E] underline underline-offset-4 sm:text-sm"
                 >
                   {showPhaseGenres
-                    ? 'Nascondi generi di libro'
-                    : 'Oppure scegli il tipo di libro (Autobiografia, Storia vera...)'}
+                    ? 'Nascondi tipi di libro'
+                    : 'Scegli il genere del libro (Autobiografia, Storia vera...)'}
                 </button>
               </div>
             )}
           </div>
         )}
 
-        {/* Scelte rapide contestuali (nascoste al primo avvio finché non richieste, sempre visibili nei turni successivi) */}
+        {/* Scelte rapide contestuali */}
         {activeQuickOptions &&
           activeQuickOptions.options.length > 0 &&
           (!isFreshWelcome || showPhaseGenres) && (
-            <div className="space-y-2.5 pt-1">
-              <p className="text-[15px] font-bold text-[#374151]">
+            <div className="space-y-2 pt-1">
+              <p className="text-xs font-semibold text-[#57534E] sm:text-sm">
                 {activeQuickOptions.prompt || 'Oppure tocca una risposta veloce:'}
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {activeQuickOptions.options.slice(0, 6).map((option) => {
                   const selected = selectedOptions.includes(option);
                   return (
@@ -416,13 +417,13 @@ export default function TalkAndCollectView({
                       onClick={() =>
                         handleToggleOption(option, activeQuickOptions.multiSelect)
                       }
-                      className={`inline-flex min-h-[48px] items-center gap-2 rounded-2xl border px-4 py-2 text-[16px] font-bold transition-colors ${
+                      className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
                         selected
-                          ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                          : 'border-[#9CA3AF] bg-white text-[#111827] hover:border-[#1E3A8A]'
+                          ? 'border-[#2B4C7E] bg-[#2B4C7E] text-white'
+                          : 'border-[#D8CFC0] bg-[#FCFBF7] text-[#292524] hover:border-[#2B4C7E]'
                       }`}
                     >
-                      {selected && <Check className="h-4 w-4" aria-hidden="true" />}
+                      {selected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                       <span>{option}</span>
                     </button>
                   );
@@ -435,7 +436,7 @@ export default function TalkAndCollectView({
                     type="button"
                     onClick={() => void handleSendSelectedOptions()}
                     disabled={isLoading}
-                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-2xl bg-[#14532D] px-5 py-2.5 text-[16px] font-bold text-white hover:bg-[#0F3F22]"
+                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#2F6649] px-4 py-2 text-sm font-semibold text-white hover:bg-[#245039]"
                   >
                     <span>Invia scelta ({selectedOptions.length})</span>
                   </button>
@@ -444,39 +445,39 @@ export default function TalkAndCollectView({
             </div>
           )}
 
-        {/* Capitoli dal vivo direttamente in Parla ("dove li vedo") */}
+        {/* Capitoli dal vivo */}
         {sortedChapters.length > 0 && (
-          <div className="rounded-2xl border-2 border-[#1E3A8A]/25 bg-white p-4">
+          <div className="rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[16px] font-bold text-[#111827]">
-                Capitoli nel tuo libro ({sortedChapters.length})
+              <p className="text-sm font-semibold text-[#292524]">
+                Capitoli nel libro ({sortedChapters.length})
               </p>
               <button
                 type="button"
                 onClick={onOpenNewChapterBuilder}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#14532D] bg-[#F0FDF4] px-3 py-1.5 text-sm font-bold text-[#14532D] hover:bg-[#DCFCE7]"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#2F6649]/35 bg-[#EDF5F0] px-2.5 py-1 text-xs font-semibold text-[#2F6649]"
               >
-                <PlusCircle className="h-4 w-4" aria-hidden="true" />
+                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Nuovo capitolo</span>
               </button>
             </div>
-            <div className="mt-2.5 space-y-2">
+            <div className="mt-2 space-y-1.5">
               {sortedChapters.slice(-2).map((ch) => (
                 <button
                   key={ch.id}
                   type="button"
                   onClick={() => onOpenChapter(ch.id)}
-                  className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] px-3.5 py-2.5 text-left transition-colors hover:border-[#1E3A8A] hover:bg-[#EEF2FF]"
+                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#E2DACB] bg-[#F6F2EA] px-3 py-2 text-left transition-colors hover:border-[#2B4C7E]"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#172554]">
-                      Capitolo {ch.order} · Apri e modifica
+                    <p className="text-xs font-semibold text-[#2B4C7E]">
+                      Capitolo {ch.order} · Apri
                     </p>
-                    <p className="truncate font-serif text-[17px] font-bold text-[#111827]">
+                    <p className="truncate font-serif text-sm font-semibold text-[#292524]">
                       {ch.title}
                     </p>
                   </div>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -484,16 +485,16 @@ export default function TalkAndCollectView({
         )}
 
         {showPhaseConfirmBar && (
-          <div className="rounded-2xl border-2 border-[#14532D]/40 bg-[#F0FDF4] p-4">
-            <p className="text-base font-bold text-[#14532D]">
+          <div className="rounded-2xl border border-[#2F6649]/30 bg-[#EDF5F0] p-3.5">
+            <p className="text-sm font-semibold text-[#2F6649]">
               Se questo riassunto è giusto, andiamo avanti insieme:
             </p>
             <button
               type="button"
               onClick={onConfirmAdvancePhase}
-              className="mt-2.5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-[#14532D] px-5 py-2.5 text-base font-bold text-white hover:bg-[#0F3F22] sm:w-auto"
+              className="mt-2 inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#2F6649] px-4 py-2 text-sm font-semibold text-white hover:bg-[#245039] sm:w-auto"
             >
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
               <span>
                 {currentPhase < 7
                   ? `Sì, va bene — Passo ${currentPhase + 1}`
@@ -504,57 +505,35 @@ export default function TalkAndCollectView({
         )}
 
         {isLoading && (
-          <div className="inline-flex items-center gap-2.5 py-2 text-[17px] font-bold text-[#1E3A8A]">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            <span>Sto pensando e aggiornando il tuo libro...</span>
+          <div className="inline-flex items-center gap-2 py-1 text-sm font-semibold text-[#2B4C7E]">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span>Sto scrivendo e aggiornando il libro...</span>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Zona inferiore: azioni chiare + barra unica microfono/testo */}
-      <div className="shrink-0 space-y-2 pt-1">
+      {/* Zona inferiore: azioni compatte + compositore vocale */}
+      <div className="space-y-2 pt-1">
         {(sortedChapters.length > 0 || canSuggestFullBook || userTurnsCount >= 1) && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {sortedChapters.length > 0 ? (
               <button
                 type="button"
                 onClick={() => onOpenChapter()}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#1E3A8A]/45 bg-[#EEF2FF] px-3.5 py-1.5 text-[15px] font-bold text-[#172554]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#2B4C7E]/30 bg-[#EDF2F8] px-3 py-1 text-xs font-semibold text-[#2B4C7E] sm:text-sm"
               >
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                <span>Apri capitoli ({sortedChapters.length})</span>
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Capitoli ({sortedChapters.length})</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onOpenNewChapterBuilder}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#1E3A8A]/45 bg-[#EEF2FF] px-3.5 py-1.5 text-[15px] font-bold text-[#172554]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#2B4C7E]/30 bg-[#EDF2F8] px-3 py-1 text-xs font-semibold text-[#2B4C7E] sm:text-sm"
               >
-                <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                <span>Crea capitolo</span>
-              </button>
-            )}
-
-            {onOpenBookAgent && (
-              <button
-                type="button"
-                onClick={onOpenBookAgent}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#1E3A8A] bg-[#1E3A8A] px-3.5 py-1.5 text-[15px] font-bold text-white hover:bg-[#172554]"
-              >
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                <span>Agente Completo</span>
-              </button>
-            )}
-
-            {onOpenFileImport && (
-              <button
-                type="button"
-                onClick={onOpenFileImport}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#14532D]/45 bg-[#F0FDF4] px-3.5 py-1.5 text-[15px] font-bold text-[#14532D] hover:bg-[#DCFCE7]"
-              >
-                <FileUp className="h-4 w-4" aria-hidden="true" />
-                <span>Carica Foto / File</span>
+                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Nuovo capitolo</span>
               </button>
             )}
 
@@ -563,14 +542,14 @@ export default function TalkAndCollectView({
                 type="button"
                 onClick={() => void onBuildFullBook()}
                 disabled={isBuildingFullBook || isLoading}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl bg-[#14532D] px-3.5 py-1.5 text-[15px] font-bold text-white disabled:opacity-60"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#2F6649] px-3 py-1 text-xs font-semibold text-white disabled:opacity-60 sm:text-sm"
               >
                 {isBuildingFullBook ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                <span>Prepara intero libro</span>
+                <span>Prepara libro</span>
               </button>
             )}
 
@@ -579,7 +558,7 @@ export default function TalkAndCollectView({
                 type="button"
                 onClick={() => void onRequestPhaseSummary()}
                 disabled={isLoading}
-                className="inline-flex min-h-[44px] items-center rounded-2xl border border-[#9CA3AF] bg-white px-3.5 py-1.5 text-[15px] font-bold text-[#111827] disabled:opacity-50"
+                className="inline-flex min-h-[38px] items-center rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3 py-1 text-xs font-semibold text-[#292524] disabled:opacity-50 sm:text-sm"
               >
                 Riassumi Passo {completedPhases.length < 7 ? currentPhase : 7}
               </button>
@@ -594,14 +573,14 @@ export default function TalkAndCollectView({
                       onClearMessages();
                       setConfirmClearAll(false);
                     }}
-                    className="min-h-[44px] rounded-2xl bg-[#7C2D12] px-3.5 py-1.5 text-sm font-bold text-white"
+                    className="min-h-[38px] rounded-xl bg-[#8C3B24] px-3 py-1 text-xs font-semibold text-white"
                   >
                     Conferma svuota
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(false)}
-                    className="min-h-[44px] rounded-2xl border border-[#9CA3AF] bg-white px-3 py-1.5 text-sm font-bold text-[#111827]"
+                    className="min-h-[38px] rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-2.5 py-1 text-xs font-semibold text-[#292524]"
                   >
                     Annulla
                   </button>
@@ -610,9 +589,9 @@ export default function TalkAndCollectView({
                 <button
                   type="button"
                   onClick={() => setConfirmClearAll(true)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#D6CEBE] bg-white px-3 py-1.5 text-sm font-bold text-[#374151] hover:border-[#7C2D12] hover:text-[#7C2D12]"
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E2DACB] bg-[#FCFBF7] px-2.5 py-1 text-xs font-medium text-[#57534E] hover:text-[#8C3B24]"
                 >
-                  <Eraser className="h-4 w-4" aria-hidden="true" />
+                  <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Svuota chat</span>
                 </button>
               )
@@ -623,9 +602,9 @@ export default function TalkAndCollectView({
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-2xl border border-[#7C2D12]/35 bg-[#FEF2F2] p-3 text-[15px] font-bold text-[#7C2D12]"
+            className="flex items-start gap-2 rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] p-3 text-sm font-medium text-[#8C3B24]"
           >
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
         )}

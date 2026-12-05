@@ -25,41 +25,47 @@ export default function PhaseProgressBar({
     completedPhases,
   });
 
+  const currentShortTitle =
+    INTERVIEW_PHASES.find((p) => p.id === currentPhase)?.shortTitle ??
+    progress.currentPhaseTitle;
+
   return (
     <section
       aria-label="Avanzamento delle 7 tappe dell'intervista"
-      className="shrink-0 border-b border-[#D6CEBE] bg-[#F3EFE6]"
+      className="shrink-0 border-b border-[#E2DACB] bg-[#EFEAE0]/70"
     >
-      <div className="mx-auto max-w-7xl px-3.5 py-2 sm:px-8 sm:py-2.5">
+      <div className="mx-auto max-w-6xl px-3.5 py-2 sm:px-6">
         <div className="flex items-center justify-between gap-2">
-          <p className="truncate text-[15px] font-bold leading-snug text-[#111827] sm:text-base">
-            <span className="text-[#172554] tabular-nums whitespace-nowrap">
+          <p className="truncate text-[13px] font-medium text-[#57534E] sm:text-sm">
+            <span className="font-semibold text-[#2B4C7E] tabular-nums whitespace-nowrap">
               Passo {progress.currentPhase}/{progress.totalPhases}
             </span>
-            <span aria-hidden="true" className="mx-1.5 text-[#374151]">
+            <span aria-hidden="true" className="mx-1.5 text-[#A8A29E]">
               ·
             </span>
-            <span className="sm:hidden">
-              {INTERVIEW_PHASES.find((p) => p.id === currentPhase)?.shortTitle ?? progress.currentPhaseTitle}
+            <span className="font-semibold text-[#292524] sm:hidden">
+              {currentShortTitle}
             </span>
-            <span className="hidden sm:inline">{progress.currentPhaseTitle}</span>
+            <span className="hidden font-semibold text-[#292524] sm:inline">
+              {progress.currentPhaseTitle}
+            </span>
           </p>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden sm:inline text-sm font-semibold text-[#374151] tabular-nums">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <span className="hidden text-xs font-medium text-[#57534E] tabular-nums sm:inline">
               {progress.completedCount} di {progress.totalPhases} completati
             </span>
             <button
               type="button"
               onClick={() => setMobileExpanded((prev) => !prev)}
               aria-expanded={mobileExpanded}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#9CA3AF] bg-white px-3 py-1.5 text-[15px] font-bold text-[#111827] sm:hidden"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#D8CFC0] bg-[#FCFBF7] px-2.5 py-1 text-xs font-semibold text-[#292524] sm:hidden"
             >
-              <span>Tappe ({progress.totalPhases})</span>
+              <span>Tappe</span>
               {mobileExpanded ? (
-                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                <ChevronUp className="h-3.5 w-3.5 text-[#57534E]" aria-hidden="true" />
               ) : (
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" aria-hidden="true" />
               )}
             </button>
           </div>
@@ -72,10 +78,10 @@ export default function PhaseProgressBar({
           aria-valuemin={1}
           aria-valuemax={progress.totalPhases}
           aria-valuetext={`Passo ${progress.currentPhase} di ${progress.totalPhases}: ${progress.currentPhaseTitle}`}
-          className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#D6CEBE]"
+          className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#DFD6C5]"
         >
           <div
-            className="h-full rounded-full bg-[#1E3A8A] transition-[width] duration-300 ease-out"
+            className="h-full rounded-full bg-[#2B4C7E] transition-[width] duration-300 ease-out"
             style={{ width: `${progress.stepPercent}%` }}
           />
         </div>
@@ -83,7 +89,7 @@ export default function PhaseProgressBar({
         <div
           className={`${
             mobileExpanded ? 'grid' : 'hidden sm:grid'
-          } mt-2.5 grid-cols-2 gap-2 sm:grid-cols-7 sm:gap-2`}
+          } mt-2 grid-cols-2 gap-1.5 sm:grid-cols-7`}
         >
           {INTERVIEW_PHASES.map((phase) => {
             const isCurrent = phase.id === currentPhase;
@@ -98,16 +104,16 @@ export default function PhaseProgressBar({
                 }}
                 aria-current={isCurrent ? 'step' : undefined}
                 title={`Fase ${phase.id}: ${phase.title}`}
-                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[15px] font-bold whitespace-nowrap transition-colors sm:min-h-[40px] sm:text-sm ${
+                className={`flex min-h-[38px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-[34px] ${
                   isCurrent
-                    ? 'bg-[#1E3A8A] text-white'
+                    ? 'bg-[#2B4C7E] text-white'
                     : isDone
-                      ? 'border border-[#14532D]/40 bg-white text-[#14532D] hover:border-[#1E3A8A]'
-                      : 'border border-[#D6CEBE] bg-white text-[#111827] hover:border-[#1E3A8A]'
+                      ? 'border border-[#2F6649]/35 bg-[#FCFBF7] text-[#2F6649] hover:border-[#2B4C7E]'
+                      : 'border border-[#E2DACB] bg-[#FCFBF7] text-[#57534E] hover:border-[#2B4C7E] hover:text-[#292524]'
                 }`}
               >
                 {isDone && !isCurrent && (
-                  <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 )}
                 <span className="tabular-nums">{phase.id}.</span>
                 <span className="truncate sm:hidden lg:inline">{phase.shortTitle}</span>

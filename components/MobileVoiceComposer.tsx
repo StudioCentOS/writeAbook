@@ -72,7 +72,7 @@ export default function MobileVoiceComposer({
   showSaveDraftButton = false,
   onSaveDraftOnly,
   saveDraftLabel = 'Salva subito',
-  largeTextMode = true,
+  largeTextMode = false,
 }: MobileVoiceComposerProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -272,39 +272,35 @@ export default function MobileVoiceComposer({
   const hasText = Boolean(value.trim());
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       {voiceError && (
         <p
           role="alert"
-          className={`rounded-xl border border-[#7C2D12]/35 bg-[#FEF2F2] px-3.5 py-2.5 font-semibold text-[#7C2D12] ${
-            largeTextMode ? 'text-[16px]' : 'text-sm'
+          className={`rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] px-3 py-2 font-medium text-[#8C3B24] ${
+            largeTextMode ? 'text-[15px]' : 'text-xs sm:text-sm'
           }`}
         >
           {voiceError}
         </p>
       )}
 
-      {/* Barra unica: alta leggibilità, microfono grande, conferma umana in 1 tocco */}
+      {/* Compositore compatto e riposante: voce o scrittura */}
       <div
-        className={`rounded-3xl border-2 bg-white px-3.5 py-2.5 shadow-sm transition-colors ${
+        className={`rounded-2xl border bg-[#FCFBF7] px-3 py-2.5 shadow-xs transition-colors ${
           isRecording
-            ? 'border-[#1E3A8A] bg-[#F8FAFF]'
-            : 'border-[#C7BFA8] focus-within:border-[#1E3A8A]'
+            ? 'border-[#2B4C7E] bg-[#F5F8FC]'
+            : 'border-[#D8CFC0] focus-within:border-[#2B4C7E]'
         }`}
       >
         {isRecording && (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl bg-[#EEF2FF] px-3.5 py-2 text-[#172554]">
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-[#EDF2F8] px-3 py-1.5 text-[#2B4C7E]">
             <div className="flex items-center gap-2">
-              <Mic className="h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-              <span
-                className={`font-bold ${
-                  largeTextMode ? 'text-[17px]' : 'text-[15px]'
-                }`}
-              >
-                Ti sto ascoltando... Parla con calma
+              <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="text-xs font-semibold sm:text-sm">
+                Ti ascolto... Parla con calma
               </span>
             </div>
-            <span className="font-bold tabular-nums text-[16px]">
+            <span className="text-xs font-semibold tabular-nums sm:text-sm">
               {formatDuration(recordSeconds)}
             </span>
           </div>
@@ -327,13 +323,13 @@ export default function MobileVoiceComposer({
                 ? 'Le tue parole appariranno qui appena finisci...'
                 : placeholder
           }
-          className={`w-full resize-none bg-transparent px-1 py-1 leading-relaxed text-[#111827] placeholder:text-[#4B5563] focus:outline-none ${
-            largeTextMode ? 'text-[19px] sm:text-[20px]' : 'text-[17px] sm:text-[18px]'
+          className={`w-full resize-none bg-transparent px-1 py-0.5 leading-relaxed text-[#292524] placeholder:text-[#78716C] focus:outline-none ${
+            largeTextMode ? 'text-[17px] sm:text-[18px]' : 'text-[15px] sm:text-base'
           }`}
         />
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFEAE0] pt-2">
+          <div className="flex items-center gap-1.5">
             {typeof autoReadReplies === 'boolean' && onToggleAutoRead && !isRecording && (
               <button
                 type="button"
@@ -344,18 +340,16 @@ export default function MobileVoiceComposer({
                     ? 'Disattiva lettura automatica a voce'
                     : 'Attiva lettura automatica a voce'
                 }
-                className={`inline-flex min-h-[50px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-2xl border-2 px-3.5 py-1.5 font-bold transition-colors ${
-                  largeTextMode ? 'text-[16px]' : 'text-sm'
-                } ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border px-2.5 py-1 text-xs font-medium transition-colors sm:text-sm ${
                   autoReadReplies
-                    ? 'border-[#1E3A8A] bg-[#EEF2FF] text-[#172554]'
-                    : 'border-[#D6CEBE] bg-[#FAF8F4] text-[#111827] hover:bg-[#F3EFE6]'
+                    ? 'border-[#2B4C7E]/35 bg-[#EDF2F8] text-[#2B4C7E]'
+                    : 'border-[#E2DACB] bg-[#F6F2EA] text-[#57534E] hover:text-[#292524]'
                 }`}
               >
                 {autoReadReplies ? (
-                  <Volume2 className="h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                  <Volume2 className="h-4 w-4 shrink-0 text-[#2B4C7E]" aria-hidden="true" />
                 ) : (
-                  <VolumeX className="h-5 w-5 shrink-0 text-[#374151]" aria-hidden="true" />
+                  <VolumeX className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
                 )}
                 <span>{autoReadReplies ? 'Voce sì' : 'Voce no'}</span>
               </button>
@@ -366,30 +360,30 @@ export default function MobileVoiceComposer({
                 type="button"
                 onClick={onSaveDraftOnly}
                 disabled={isSubmitting || isTranscribing || !hasText}
-                className="inline-flex min-h-[50px] items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-[#1E3A8A] bg-white px-4 py-2 text-[15px] font-bold text-[#172554] hover:bg-[#EEF2FF] disabled:opacity-45"
+                className="inline-flex min-h-[38px] items-center gap-1 whitespace-nowrap rounded-xl border border-[#2B4C7E]/40 bg-white px-3 py-1 text-xs font-semibold text-[#2B4C7E] hover:bg-[#EDF2F8] disabled:opacity-45 sm:text-sm"
               >
                 <span>{saveDraftLabel}</span>
               </button>
             )}
           </div>
 
-          <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+          <div className="ml-auto flex items-center gap-1.5">
             {isRecording ? (
               <>
                 <button
                   type="button"
                   onClick={() => stopRecording(false)}
-                  className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border-2 border-[#7C2D12] bg-white px-4 py-2 text-[16px] font-bold text-[#7C2D12] hover:bg-[#FEF2F2] sm:flex-initial"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#8C3B24]/45 bg-white px-3 py-1.5 text-xs font-semibold text-[#8C3B24] hover:bg-[#FAF0EC] sm:text-sm"
                 >
-                  <Square className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
-                  <span>Ferma e rileggi</span>
+                  <Square className="h-3.5 w-3.5 fill-current shrink-0" aria-hidden="true" />
+                  <span>Ferma</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => stopRecording(true)}
-                  className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#14532D] px-5 py-2 text-[17px] font-bold text-white hover:bg-[#0F3F22] sm:flex-initial"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#2F6649] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#245039] sm:text-sm"
                 >
-                  <Check className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Fine e Invia</span>
                 </button>
               </>
@@ -400,14 +394,17 @@ export default function MobileVoiceComposer({
                   onClick={() => void startRecording()}
                   disabled={isSubmitting || isTranscribing}
                   aria-label="Tocca e parla al microfono"
-                  className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#1E3A8A] px-5 py-2 text-[17px] font-bold text-white hover:bg-[#172554] disabled:opacity-60 sm:flex-initial"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#2B4C7E] px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-[#1E3A63] disabled:opacity-60"
                 >
                   {isTranscribing ? (
-                    <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
                   ) : (
-                    <Mic className="h-6 w-6 shrink-0" aria-hidden="true" />
+                    <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
                   )}
-                  <span>{isTranscribing ? 'Scrivo...' : 'Tocca e Parla'}</span>
+                  <span className="sm:hidden">{isTranscribing ? 'Scrivo...' : 'Parla'}</span>
+                  <span className="hidden sm:inline">
+                    {isTranscribing ? 'Scrivo...' : 'Tocca e Parla'}
+                  </span>
                 </button>
 
                 <button
@@ -418,13 +415,13 @@ export default function MobileVoiceComposer({
                   }}
                   disabled={isSubmitting || isTranscribing || !hasText}
                   aria-label={submitLabel}
-                  className="inline-flex min-h-[54px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#14532D] px-5 py-2 text-[17px] font-bold text-white transition-colors hover:bg-[#0F3F22] disabled:bg-[#9CA3AF] disabled:text-white"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#2F6649] px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#245039] disabled:bg-[#C6BFB3] disabled:text-white"
                 >
                   {isSubmitting ? (
-                    <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
                   ) : (
                     <>
-                      <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>{submitLabel}</span>
                     </>
                   )}

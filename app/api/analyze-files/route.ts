@@ -167,7 +167,7 @@ COMPITO:
 1. Leggi con massima cura OCR ogni file (anche grafia a mano su carta, foto di quaderni, lettere, ritagli di giornale, PDF scansionati, Word e file di testo).
 2. Trascrivi fedelmente ogni file in filesReport.ocrTranscript. Se una parola scritta a mano è illeggibile o manca una data/nome, NON inventare mai: scrivi "[DA CHIARIRE CON L'AUTORE: ...]" ed elencalo in missingDetails.
 3. Estrai schede ordinate in extractedSources distinguendo fatti reali, ricordi personali e cose da verificare.
-4. Riordina i contenuti in modo cronologico o tematico naturale preparando da 1 a 4 capitoli leggibili in proposedChapters (senza usare luoghi comuni artificiali e senza toccare titoli già approvati).`;
+4. Riordina i contenuti in modo cronologico o tematico naturale preparando da 1 a 2 capitoli ben leggibili in proposedChapters (senza usare luoghi comuni artificiali e senza toccare titoli già approvati).`;
 
     parts.push({ text: contextHeader });
 
@@ -222,7 +222,7 @@ COMPITO:
           'Sei un lettore OCR ed editor letterario italiano per un autore adulto. Rispetti al 100% la verità storica e le parole autentiche dell’autore: mai inventare date, luoghi o fatti assenti dai documenti. Scrivi in italiano semplice, caloroso e leggibile.',
         responseMimeType: 'application/json',
         responseSchema: RESPONSE_SCHEMA,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       },
     });
 

@@ -12,8 +12,9 @@
   }
 
   body {
-    background-color: #faf8f4;
-    color: #111827;
+    background-color: #f6f2ea;
+    color: #292524;
+    overflow-x: hidden;
   }
 
   button,
@@ -28,7 +29,7 @@
   textarea:focus-visible,
   input:focus-visible,
   select:focus-visible {
-    outline: 3px solid #1e3a8a;
+    outline: 2px solid #2b4c7e;
     outline-offset: 2px;
   }
 }

@@ -105,11 +105,11 @@ export default function BookCoverStudio({
   };
 
   return (
-    <section className="rounded-2xl border border-[#D6CEBE] bg-white p-4 sm:p-6">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div className="mx-auto w-full max-w-[260px] shrink-0 lg:mx-0">
+    <section className="rounded-2xl border border-[#E2DACB] bg-[#FCFBF7] p-4 sm:p-5">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+        <div className="mx-auto w-full max-w-[240px] shrink-0 lg:mx-0">
           <div
-            className="relative flex aspect-[2/3] flex-col justify-between overflow-hidden rounded-r-xl rounded-l-sm border border-black/15 p-6 shadow-[8px_12px_28px_rgba(28,25,23,0.18)] transition-colors duration-300"
+            className="relative flex aspect-[2/3] flex-col justify-between overflow-hidden rounded-r-xl rounded-l-sm border border-black/15 p-6 shadow-[8px_12px_28px_rgba(28,25,23,0.16)] transition-colors duration-300"
             style={{ backgroundColor: theme.bgHex, color: theme.textHex }}
           >
             <div
@@ -179,14 +179,14 @@ export default function BookCoverStudio({
           <button
             type="button"
             onClick={handleDownloadPng}
-            className="mt-3 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] px-4 py-2 text-sm font-semibold text-[#1C1917] transition-colors hover:bg-[#F3EFE6]"
+            className="mt-3 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#D8CFC0] bg-[#F6F2EA] px-4 py-2 text-sm font-semibold text-[#292524] transition-colors hover:bg-[#EFEAE0]"
           >
-            <Download className="h-4 w-4 text-[#1E3A8A]" aria-hidden="true" />
+            <Download className="h-4 w-4 text-[#2B4C7E]" aria-hidden="true" />
             <span>Scarica copertina (PNG)</span>
           </button>
 
           {downloadFeedback && (
-            <p className="mt-2 text-xs leading-relaxed text-[#166534]">
+            <p className="mt-2 text-xs leading-relaxed text-[#2F6649]">
               {downloadFeedback}
             </p>
           )}
@@ -195,10 +195,10 @@ export default function BookCoverStudio({
         <div className="flex-1 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="font-serif text-2xl font-semibold text-[#1C1917]">
+              <h2 className="font-serif text-xl font-bold text-[#292524]">
                 La tua Copertina
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-[#374151]">
+              <p className="mt-1 text-sm leading-relaxed text-[#57534E]">
                 Questa copertina si aggiorna da sola con le tue storie, ma puoi cambiarla quando vuoi.
               </p>
             </div>
@@ -206,7 +206,7 @@ export default function BookCoverStudio({
               type="button"
               onClick={onRequestCoverProposals}
               disabled={isGeneratingCovers}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#172E6E] disabled:opacity-60"
+              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#2B4C7E] px-4 py-2 text-sm font-semibold text-[#FCFBF7] transition-colors hover:bg-[#1E3A63] disabled:opacity-60"
             >
               {isGeneratingCovers ? (
                 <>
@@ -226,7 +226,7 @@ export default function BookCoverStudio({
             <div>
               <label
                 htmlFor="cover-title-input"
-                className="mb-1 block text-sm font-semibold text-[#1C1917]"
+                className="mb-1 block text-sm font-semibold text-[#292524]"
               >
                 Titolo del libro
               </label>
@@ -238,14 +238,14 @@ export default function BookCoverStudio({
                   onChangeCoverFields({ bookWorkingTitle: e.target.value })
                 }
                 placeholder="Es. Le mie storie di mare"
-                className="min-h-[46px] w-full rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] px-3.5 py-2 text-base text-[#1C1917] focus:border-[#1E3A8A] focus:bg-white"
+                className="min-h-[42px] w-full rounded-xl border border-[#D8CFC0] bg-[#F6F2EA] px-3.5 py-2 text-sm text-[#292524] focus:border-[#2B4C7E] focus:bg-[#FCFBF7] sm:text-[15px]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="cover-subtitle-input"
-                className="mb-1 block text-sm font-semibold text-[#1C1917]"
+                className="mb-1 block text-sm font-semibold text-[#292524]"
               >
                 Sottotitolo (facoltativo)
               </label>
@@ -257,7 +257,7 @@ export default function BookCoverStudio({
                   onChangeCoverFields({ bookSubtitle: e.target.value })
                 }
                 placeholder="Es. Ricordi, incontri e vita vissuta"
-                className="min-h-[46px] w-full rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] px-3.5 py-2 text-base text-[#1C1917] focus:border-[#1E3A8A] focus:bg-white"
+                className="min-h-[42px] w-full rounded-xl border border-[#D8CFC0] bg-[#F6F2EA] px-3.5 py-2 text-sm text-[#292524] focus:border-[#2B4C7E] focus:bg-[#FCFBF7] sm:text-[15px]"
               />
             </div>
           </div>
@@ -265,7 +265,7 @@ export default function BookCoverStudio({
           <div>
             <label
               htmlFor="cover-tagline-input"
-              className="mb-1 block text-sm font-semibold text-[#1C1917]"
+              className="mb-1 block text-sm font-semibold text-[#292524]"
             >
               Frase breve in basso (facoltativa)
             </label>
@@ -277,13 +277,13 @@ export default function BookCoverStudio({
                 onChangeCoverFields({ coverTagline: e.target.value })
               }
               placeholder="Es. Una storia raccontata con il cuore, per chi verrà dopo"
-              className="min-h-[46px] w-full rounded-xl border border-[#D6CEBE] bg-[#FAF8F4] px-3.5 py-2 text-base text-[#1C1917] focus:border-[#1E3A8A] focus:bg-white"
+              className="min-h-[42px] w-full rounded-xl border border-[#D8CFC0] bg-[#F6F2EA] px-3.5 py-2 text-sm text-[#292524] focus:border-[#2B4C7E] focus:bg-[#FCFBF7] sm:text-[15px]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <span className="mb-2 block text-sm font-semibold text-[#1C1917]">
+              <span className="mb-2 block text-sm font-semibold text-[#292524]">
                 Colore della copertina
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -295,10 +295,10 @@ export default function BookCoverStudio({
                       key={key}
                       type="button"
                       onClick={() => onChangeCoverFields({ coverTheme: key })}
-                      className={`flex min-h-[44px] items-center gap-2 rounded-xl border px-3 py-2 text-sm font-medium transition-colors ${
+                      className={`flex min-h-[42px] items-center gap-2 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
                         selected
-                          ? 'border-[#1E3A8A] bg-[#EEF2FF] text-[#1E3A8A]'
-                          : 'border-[#D6CEBE] bg-[#FAF8F4] text-[#1C1917] hover:bg-white'
+                          ? 'border-[#2B4C7E] bg-[#EDF2F8] text-[#2B4C7E]'
+                          : 'border-[#E2DACB] bg-[#F6F2EA] text-[#292524] hover:bg-[#FCFBF7]'
                       }`}
                     >
                       <span
@@ -314,7 +314,7 @@ export default function BookCoverStudio({
             </div>
 
             <div>
-              <span className="mb-2 block text-sm font-semibold text-[#1C1917]">
+              <span className="mb-2 block text-sm font-semibold text-[#292524]">
                 Simbolo in copertina
               </span>
               <div className="grid grid-cols-2 gap-2">
@@ -325,10 +325,10 @@ export default function BookCoverStudio({
                       key={key}
                       type="button"
                       onClick={() => onChangeCoverFields({ coverMotif: key })}
-                      className={`flex min-h-[44px] items-center justify-center rounded-xl border px-2.5 py-2 text-xs font-medium transition-colors ${
+                      className={`flex min-h-[42px] items-center justify-center rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                         selected
-                          ? 'border-[#1E3A8A] bg-[#EEF2FF] text-[#1E3A8A]'
-                          : 'border-[#D6CEBE] bg-[#FAF8F4] text-[#1C1917] hover:bg-white'
+                          ? 'border-[#2B4C7E] bg-[#EDF2F8] text-[#2B4C7E]'
+                          : 'border-[#E2DACB] bg-[#F6F2EA] text-[#292524] hover:bg-[#FCFBF7]'
                       }`}
                     >
                       <span className="truncate">{COVER_MOTIF_LABELS[key]}</span>
@@ -340,18 +340,18 @@ export default function BookCoverStudio({
           </div>
 
           {coverProposals.length > 0 && (
-            <div className="mt-4 space-y-2.5 rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] p-4">
-              <p className="text-sm font-semibold text-[#1E3A8A]">
+            <div className="mt-4 space-y-2.5 rounded-xl border border-[#E2DACB] bg-[#F6F2EA] p-4">
+              <p className="text-sm font-semibold text-[#2B4C7E]">
                 Proposte di copertina pensate per te (scegli se provarne una):
               </p>
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                 {coverProposals.map((prop) => (
                   <div
                     key={prop.id}
-                    className="flex flex-col justify-between rounded-xl border border-[#D6CEBE] bg-white p-3.5"
+                    className="flex flex-col justify-between rounded-xl border border-[#E2DACB] bg-[#FCFBF7] p-3.5"
                   >
                     <div>
-                      <p className="font-serif text-base font-bold text-[#1C1917]">
+                      <p className="font-serif text-base font-bold text-[#292524]">
                         {prop.title}
                       </p>
                       {prop.subtitle && (
@@ -359,14 +359,14 @@ export default function BookCoverStudio({
                           {prop.subtitle}
                         </p>
                       )}
-                      <p className="mt-2 text-xs leading-relaxed text-[#44403C]">
+                      <p className="mt-2 text-xs leading-relaxed text-[#57534E]">
                         {prop.reason}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => onApplyCoverProposal(prop)}
-                      className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#1E3A8A] bg-white px-3 py-1.5 text-xs font-semibold text-[#1E3A8A] hover:bg-[#EEF2FF]"
+                      className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#2B4C7E]/40 bg-[#FCFBF7] px-3 py-1.5 text-xs font-semibold text-[#2B4C7E] hover:bg-[#EDF2F8]"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Prova questa copertina</span>

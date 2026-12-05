@@ -100,10 +100,10 @@ export default function ProjectRegistryPanel({
   return (
     <aside
       aria-label="Registro del progetto"
-      className="flex flex-col rounded-2xl border-2 border-[#D6CEBE] bg-[#F3EFE6] p-5"
+      className="flex flex-col rounded-2xl border border-[#E2DACB] bg-[#EFEAE0]/70 p-4"
     >
-      <div className="border-b border-[#D6CEBE] pb-4">
-        <p className="text-[14px] font-bold uppercase tracking-wider text-[#374151]">
+      <div className="border-b border-[#E2DACB] pb-3.5">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#57534E]">
           Registro del progetto
         </p>
 
@@ -117,13 +117,13 @@ export default function ProjectRegistryPanel({
               type="text"
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
-              className="min-h-[46px] w-full rounded-xl border-2 border-[#1E3A8A] bg-white px-3.5 py-2 text-[16px] font-bold text-[#111827]"
+              className="min-h-[40px] w-full rounded-xl border border-[#2B4C7E] bg-white px-3 py-1.5 text-sm font-semibold text-[#292524]"
             />
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={handleSaveTitle}
-                className="min-h-[44px] rounded-xl bg-[#1E3A8A] px-4 py-2 text-[15px] font-bold text-white"
+                className="min-h-[38px] rounded-lg bg-[#2B4C7E] px-3 py-1 text-xs font-semibold text-white"
               >
                 Salva titolo
               </button>
@@ -133,15 +133,15 @@ export default function ProjectRegistryPanel({
                   setTitleDraft(reg.bookWorkingTitle);
                   setEditingTitle(false);
                 }}
-                className="min-h-[44px] rounded-xl border border-[#9CA3AF] bg-white px-4 py-2 text-[15px] font-bold text-[#111827]"
+                className="min-h-[38px] rounded-lg border border-[#D8CFC0] bg-white px-3 py-1 text-xs font-semibold text-[#292524]"
               >
                 Annulla
               </button>
             </div>
           </div>
         ) : (
-          <div className="mt-1.5 flex items-start justify-between gap-2">
-            <h2 className="font-serif text-xl font-bold text-[#111827]">
+          <div className="mt-1 flex items-start justify-between gap-2">
+            <h2 className="font-serif text-lg font-semibold text-[#292524]">
               {reg.bookWorkingTitle}
             </h2>
             <button
@@ -151,58 +151,60 @@ export default function ProjectRegistryPanel({
                 setEditingTitle(true);
               }}
               aria-label="Modifica titolo provvisorio"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#374151] hover:bg-white hover:text-[#111827]"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#57534E] hover:bg-white hover:text-[#292524]"
             >
-              <Edit3 className="h-5 w-5" aria-hidden="true" />
+              <Edit3 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}
 
-        <p className="mt-2 text-[15px] font-medium text-[#374151]">
-          Passo {phase.id} di 7 · <strong className="text-[#111827]">{phase.title}</strong>
+        <p className="mt-1.5 text-xs font-medium text-[#57534E]">
+          Passo {phase.id} di 7 · <strong className="text-[#292524]">{phase.title}</strong>
         </p>
-        <p className="mt-0.5 text-[14px] font-semibold text-[#374151] tabular-nums">
+        <p className="mt-0.5 text-xs text-[#57534E] tabular-nums">
           Passi completati: {projectState.completedPhases.length} su 7
         </p>
       </div>
 
-      <div className="mt-4 space-y-5 text-[15px]">
+      <div className="mt-3.5 space-y-4 text-sm">
         <div>
-          <h3 className="font-bold text-[#111827]">Prossima azione consigliata</h3>
-          <p className="mt-1.5 rounded-xl border border-[#E5DEC9] bg-white p-3.5 leading-relaxed text-[#374151]">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#57534E]">
+            Prossima azione consigliata
+          </h3>
+          <p className="mt-1 rounded-xl border border-[#E2DACB] bg-[#FCFBF7] p-3 text-xs leading-relaxed text-[#292524] sm:text-sm">
             {reg.nextAction}
           </p>
         </div>
 
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold text-[#111827]">
-              Ricordi e fatti ({projectState.ideas.length})
+            <h3 className="text-sm font-semibold text-[#292524]">
+              Ricordi ({projectState.ideas.length})
             </h3>
             <button
               type="button"
               onClick={onGoToIdeas}
-              className="inline-flex min-h-[40px] items-center gap-1 text-[15px] font-bold text-[#172554] hover:underline whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[34px] items-center gap-1 text-xs font-semibold text-[#2B4C7E] hover:underline whitespace-nowrap shrink-0"
             >
               <span>Vedi tutti</span>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
           {projectState.ideas.length === 0 ? (
-            <p className="mt-1.5 text-[15px] text-[#374151]">
-              Nessun appunto salvato ancora. Puoi raccontare un ricordo in qualsiasi momento.
+            <p className="mt-1 text-xs text-[#57534E]">
+              Nessun appunto salvato ancora.
             </p>
           ) : (
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-1.5 space-y-1.5">
               {projectState.ideas.slice(-3).reverse().map((idea) => (
                 <li
                   key={idea.id}
-                  className="rounded-xl border border-[#E5DEC9] bg-white px-3.5 py-2.5"
+                  className="rounded-xl border border-[#E2DACB] bg-[#FCFBF7] px-3 py-2"
                 >
-                  <p className="text-[14px] font-bold text-[#172554]">
+                  <p className="text-[11px] font-semibold text-[#2B4C7E]">
                     {IDEA_CATEGORY_LABELS[idea.category]}
                   </p>
-                  <p className="mt-0.5 font-bold text-[#111827] line-clamp-1">
+                  <p className="mt-0.5 text-sm font-medium text-[#292524] line-clamp-1">
                     {idea.title}
                   </p>
                 </li>
@@ -213,23 +215,23 @@ export default function ProjectRegistryPanel({
 
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold text-[#111827]">
-              Capitoli del libro ({projectState.chapters.length})
+            <h3 className="text-sm font-semibold text-[#292524]">
+              Capitoli ({projectState.chapters.length})
             </h3>
             <button
               type="button"
               onClick={onGoToDrafts}
-              className="inline-flex min-h-[40px] items-center gap-1 text-[15px] font-bold text-[#172554] hover:underline whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[34px] items-center gap-1 text-xs font-semibold text-[#2B4C7E] hover:underline whitespace-nowrap shrink-0"
             >
               <span>Apri libro</span>
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
-          <p className="mt-1 text-[14px] font-semibold text-[#374151] tabular-nums">
+          <p className="mt-0.5 text-xs text-[#57534E] tabular-nums">
             {draftCount} da completare · {proposalCount} pronti · {approvedCount} approvati
           </p>
           {projectState.chapters.length > 0 && (
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-1.5 space-y-1.5">
               {projectState.chapters
                 .slice()
                 .sort((a, b) => a.order - b.order)
@@ -237,12 +239,12 @@ export default function ProjectRegistryPanel({
                 .map((chapter) => (
                   <li
                     key={chapter.id}
-                    className="rounded-xl border border-[#E5DEC9] bg-white px-3.5 py-2.5"
+                    className="rounded-xl border border-[#E2DACB] bg-[#FCFBF7] px-3 py-2"
                   >
-                    <p className="text-[14px] font-semibold text-[#374151]">
+                    <p className="text-[11px] font-medium text-[#57534E]">
                       Cap. {chapter.order} · {BOOK_CHAPTER_STATUS_LABELS[chapter.status]}
                     </p>
-                    <p className="font-bold text-[#111827] line-clamp-1">
+                    <p className="text-sm font-medium text-[#292524] line-clamp-1">
                       {chapter.title}
                     </p>
                   </li>
@@ -251,33 +253,33 @@ export default function ProjectRegistryPanel({
           )}
         </div>
 
-        <div className="border-t border-[#D6CEBE] pt-4">
-          <h3 className="font-bold text-[#111827]">Scheda editoriale finora</h3>
-          <dl className="mt-2 space-y-2.5 text-[14px] leading-relaxed">
+        <div className="border-t border-[#E2DACB] pt-3.5">
+          <h3 className="text-sm font-semibold text-[#292524]">Scheda editoriale</h3>
+          <dl className="mt-1.5 space-y-2 text-xs leading-relaxed">
             <div>
-              <dt className="font-bold text-[#374151]">Idea centrale</dt>
-              <dd className="text-[#111827]">
-                {reg.bookConcept || 'Da scoprire insieme nel Passo 1'}
+              <dt className="font-semibold text-[#57534E]">Idea centrale</dt>
+              <dd className="text-[#292524]">
+                {reg.bookConcept || 'Da scoprire nel Passo 1'}
               </dd>
             </div>
             <div>
-              <dt className="font-bold text-[#374151]">Lettori</dt>
-              <dd className="text-[#111827]">
+              <dt className="font-semibold text-[#57534E]">Lettori</dt>
+              <dd className="text-[#292524]">
                 {reg.targetReaders || 'Da definire nel Passo 3'}
               </dd>
             </div>
             <div>
-              <dt className="font-bold text-[#374151]">Voce e stile</dt>
-              <dd className="text-[#111827]">
+              <dt className="font-semibold text-[#57534E]">Voce e stile</dt>
+              <dd className="text-[#292524]">
                 {reg.styleGuidelines || 'Da definire nel Passo 4'}
               </dd>
             </div>
             {reg.itemsToVerify.length > 0 && (
               <div>
-                <dt className="font-bold text-[#7C2D12]">
+                <dt className="font-semibold text-[#8C3B24]">
                   Cose da verificare ({reg.itemsToVerify.length})
                 </dt>
-                <dd className="text-[#111827]">
+                <dd className="text-[#292524]">
                   {reg.itemsToVerify.slice(-2).join(' · ')}
                 </dd>
               </div>
@@ -285,29 +287,28 @@ export default function ProjectRegistryPanel({
           </dl>
         </div>
 
-        {/* Analisi breve coerenza di tono (Passo 4) */}
-        <div className="border-t border-[#D6CEBE] pt-4">
-          <h3 className="font-bold text-[#111827]">
+        <div className="border-t border-[#E2DACB] pt-3.5">
+          <h3 className="text-sm font-semibold text-[#292524]">
             Coerenza dello stile
           </h3>
-          <p className="mt-1 text-[14px] leading-relaxed text-[#374151]">
-            Controlla se i tuoi capitoli e ricordi mantengono lo stesso tono naturale.
+          <p className="mt-0.5 text-xs leading-relaxed text-[#57534E]">
+            Controlla se i tuoi capitoli mantengono lo stesso tono naturale.
           </p>
 
           <button
             type="button"
             onClick={onCheckTone}
             disabled={isCheckingTone || totalTextsCount === 0}
-            className="mt-2.5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#1E3A8A] bg-white px-4 py-2 text-[15px] font-bold text-[#172554] whitespace-nowrap transition-colors hover:bg-[#EEF2FF] disabled:cursor-not-allowed disabled:border-[#D6CEBE] disabled:text-[#6B7280] disabled:hover:bg-white"
+            className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#2B4C7E]/35 bg-[#FCFBF7] px-3 py-1.5 text-xs font-semibold text-[#2B4C7E] whitespace-nowrap transition-colors hover:bg-[#EDF2F8] disabled:cursor-not-allowed disabled:border-[#E2DACB] disabled:text-[#A8A29E] disabled:hover:bg-[#FCFBF7]"
           >
             {isCheckingTone ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 <span>Controllo del tono...</span>
               </>
             ) : (
               <>
-                <BookCheck className="h-4 w-4" aria-hidden="true" />
+                <BookCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Analizza tono dei testi</span>
               </>
             )}
@@ -316,36 +317,36 @@ export default function ProjectRegistryPanel({
           {toneCheckError && (
             <div
               role="alert"
-              className="mt-2.5 flex items-start gap-2 rounded-xl border border-[#7C2D12]/35 bg-[#FEF2F2] p-3 text-[14px] font-semibold text-[#7C2D12]"
+              className="mt-2 flex items-start gap-1.5 rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] p-2.5 text-xs font-medium text-[#8C3B24]"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{toneCheckError}</span>
             </div>
           )}
 
           {toneCheckResult && !isCheckingTone && (
-            <div className="mt-3 rounded-xl border border-[#E5DEC9] bg-white p-3.5 text-[14px] leading-relaxed">
-              <div className="flex items-center gap-1.5 font-bold text-[#111827]">
+            <div className="mt-2.5 rounded-xl border border-[#E2DACB] bg-[#FCFBF7] p-3 text-xs leading-relaxed">
+              <div className="flex items-center gap-1.5 font-semibold text-[#292524]">
                 {toneCheckResult.coherence === 'coerente' ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#14532D]" aria-hidden="true" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2F6649]" aria-hidden="true" />
                 ) : toneCheckResult.coherence === 'da_allineare' ? (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#7C2D12]" aria-hidden="true" />
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#8C3B24]" aria-hidden="true" />
                 ) : (
-                  <Info className="h-4 w-4 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                  <Info className="h-3.5 w-3.5 shrink-0 text-[#2B4C7E]" aria-hidden="true" />
                 )}
                 <span>{toneCheckResult.verdictLabel}</span>
               </div>
 
-              <p className="mt-1.5 text-[#374151]">
+              <p className="mt-1 text-[#57534E]">
                 {toneCheckResult.shortAnalysis}
               </p>
 
               {toneCheckResult.gentleSuggestions.length > 0 && (
-                <div className="mt-2 border-t border-[#E5DEC9] pt-2">
-                  <p className="font-bold text-[#111827]">
-                    Proposte facoltative (decidi tu):
+                <div className="mt-2 border-t border-[#E2DACB] pt-1.5">
+                  <p className="font-semibold text-[#292524]">
+                    Proposte facoltative:
                   </p>
-                  <ul className="mt-1 list-disc space-y-1 pl-4 text-[#374151]">
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[#57534E]">
                     {toneCheckResult.gentleSuggestions.map((item, idx) => (
                       <li key={idx}>{item}</li>
                     ))}
@@ -357,40 +358,40 @@ export default function ProjectRegistryPanel({
         </div>
       </div>
 
-      <div className="mt-6 space-y-2.5 border-t border-[#D6CEBE] pt-4">
+      <div className="mt-5 space-y-2 border-t border-[#E2DACB] pt-3.5">
         <button
           type="button"
           onClick={handleCopySummary}
-          className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border-2 border-[#D6CEBE] bg-white px-4 py-2 text-[15px] font-bold text-[#111827] whitespace-nowrap hover:bg-[#FAF8F4]"
+          className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3 py-1.5 text-xs font-semibold text-[#292524] whitespace-nowrap hover:bg-white"
         >
           {copiedSummary ? (
             <>
-              <Check className="h-4 w-4 text-[#14532D]" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-[#2F6649]" aria-hidden="true" />
               <span>Riepilogo copiato!</span>
             </>
           ) : (
             <>
-              <Copy className="h-4 w-4" aria-hidden="true" />
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Copia riepilogo</span>
             </>
           )}
         </button>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => handleQuickDownload('txt')}
-            className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3 py-2 text-[15px] font-bold text-white whitespace-nowrap hover:bg-[#172554]"
+            className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl bg-[#2B4C7E] px-2.5 py-1.5 text-xs font-semibold text-white whitespace-nowrap hover:bg-[#1E3A63]"
           >
-            <Download className="h-4 w-4" aria-hidden="true" />
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Scarica .txt</span>
           </button>
           <button
             type="button"
             onClick={() => handleQuickDownload('md')}
-            className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl border-2 border-[#1E3A8A] bg-white px-3 py-2 text-[15px] font-bold text-[#172554] whitespace-nowrap hover:bg-[#EEF2FF]"
+            className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-[#2B4C7E]/35 bg-[#FCFBF7] px-2.5 py-1.5 text-xs font-semibold text-[#2B4C7E] whitespace-nowrap hover:bg-[#EDF2F8]"
           >
-            <Download className="h-4 w-4" aria-hidden="true" />
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Scarica .md</span>
           </button>
         </div>
@@ -398,9 +399,9 @@ export default function ProjectRegistryPanel({
         <button
           type="button"
           onClick={onRequestReset}
-          className="mt-1 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[14px] font-bold text-[#374151] hover:bg-white/80 hover:text-[#7C2D12]"
+          className="mt-1 flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium text-[#57534E] hover:bg-white/70 hover:text-[#8C3B24]"
         >
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Ricomincia un nuovo progetto</span>
         </button>
       </div>

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "test": "jiti lib/editorial.test.ts && jiti lib/bookAgent.test.ts && jiti lib/fileImport.test.ts && jiti lib/googleDrive.test.ts && jiti lib/library.test.ts && jiti lib/notebooklmMcp.test.ts",
     "clean": "next clean"
   },
   "dependencies": {

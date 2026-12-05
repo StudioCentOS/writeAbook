@@ -80,21 +80,21 @@ export default function ExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border-2 border-[#D6CEBE] bg-[#FAF8F4]">
-        <div className="flex items-center justify-between gap-4 border-b border-[#E5DEC9] px-5 py-4 sm:px-6">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-[#E2DACB] bg-[#F6F2EA]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#E2DACB] px-4 py-3.5 sm:px-5">
           <div>
             <h2
               id="export-modal-title"
-              className="font-serif text-2xl font-bold text-[#111827]"
+              className="font-serif text-xl font-bold text-[#292524]"
             >
               Esporta, Stampa o Salva PDF
             </h2>
-            <p className="mt-0.5 text-[15px] text-[#374151]">
+            <p className="mt-0.5 text-sm text-[#57534E]">
               Tutto il tuo libro pronto da salvare, stampare o caricare su Google Drive e Amazon KDP.
             </p>
           </div>
@@ -102,21 +102,21 @@ export default function ExportModal({
             type="button"
             onClick={onClose}
             aria-label="Chiudi finestra di esportazione"
-            className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-[#D6CEBE] bg-white text-[#111827] hover:bg-[#F3EFE6]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] text-[#292524] hover:bg-[#EFEAE0]"
           >
-            <X className="h-5 w-5" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5DEC9] bg-white px-5 py-3.5 sm:px-6">
-          <div className="flex items-center gap-1 rounded-xl bg-[#F3EFE6] p-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E2DACB] bg-[#FCFBF7] px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-1 rounded-xl bg-[#EFEAE0] p-1">
             <button
               type="button"
               onClick={() => setFormat('txt')}
-              className={`min-h-[44px] rounded-lg px-3.5 py-1.5 text-[15px] font-bold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 format === 'txt'
-                  ? 'bg-white text-[#111827]'
-                  : 'text-[#374151] hover:text-[#111827]'
+                  ? 'bg-[#FCFBF7] text-[#292524]'
+                  : 'text-[#57534E] hover:text-[#292524]'
               }`}
             >
               Testo semplice (.txt)
@@ -124,10 +124,10 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => setFormat('md')}
-              className={`min-h-[44px] rounded-lg px-3.5 py-1.5 text-[15px] font-bold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 format === 'md'
-                  ? 'bg-white text-[#111827]'
-                  : 'text-[#374151] hover:text-[#111827]'
+                  ? 'bg-[#FCFBF7] text-[#292524]'
+                  : 'text-[#57534E] hover:text-[#292524]'
               }`}
             >
               Ordinato (.md)
@@ -138,7 +138,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#14532D] px-4 py-2 text-[15px] font-bold text-white whitespace-nowrap shrink-0 hover:bg-[#0F3F22]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2F6649] px-3.5 py-1.5 text-sm font-semibold text-[#FCFBF7] whitespace-nowrap shrink-0 hover:bg-[#245039]"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
               <span>Stampa / PDF</span>
@@ -147,11 +147,11 @@ export default function ExportModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border-2 border-[#D6CEBE] bg-white px-4 py-2 text-[15px] font-bold text-[#111827] whitespace-nowrap shrink-0 hover:bg-[#F3EFE6]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#D8CFC0] bg-[#FCFBF7] px-3.5 py-1.5 text-sm font-semibold text-[#292524] whitespace-nowrap shrink-0 hover:bg-[#F6F2EA]"
             >
               {copied ? (
                 <>
-                  <Check className="h-4 w-4 text-[#14532D]" aria-hidden="true" />
+                  <Check className="h-4 w-4 text-[#2F6649]" aria-hidden="true" />
                   <span>Copiato!</span>
                 </>
               ) : (
@@ -165,7 +165,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => handleDownload('txt')}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2 text-[15px] font-bold text-white whitespace-nowrap shrink-0 hover:bg-[#172554]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2B4C7E] px-3.5 py-1.5 text-sm font-semibold text-[#FCFBF7] whitespace-nowrap shrink-0 hover:bg-[#1E3A63]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>.txt</span>
@@ -174,7 +174,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => handleDownload('md')}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border-2 border-[#1E3A8A] bg-white px-4 py-2 text-[15px] font-bold text-[#172554] whitespace-nowrap shrink-0 hover:bg-[#EEF2FF]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#2B4C7E]/40 bg-[#FCFBF7] px-3.5 py-1.5 text-sm font-semibold text-[#2B4C7E] whitespace-nowrap shrink-0 hover:bg-[#EDF2F8]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>.md</span>
@@ -182,29 +182,29 @@ export default function ExportModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
           {copyError && (
             <p
               role="alert"
-              className="mb-3 rounded-xl border border-[#7C2D12]/35 bg-[#FEF2F2] px-4 py-2.5 text-[15px] font-bold text-[#7C2D12]"
+              className="mb-3 rounded-xl border border-[#8C3B24]/30 bg-[#FAF0EC] px-3.5 py-2 text-sm font-semibold text-[#8C3B24]"
             >
               {copyError}
             </p>
           )}
-          <pre className="whitespace-pre-wrap rounded-xl border border-[#E5DEC9] bg-white p-5 font-sans text-[15px] leading-relaxed text-[#111827]">
+          <pre className="whitespace-pre-wrap rounded-xl border border-[#E2DACB] bg-[#FCFBF7] p-4 font-sans text-sm leading-relaxed text-[#292524]">
             {content}
           </pre>
         </div>
 
-        <div className="border-t border-[#E5DEC9] bg-[#F3EFE6] px-5 py-3.5 sm:px-6">
-          <div className="flex items-start gap-3 text-[15px] leading-relaxed text-[#374151]">
-            <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+        <div className="border-t border-[#E2DACB] bg-[#EFEAE0] px-4 py-3 sm:px-5">
+          <div className="flex items-start gap-2.5 text-sm leading-relaxed text-[#57534E]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2B4C7E]" aria-hidden="true" />
             <div>
-              <p className="font-bold text-[#111827]">
+              <p className="font-semibold text-[#292524]">
                 Come salvare su Google Drive o pubblicare su Amazon KDP
               </p>
               <p className="mt-0.5">
-                Premi <strong>Stampa / PDF</strong> per salvare il libro impaginato oppure usa il collegamento diretto a <strong>Google Drive</strong> nella scheda Salva per generare subito Google Doc, PDF e copertina pronti per Amazon KDP. Non condividere mai password o codici.
+                Premi <strong className="text-[#292524]">Stampa / PDF</strong> per salvare il libro impaginato oppure usa il collegamento diretto a <strong className="text-[#292524]">Google Drive</strong> nella scheda Salva per generare subito Google Doc, PDF e copertina pronti per Amazon KDP. Non condividere mai password o codici.
               </p>
             </div>
           </div>

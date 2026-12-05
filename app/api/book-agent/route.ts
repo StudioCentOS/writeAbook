@@ -477,7 +477,7 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
         config: {
           systemInstruction,
           tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-          thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         },
       });
 

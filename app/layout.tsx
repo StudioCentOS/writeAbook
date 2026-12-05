@@ -66,7 +66,7 @@ export default function RootLayout({
     <html lang="it" className={`${fraunces.variable} ${plusJakarta.variable}`}>
       <body
         suppressHydrationWarning
-        className="min-h-screen bg-[#FAF8F4] text-[#1C1917] font-sans antialiased selection:bg-[#1E3A8A]/15 selection:text-[#1E3A8A]"
+        className="min-h-screen bg-[#F6F2EA] text-[#292524] font-sans antialiased selection:bg-[#2B4C7E]/15 selection:text-[#2B4C7E]"
       >
         {children}
       </body>
