@@ -8,6 +8,9 @@ import {
   CheckCircle2,
   ChevronRight,
   Eraser,
+  FileUp,
+  Heart,
+  HelpCircle,
   Loader2,
   PlusCircle,
   Sparkles,
@@ -51,20 +54,26 @@ interface TalkAndCollectViewProps {
   onOpenChapter: (chapterId?: string) => void;
   onOpenNewChapterBuilder: () => void;
   onOpenOnboarding?: () => void;
+  onOpenFileImport?: () => void;
+  onOpenBookAgent?: () => void;
+  largeTextMode?: boolean;
 }
 
 const EASY_STARTERS = [
   {
     label: 'Racconto la mia vita',
     prompt: 'Vorrei raccontare la mia storia di vita, passo dopo passo.',
+    icon: BookOpen,
   },
   {
     label: 'Un ricordo speciale',
     prompt: 'Voglio raccontarti un ricordo speciale che vorrei mettere nel libro.',
+    icon: Heart,
   },
   {
     label: 'Fammi una domanda tu',
     prompt: 'Fammi tu una domanda semplice per aiutarmi a cominciare.',
+    icon: HelpCircle,
   },
 ];
 
@@ -95,6 +104,9 @@ export default function TalkAndCollectView({
   onOpenChapter,
   onOpenNewChapterBuilder,
   onOpenOnboarding,
+  onOpenFileImport,
+  onOpenBookAgent,
+  largeTextMode = true,
 }: TalkAndCollectViewProps) {
   const [inputValue, setInputValue] = useState('');
   const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
@@ -160,8 +172,12 @@ export default function TalkAndCollectView({
           if (!isAssistant) {
             return (
               <div key={msg.id} className="flex flex-col items-end gap-1.5">
-                <div className="max-w-[88%] rounded-3xl bg-[#1E3A8A] px-4 py-3 text-white shadow-xs">
-                  <p className="whitespace-pre-wrap text-[18px] leading-[1.6]">
+                <div className="max-w-[90%] rounded-3xl bg-[#1E3A8A] px-4 py-3 text-white shadow-xs">
+                  <p
+                    className={`whitespace-pre-wrap leading-[1.6] ${
+                      largeTextMode ? 'text-[20px]' : 'text-[18px]'
+                    }`}
+                  >
                     {msg.content}
                   </p>
                 </div>
@@ -205,7 +221,13 @@ export default function TalkAndCollectView({
             <div key={msg.id} className="space-y-2">
               {isWelcome && (
                 <div className="space-y-1">
-                  <h1 className="font-serif text-[22px] font-bold leading-tight tracking-tight text-[#111827] sm:text-3xl">
+                  <h1
+                    className={`font-serif font-bold leading-tight tracking-tight text-[#111827] ${
+                      largeTextMode
+                        ? 'text-[25px] sm:text-3xl'
+                        : 'text-[22px] sm:text-3xl'
+                    }`}
+                  >
                     {authorName?.trim()
                       ? `Ciao ${authorName.trim()}, raccontami il tuo libro.`
                       : 'Raccontami il tuo libro.'}
@@ -231,22 +253,31 @@ export default function TalkAndCollectView({
                 </div>
               )}
 
-              <div className="max-w-[96%] space-y-2 text-[#111827]">
-                <p className="whitespace-pre-wrap text-[17px] leading-[1.6] text-[#111827] sm:text-[19px]">
+              <div className="max-w-[98%] space-y-2.5 text-[#111827]">
+                <p
+                  className={`whitespace-pre-wrap leading-[1.65] text-[#111827] ${
+                    largeTextMode
+                      ? 'text-[20px] sm:text-[21px]'
+                      : 'text-[17px] sm:text-[19px]'
+                  }`}
+                >
                   {msg.content}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onSpeakText(msg.content, msg.id)}
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-2xl border px-3.5 py-1.5 text-[15px] font-bold transition-colors ${
+                    className={`inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 px-4 py-1.5 text-[16px] font-bold transition-colors ${
                       isSpeaking
-                        ? 'border-[#1E3A8A] bg-[#EEF2FF] text-[#172554]'
-                        : 'border-[#9CA3AF] bg-white text-[#111827] hover:bg-[#F3EFE6]'
+                        ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                        : 'border-[#1E3A8A]/45 bg-[#EEF2FF] text-[#172554] hover:bg-[#E0E7FF]'
                     }`}
                   >
-                    <Volume2 className="h-5 w-5 text-[#1E3A8A]" aria-hidden="true" />
+                    <Volume2
+                      className={`h-5 w-5 ${isSpeaking ? 'text-white' : 'text-[#1E3A8A]'}`}
+                      aria-hidden="true"
+                    />
                     <span>{isSpeaking ? 'Ferma audio' : 'Ascolta'}</span>
                   </button>
 
@@ -295,19 +326,60 @@ export default function TalkAndCollectView({
             <p className="text-[15px] font-bold text-[#374151]">
               Da dove vuoi iniziare oggi? Tocca una scelta:
             </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {EASY_STARTERS.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  disabled={isLoading}
-                  onClick={() => void onSendMessage(item.prompt)}
-                  className="flex min-h-[48px] items-center justify-between gap-2 rounded-2xl border-2 border-[#1E3A8A]/35 bg-white px-4 py-2 text-left text-[16px] font-bold text-[#111827] transition-colors hover:border-[#1E3A8A] hover:bg-[#EEF2FF] disabled:opacity-50"
-                >
-                  <span>{item.label}</span>
-                  <ChevronRight className="h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
-                </button>
-              ))}
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {EASY_STARTERS.map((item) => {
+                const StarterIcon = item.icon;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => void onSendMessage(item.prompt)}
+                    className={`flex min-h-[58px] items-center justify-between gap-3 rounded-2xl border-2 border-[#1E3A8A]/40 bg-white px-4 py-2.5 text-left font-bold text-[#111827] transition-colors hover:border-[#1E3A8A] hover:bg-[#EEF2FF] disabled:opacity-50 ${
+                      largeTextMode ? 'text-[18px]' : 'text-[16px]'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <StarterIcon
+                        className="h-6 w-6 shrink-0 text-[#1E3A8A]"
+                        aria-hidden="true"
+                      />
+                      <span>{item.label}</span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            {onOpenFileImport && (
+              <button
+                type="button"
+                onClick={onOpenFileImport}
+                className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#14532D]/45 bg-[#F0FDF4] px-4 py-2.5 text-left font-bold text-[#14532D] transition-colors hover:border-[#14532D] hover:bg-[#DCFCE7] sm:col-span-3 ${
+                  largeTextMode ? 'text-[18px]' : 'text-[16px]'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <FileUp className="h-6 w-6 shrink-0 text-[#14532D]" aria-hidden="true" />
+                  <span>Ho già foto, lettere, PDF o file pronti (OCR)</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[#14532D]" aria-hidden="true" />
+              </button>
+            )}
+            {onOpenBookAgent && (
+              <button
+                type="button"
+                onClick={onOpenBookAgent}
+                className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl border-2 border-[#1E3A8A] bg-[#1E3A8A] px-4 py-2.5 text-left font-bold text-white transition-colors hover:bg-[#172554] sm:col-span-3 ${
+                  largeTextMode ? 'text-[18px]' : 'text-[16px]'
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Sparkles className="h-6 w-6 shrink-0 text-white" aria-hidden="true" />
+                  <span>Fai fare tutto all’Agente AI (capitoli, stile, KDP, NotebookLM)</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-white" aria-hidden="true" />
+              </button>
+            )}
             </div>
 
             {activeQuickOptions && activeQuickOptions.options.length > 0 && (
@@ -464,6 +536,28 @@ export default function TalkAndCollectView({
               </button>
             )}
 
+            {onOpenBookAgent && (
+              <button
+                type="button"
+                onClick={onOpenBookAgent}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#1E3A8A] bg-[#1E3A8A] px-3.5 py-1.5 text-[15px] font-bold text-white hover:bg-[#172554]"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Agente Completo</span>
+              </button>
+            )}
+
+            {onOpenFileImport && (
+              <button
+                type="button"
+                onClick={onOpenFileImport}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[#14532D]/45 bg-[#F0FDF4] px-3.5 py-1.5 text-[15px] font-bold text-[#14532D] hover:bg-[#DCFCE7]"
+              >
+                <FileUp className="h-4 w-4" aria-hidden="true" />
+                <span>Carica Foto / File</span>
+              </button>
+            )}
+
             {canSuggestFullBook && (
               <button
                 type="button"
@@ -544,6 +638,7 @@ export default function TalkAndCollectView({
           autoReadReplies={autoReadReplies}
           onToggleAutoRead={onToggleAutoRead}
           submitLabel="Invia"
+          largeTextMode={largeTextMode}
         />
       </div>
     </div>

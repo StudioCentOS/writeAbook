@@ -13,6 +13,7 @@ import {
   Download,
   ExternalLink,
   FileText,
+  FileUp,
   FolderOpen,
   HardDrive,
   Image as ImageIcon,
@@ -42,6 +43,7 @@ import {
 import { type LinkedGoogleDriveInfo } from '@/lib/googleDrive';
 import { type NotebookLmNotebookSummary } from '@/lib/notebooklmMcp';
 import { printHtmlDocumentSafely } from '@/lib/printBook';
+import PWAInstallButton from './PWAInstallButton';
 
 export interface LinkedNotebookLmInfo {
   notebookName: string;
@@ -83,6 +85,7 @@ interface SaveAndSyncViewProps {
   onCheckTone: () => Promise<void>;
   onDeleteIdea: (id: string) => void;
   onRequestReset: () => void;
+  onOpenFileImport?: () => void;
 }
 
 export default function SaveAndSyncView({
@@ -117,9 +120,11 @@ export default function SaveAndSyncView({
   onCheckTone,
   onDeleteIdea,
   onRequestReset,
+  onOpenFileImport,
 }: SaveAndSyncViewProps) {
   const [copiedMode, setCopiedMode] = useState<'all' | 'sources' | null>(null);
   const [copiedKdpField, setCopiedKdpField] = useState<string | null>(null);
+  const [clipboardError, setClipboardError] = useState<string | null>(null);
   const [printMessage, setPrintMessage] = useState<string | null>(null);
   const [collabEmail, setCollabEmail] = useState('');
   const [showAdvancedSources, setShowAdvancedSources] = useState(false);
@@ -136,16 +141,20 @@ export default function SaveAndSyncView({
 
   const handleCopyKdpField = async (fieldId: string, value: string) => {
     if (!value.trim()) return;
+    setClipboardError(null);
     try {
       await navigator.clipboard.writeText(value);
       setCopiedKdpField(fieldId);
       window.setTimeout(() => setCopiedKdpField(null), 2200);
     } catch {
-      // Ignora se browser blocca clipboard
+      setClipboardError(
+        'Questo browser blocca la copia automatica negli appunti: seleziona il testo o usa i pulsanti di download.'
+      );
     }
   };
 
   const handleCopy = async (mode: 'all' | 'sources') => {
+    setClipboardError(null);
     const content =
       mode === 'all'
         ? buildProjectExportText(projectState, 'txt')
@@ -155,7 +164,9 @@ export default function SaveAndSyncView({
       setCopiedMode(mode);
       window.setTimeout(() => setCopiedMode(null), 2600);
     } catch {
-      // Ignora se browser blocca clipboard
+      setClipboardError(
+        'Impossibile copiare automaticamente negli appunti su questo dispositivo. Usa il pulsante di scaricamento.'
+      );
     }
   };
 
@@ -201,6 +212,22 @@ export default function SaveAndSyncView({
 
   return (
     <div className="space-y-6">
+      {/* 0. Icona facile sul telefono (PWA) + Modalità Autore / Familiare */}
+      <section className="rounded-2xl border-2 border-[#1E3A8A]/35 bg-[#EEF2FF]/70 p-5 sm:p-6">
+        <div className="space-y-3">
+          <h2 className="font-serif text-xl font-bold text-[#111827] sm:text-2xl">
+            Autore e Aiutante di Famiglia
+          </h2>
+          <p className="text-[16px] leading-relaxed text-[#1F2937]">
+            <strong>Chi scrive (Autore):</strong> può raccontare tutto a voce nella scheda <strong>Parla</strong> e ascoltare ogni capitolo.{' '}
+            <strong>Chi aiuta (Nipote o familiare):</strong> da qui salva su Google Drive, invia a NotebookLM o prepara Amazon KDP sempre dopo la conferma dell&apos;autore.
+          </p>
+          <div className="pt-1">
+            <PWAInstallButton variant="card" />
+          </div>
+        </div>
+      </section>
+
       {/* 1. Stato del libro + Stampa e PDF in 1 tocco */}
       <section className="rounded-2xl border-2 border-[#D6CEBE] bg-white p-5 sm:p-6">
         <h1 className="font-serif text-2xl font-bold text-[#111827] sm:text-3xl">
@@ -319,6 +346,15 @@ export default function SaveAndSyncView({
             )}
           </button>
         </div>
+
+        {clipboardError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-[#7C2D12]/35 bg-[#FEF2F2] p-3 text-[15px] font-bold text-[#7C2D12]"
+          >
+            {clipboardError}
+          </p>
+        )}
 
         {printMessage && (
           <p className="mt-3 rounded-xl border border-[#1E3A8A]/25 bg-[#EEF2FF] p-3 text-[15px] font-semibold text-[#172554]">
@@ -661,8 +697,20 @@ export default function SaveAndSyncView({
               Collegamento diretto a Google NotebookLM
             </h2>
             <p className="mt-1 text-[16px] leading-relaxed text-[#374151]">
-              Invia automaticamente la scheda, i ricordi e i capitoli nel tuo taccuino Google NotebookLM (con il tuo permesso e con account Google personale @gmail.com).
+              Invia automaticamente la scheda, i ricordi e i capitoli (inclusi quelli estratti con OCR da foto, PDF e file Word) nel tuo taccuino Google NotebookLM (con il tuo permesso e con account Google personale @gmail.com).
             </p>
+            {onOpenFileImport && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={onOpenFileImport}
+                  className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border-2 border-[#14532D]/45 bg-[#F0FDF4] px-4 py-2 text-[15px] font-bold text-[#14532D] hover:bg-[#DCFCE7]"
+                >
+                  <FileUp className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>Carica foto, PDF o file da analizzare (OCR)</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

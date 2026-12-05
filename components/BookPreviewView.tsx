@@ -97,6 +97,7 @@ interface BookPreviewViewProps {
   onGenerateOverviewAudio: (focusChapterId?: string) => Promise<void>;
   onSpeakText: (text: string, itemId: string) => void;
   onGoToTalk: () => void;
+  largeTextMode?: boolean;
 }
 
 const AI_PRESET_ACTIONS = [
@@ -159,6 +160,7 @@ export default function BookPreviewView({
   onGenerateOverviewAudio,
   onSpeakText,
   onGoToTalk,
+  largeTextMode = true,
 }: BookPreviewViewProps) {
   const sortedChapters = [...chapters].sort((a, b) => a.order - b.order);
   const selectedById = selectedChapterId
@@ -438,6 +440,7 @@ export default function BookPreviewView({
                   showSaveDraftButton
                   onSaveDraftOnly={() => void handleCreateEmpty()}
                   saveDraftLabel="Salva bozza vuota a mano"
+                  largeTextMode={largeTextMode}
                 />
               </div>
             </section>
@@ -665,7 +668,13 @@ export default function BookPreviewView({
                         </p>
                       )}
 
-                      <div className="mt-5 space-y-5 font-serif text-[19px] leading-[1.85] text-[#111827] sm:text-[20px]">
+                      <div
+                        className={`mt-5 space-y-5 font-serif leading-[1.85] text-[#111827] ${
+                          largeTextMode
+                            ? 'text-[21px] sm:text-[23px]'
+                            : 'text-[19px] sm:text-[20px]'
+                        }`}
+                      >
                         {activeChapter.content ? (
                           activeChapter.content.split(/\n{2,}/).map((paragraph, pIdx) => (
                             <p key={pIdx} className="whitespace-pre-wrap">
@@ -673,7 +682,7 @@ export default function BookPreviewView({
                             </p>
                           ))
                         ) : (
-                          <p className="text-[17px] italic text-[#374151]">
+                          <p className="text-[18px] italic text-[#374151]">
                             Questo capitolo è ancora vuoto. Tocca <strong>Modifica testo</strong> o chiedi all’assistente qui sotto di scriverlo dai tuoi ricordi.
                           </p>
                         )}
@@ -709,6 +718,7 @@ export default function BookPreviewView({
                                 isSubmitting={isRevisingChapter}
                                 placeholder="Rispondi a voce o scrivi i dettagli mancanti..."
                                 submitLabel="Completa capitolo"
+                                largeTextMode={largeTextMode}
                               />
                             </div>
                           </div>
@@ -898,38 +908,27 @@ export default function BookPreviewView({
                         ))}
                       </div>
 
-                      <textarea
+                      <MobileVoiceComposer
                         id="chapter-revision-input"
-                        rows={3}
                         value={revisionNote}
-                        onChange={(e) => setRevisionNote(e.target.value)}
-                        placeholder="Oppure scrivi qui cosa vuoi cambiare o aggiungere..."
-                        className="w-full rounded-xl border-2 border-[#D6CEBE] bg-white px-3.5 py-2.5 text-[17px] text-[#111827]"
+                        onChange={setRevisionNote}
+                        onSubmit={() =>
+                          void handleSubmitRevision(activeChapter.id, 'revise_chapter')
+                        }
+                        isSubmitting={isRevisingChapter}
+                        placeholder="Parla a voce o scrivi cosa vuoi cambiare o aggiungere..."
+                        submitLabel={
+                          isRevisingChapter ? 'Riscrivo...' : 'Applica modifica AI'
+                        }
+                        largeTextMode={largeTextMode}
                       />
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleSubmitRevision(activeChapter.id, 'revise_chapter')
-                          }
-                          disabled={isRevisingChapter || !revisionNote.trim()}
-                          className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#1E3A8A] px-5 py-2 text-[15px] font-bold text-white disabled:opacity-50"
-                        >
-                          {isRevisingChapter ? (
-                            <>
-                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                              <span>Riscrivo il capitolo...</span>
-                            </>
-                          ) : (
-                            <span>Applica modifica AI</span>
-                          )}
-                        </button>
+                      <div className="flex justify-end">
                         <button
                           type="button"
                           onClick={() => setAiEditingId(null)}
                           className="min-h-[48px] rounded-xl border border-[#9CA3AF] bg-white px-4 py-2 text-[15px] font-bold text-[#111827]"
                         >
-                          Annulla
+                          Chiudi senza modificare
                         </button>
                       </div>
                     </div>

@@ -1,7 +1,12 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Mic, Send, Square, Volume2, VolumeX } from 'lucide-react';
+import { Check, Loader2, Mic, Send, Square, Volume2, VolumeX } from 'lucide-react';
+import {
+  playMicStartChime,
+  playMicStopChime,
+  playSuccessChime,
+} from '@/lib/voiceAudio';
 
 interface MobileVoiceComposerProps {
   id?: string;
@@ -16,7 +21,10 @@ interface MobileVoiceComposerProps {
   showSaveDraftButton?: boolean;
   onSaveDraftOnly?: () => void;
   saveDraftLabel?: string;
+  largeTextMode?: boolean;
 }
+
+const MAX_RECORDING_SECONDS = 180;
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -41,7 +49,10 @@ function pickSupportedAudioMimeType(): string {
     'audio/aac',
   ];
   for (const mime of candidates) {
-    if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(mime)) {
+    if (
+      typeof MediaRecorder.isTypeSupported === 'function' &&
+      MediaRecorder.isTypeSupported(mime)
+    ) {
       return mime;
     }
   }
@@ -54,13 +65,14 @@ export default function MobileVoiceComposer({
   onChange,
   onSubmit,
   isSubmitting,
-  placeholder = 'Racconta qui a voce o scrivi...',
+  placeholder = 'Tocca «Parla» o scrivi qui...',
   submitLabel = 'Invia',
   autoReadReplies,
   onToggleAutoRead,
   showSaveDraftButton = false,
   onSaveDraftOnly,
   saveDraftLabel = 'Salva subito',
+  largeTextMode = true,
 }: MobileVoiceComposerProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -72,10 +84,34 @@ export default function MobileVoiceComposer({
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const valueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  const onSubmitRef = useRef(onSubmit);
+  const pendingAutoSubmitRef = useRef(false);
 
   useEffect(() => {
     valueRef.current = value;
   }, [value]);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    onSubmitRef.current = onSubmit;
+  }, [onSubmit]);
+
+  useEffect(() => {
+    if (
+      pendingAutoSubmitRef.current &&
+      !isTranscribing &&
+      !isSubmitting &&
+      value.trim().length > 0
+    ) {
+      pendingAutoSubmitRef.current = false;
+      playSuccessChime();
+      onSubmitRef.current();
+    }
+  }, [value, isTranscribing, isSubmitting]);
 
   const stopStreamTracks = () => {
     if (streamRef.current) {
@@ -102,6 +138,7 @@ export default function MobileVoiceComposer({
 
   const handleTranscribeBlob = async (blob: Blob, mimeType: string) => {
     if (blob.size < 250) {
+      pendingAutoSubmitRef.current = false;
       setVoiceError('Registrazione troppo breve: prova a parlare per qualche secondo.');
       return;
     }
@@ -120,23 +157,28 @@ export default function MobileVoiceComposer({
       });
       const data = (await res.json()) as { text?: string; error?: string };
       if (!res.ok || !data.text) {
+        pendingAutoSubmitRef.current = false;
         setVoiceError(
-          data.error || 'Non ho capito bene le parole. Riprova a parlare oppure scrivi qui.'
+          data.error ||
+            'Non ho capito bene le parole. Riprova a parlare oppure scrivi qui.'
         );
         return;
       }
 
       const prev = valueRef.current.trim();
       const nextText = prev ? `${prev} ${data.text.trim()}` : data.text.trim();
-      onChange(nextText);
+      onChangeRef.current(nextText);
     } catch {
+      pendingAutoSubmitRef.current = false;
       setVoiceError('Connessione assente per la voce. Puoi scrivere direttamente qui.');
     } finally {
       setIsTranscribing(false);
     }
   };
 
-  const stopRecording = () => {
+  const stopRecording = (autoSubmitAfter: boolean) => {
+    pendingAutoSubmitRef.current = autoSubmitAfter;
+    playMicStopChime();
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
@@ -151,6 +193,7 @@ export default function MobileVoiceComposer({
 
   const startRecording = async () => {
     setVoiceError(null);
+    pendingAutoSubmitRef.current = false;
 
     if (
       typeof navigator === 'undefined' ||
@@ -190,10 +233,20 @@ export default function MobileVoiceComposer({
 
       mediaRecorderRef.current = recorder;
       recorder.start(400);
+      playMicStartChime();
       setRecordSeconds(0);
       setIsRecording(true);
       timerRef.current = window.setInterval(() => {
-        setRecordSeconds((s) => s + 1);
+        setRecordSeconds((s) => {
+          const next = s + 1;
+          if (next >= MAX_RECORDING_SECONDS) {
+            stopRecording(false);
+            setVoiceError(
+              'Ho fermato la registrazione dopo 3 minuti per salvare bene le tue parole.'
+            );
+          }
+          return next;
+        });
       }, 1000);
     } catch {
       stopStreamTracks();
@@ -211,6 +264,7 @@ export default function MobileVoiceComposer({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && value.trim() && !isSubmitting) {
       e.preventDefault();
+      playSuccessChime();
       onSubmit();
     }
   };
@@ -222,14 +276,40 @@ export default function MobileVoiceComposer({
       {voiceError && (
         <p
           role="alert"
-          className="rounded-xl border border-[#7C2D12]/35 bg-[#FEF2F2] px-3.5 py-2 text-sm font-semibold text-[#7C2D12]"
+          className={`rounded-xl border border-[#7C2D12]/35 bg-[#FEF2F2] px-3.5 py-2.5 font-semibold text-[#7C2D12] ${
+            largeTextMode ? 'text-[16px]' : 'text-sm'
+          }`}
         >
           {voiceError}
         </p>
       )}
 
-      {/* Barra unica stile Gemini: pulita, spaziosa, 1 solo contenitore arrotondato */}
-      <div className="rounded-3xl border-2 border-[#C7BFA8] bg-white px-3.5 py-2.5 shadow-sm focus-within:border-[#1E3A8A]">
+      {/* Barra unica: alta leggibilità, microfono grande, conferma umana in 1 tocco */}
+      <div
+        className={`rounded-3xl border-2 bg-white px-3.5 py-2.5 shadow-sm transition-colors ${
+          isRecording
+            ? 'border-[#1E3A8A] bg-[#F8FAFF]'
+            : 'border-[#C7BFA8] focus-within:border-[#1E3A8A]'
+        }`}
+      >
+        {isRecording && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl bg-[#EEF2FF] px-3.5 py-2 text-[#172554]">
+            <div className="flex items-center gap-2">
+              <Mic className="h-5 w-5 shrink-0 text-[#1E3A8A]" aria-hidden="true" />
+              <span
+                className={`font-bold ${
+                  largeTextMode ? 'text-[17px]' : 'text-[15px]'
+                }`}
+              >
+                Ti sto ascoltando... Parla con calma
+              </span>
+            </div>
+            <span className="font-bold tabular-nums text-[16px]">
+              {formatDuration(recordSeconds)}
+            </span>
+          </div>
+        )}
+
         <label htmlFor={id} className="sr-only">
           {placeholder}
         </label>
@@ -244,15 +324,17 @@ export default function MobileVoiceComposer({
             isTranscribing
               ? 'Sto scrivendo le tue parole...'
               : isRecording
-                ? 'Parla pure con calma, ti sto ascoltando...'
+                ? 'Le tue parole appariranno qui appena finisci...'
                 : placeholder
           }
-          className="w-full resize-none bg-transparent px-1 py-1 text-[17px] leading-relaxed text-[#111827] placeholder:text-[#4B5563] focus:outline-none sm:text-[18px]"
+          className={`w-full resize-none bg-transparent px-1 py-1 leading-relaxed text-[#111827] placeholder:text-[#4B5563] focus:outline-none ${
+            largeTextMode ? 'text-[19px] sm:text-[20px]' : 'text-[17px] sm:text-[18px]'
+          }`}
         />
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap items-center gap-2">
-            {typeof autoReadReplies === 'boolean' && onToggleAutoRead && (
+            {typeof autoReadReplies === 'boolean' && onToggleAutoRead && !isRecording && (
               <button
                 type="button"
                 onClick={onToggleAutoRead}
@@ -262,7 +344,9 @@ export default function MobileVoiceComposer({
                     ? 'Disattiva lettura automatica a voce'
                     : 'Attiva lettura automatica a voce'
                 }
-                className={`inline-flex min-h-[46px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-2xl border px-3 py-1.5 text-sm font-bold transition-colors ${
+                className={`inline-flex min-h-[50px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-2xl border-2 px-3.5 py-1.5 font-bold transition-colors ${
+                  largeTextMode ? 'text-[16px]' : 'text-sm'
+                } ${
                   autoReadReplies
                     ? 'border-[#1E3A8A] bg-[#EEF2FF] text-[#172554]'
                     : 'border-[#D6CEBE] bg-[#FAF8F4] text-[#111827] hover:bg-[#F3EFE6]'
@@ -277,64 +361,76 @@ export default function MobileVoiceComposer({
               </button>
             )}
 
-            {showSaveDraftButton && onSaveDraftOnly && (
+            {showSaveDraftButton && onSaveDraftOnly && !isRecording && (
               <button
                 type="button"
                 onClick={onSaveDraftOnly}
                 disabled={isSubmitting || isTranscribing || !hasText}
-                className="inline-flex min-h-[48px] items-center gap-1.5 whitespace-nowrap rounded-2xl border border-[#1E3A8A] bg-white px-4 py-2 text-sm font-bold text-[#172554] hover:bg-[#EEF2FF] disabled:opacity-45"
+                className="inline-flex min-h-[50px] items-center gap-1.5 whitespace-nowrap rounded-2xl border-2 border-[#1E3A8A] bg-white px-4 py-2 text-[15px] font-bold text-[#172554] hover:bg-[#EEF2FF] disabled:opacity-45"
               >
                 <span>{saveDraftLabel}</span>
               </button>
             )}
           </div>
 
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <div className="ml-auto flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
             {isRecording ? (
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#7C2D12] px-4 py-2 text-base font-bold text-white hover:bg-[#5F220E]"
-              >
-                <Square className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
-                <span>Stop ({formatDuration(recordSeconds)})</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => stopRecording(false)}
+                  className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl border-2 border-[#7C2D12] bg-white px-4 py-2 text-[16px] font-bold text-[#7C2D12] hover:bg-[#FEF2F2] sm:flex-initial"
+                >
+                  <Square className="h-4 w-4 fill-current shrink-0" aria-hidden="true" />
+                  <span>Ferma e rileggi</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stopRecording(true)}
+                  className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#14532D] px-5 py-2 text-[17px] font-bold text-white hover:bg-[#0F3F22] sm:flex-initial"
+                >
+                  <Check className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <span>Fine e Invia</span>
+                </button>
+              </>
             ) : (
-              <button
-                type="button"
-                onClick={() => void startRecording()}
-                disabled={isSubmitting || isTranscribing}
-                aria-label="Parla al microfono"
-                className="inline-flex min-h-[50px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#1E3A8A] px-4 py-2 text-base font-bold text-white hover:bg-[#172554] disabled:opacity-60"
-              >
-                {isTranscribing ? (
-                  <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" />
-                ) : (
-                  <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
-                )}
-                <span>{isTranscribing ? 'Scrivo...' : 'Parla'}</span>
-              </button>
-            )}
+              <>
+                <button
+                  type="button"
+                  onClick={() => void startRecording()}
+                  disabled={isSubmitting || isTranscribing}
+                  aria-label="Tocca e parla al microfono"
+                  className="inline-flex min-h-[54px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#1E3A8A] px-5 py-2 text-[17px] font-bold text-white hover:bg-[#172554] disabled:opacity-60 sm:flex-initial"
+                >
+                  {isTranscribing ? (
+                    <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Mic className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{isTranscribing ? 'Scrivo...' : 'Tocca e Parla'}</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (isRecording) stopRecording();
-                onSubmit();
-              }}
-              disabled={isSubmitting || isTranscribing || !hasText}
-              aria-label={submitLabel}
-              className="inline-flex min-h-[50px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#14532D] px-4 py-2 text-base font-bold text-white transition-colors hover:bg-[#0F3F22] disabled:bg-[#9CA3AF] disabled:text-white"
-            >
-              {isSubmitting ? (
-                <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" />
-              ) : (
-                <>
-                  <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <span>{submitLabel}</span>
-                </>
-              )}
-            </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playSuccessChime();
+                    onSubmit();
+                  }}
+                  disabled={isSubmitting || isTranscribing || !hasText}
+                  aria-label={submitLabel}
+                  className="inline-flex min-h-[54px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#14532D] px-5 py-2 text-[17px] font-bold text-white transition-colors hover:bg-[#0F3F22] disabled:bg-[#9CA3AF] disabled:text-white"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="h-5 w-5 animate-spin shrink-0" aria-hidden="true" />
+                  ) : (
+                    <>
+                      <Send className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      <span>{submitLabel}</span>
+                    </>
+                  )}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

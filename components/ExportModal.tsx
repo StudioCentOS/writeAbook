@@ -23,18 +23,21 @@ export default function ExportModal({
 }: ExportModalProps) {
   const [format, setFormat] = useState<'txt' | 'md'>('txt');
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
   const content = buildProjectExportText(projectState, format);
 
   const handleCopy = async () => {
+    setCopyError(null);
     try {
       await navigator.clipboard.writeText(content);
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopied(false);
+      setCopyError('Il browser ha bloccato la copia automatica. Usa «.txt» o «.md» qui a fianco.');
     }
   };
 
@@ -180,6 +183,14 @@ export default function ExportModal({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+          {copyError && (
+            <p
+              role="alert"
+              className="mb-3 rounded-xl border border-[#7C2D12]/35 bg-[#FEF2F2] px-4 py-2.5 text-[15px] font-bold text-[#7C2D12]"
+            >
+              {copyError}
+            </p>
+          )}
           <pre className="whitespace-pre-wrap rounded-xl border border-[#E5DEC9] bg-white p-5 font-sans text-[15px] leading-relaxed text-[#111827]">
             {content}
           </pre>

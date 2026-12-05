@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 
@@ -16,6 +16,14 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+export const viewport: Viewport = {
+  themeColor: '#FAF8F4',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover',
+};
+
 export const metadata: Metadata = {
   title: {
     default: 'Laboratorio Editoriale — Il tuo libro, dalla voce al manoscritto',
@@ -23,6 +31,18 @@ export const metadata: Metadata = {
   },
   description:
     'Assistente editoriale guidato in italiano: dalla prima idea, dettata a voce, al manoscritto impaginato e alla pubblicazione su Amazon KDP.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Il Mio Libro',
+  },
+  icons: {
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   openGraph: {
     title: 'Laboratorio Editoriale — Il tuo libro, dalla voce al manoscritto',
     description:

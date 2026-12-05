@@ -13,6 +13,8 @@ import {
   type NotebookLmSourceSummary,
 } from '@/lib/notebooklmMcp';
 
+export const maxDuration = 60;
+
 interface NotebookMcpRequestBody {
   action?: 'list_notebooks' | 'list_sources' | 'sync_book';
   notebookName?: string;

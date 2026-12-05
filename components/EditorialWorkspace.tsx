@@ -2,7 +2,16 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Cloud, Download, Lightbulb, MessageSquareText } from 'lucide-react';
+import {
+  BookOpen,
+  Cloud,
+  Download,
+  Lightbulb,
+  MessageSquareText,
+  Sparkles,
+  Type,
+  X,
+} from 'lucide-react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
@@ -58,9 +67,25 @@ import {
 import { generateBookCoverPngBase64 } from '@/lib/coverCanvas';
 import { type LinkedGoogleDriveInfo } from '@/lib/googleDrive';
 import { type NotebookLmNotebookSummary } from '@/lib/notebooklmMcp';
+import {
+  materializeImportedSources,
+  mergeProposedChaptersFromImport,
+  type AnalyzedImportResult,
+} from '@/lib/fileImport';
+import {
+  mergeAgentProposalsIntoState,
+  type BookAgentResponse,
+} from '@/lib/bookAgent';
+import {
+  speakWithBrowserFallback,
+  splitSpeechChunks,
+  stopBrowserSpeech,
+} from '@/lib/voiceAudio';
 import PhaseProgressBar from './PhaseProgressBar';
 import TalkAndCollectView from './TalkAndCollectView';
 import IdeaCaptureView from './IdeaCaptureView';
+import DocumentImportPanel from './DocumentImportPanel';
+import BookAgentPanel from './BookAgentPanel';
 import BookPreviewView, {
   type AudioOverviewTurn,
   type BookSubTab,
@@ -68,6 +93,8 @@ import BookPreviewView, {
 import SaveAndSyncView, { type LinkedNotebookLmInfo } from './SaveAndSyncView';
 import ProjectRegistryPanel from './ProjectRegistryPanel';
 import ExportModal from './ExportModal';
+import PWAInstallButton from './PWAInstallButton';
+import OfflineIndicator from './OfflineIndicator';
 
 type MainTab = 'talk' | 'ideas' | 'book' | 'save';
 
@@ -75,6 +102,8 @@ const STORAGE_KEY = 'enrico_caputo_laboratorio_editoriale_v1';
 const MOTIF_STORAGE_KEY = 'enrico_caputo_cover_motif_v1';
 const NOTEBOOKLM_LINK_KEY = 'enrico_caputo_notebooklm_link_v1';
 const GDRIVE_LINK_KEY = 'enrico_caputo_gdrive_link_v1';
+const AUTO_READ_STORAGE_KEY = 'enrico_caputo_auto_read_v1';
+const LARGE_TEXT_STORAGE_KEY = 'enrico_caputo_large_text_v1';
 const SILENT_WAV_DATA_URI =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
@@ -109,9 +138,11 @@ export default function EditorialWorkspace() {
   const [coverProposals, setCoverProposals] = useState<CoverProposal[]>([]);
   const [manualCoverMotif, setManualCoverMotif] = useState<CoverMotif | null>(null);
 
-  const [autoReadReplies, setAutoReadReplies] = useState(false);
+  const [autoReadReplies, setAutoReadReplies] = useState(true);
+  const [largeTextMode, setLargeTextMode] = useState(true);
   const [speakingItemId, setSpeakingItemId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speakRunTokenRef = useRef(0);
 
   const [isGeneratingOverviewAudio, setIsGeneratingOverviewAudio] = useState(false);
   const [overviewAudioSrc, setOverviewAudioSrc] = useState<string | null>(null);
@@ -124,6 +155,7 @@ export default function EditorialWorkspace() {
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [isBookAgentOpen, setIsBookAgentOpen] = useState(false);
 
   // Firebase Auth + Firestore Sync state
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -155,10 +187,14 @@ export default function EditorialWorkspace() {
   }, [projectState]);
 
   const stopCurrentAudio = useCallback(() => {
+    speakRunTokenRef.current += 1;
     if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
+    stopBrowserSpeech();
     setSpeakingItemId(null);
   }, []);
 
@@ -211,6 +247,14 @@ export default function EditorialWorkspace() {
             setLinkedDriveFolder(parsedDrive);
           }
         }
+        const savedAutoRead = window.localStorage.getItem(AUTO_READ_STORAGE_KEY);
+        if (savedAutoRead === '0' || savedAutoRead === 'false') {
+          setAutoReadReplies(false);
+        }
+        const savedLargeText = window.localStorage.getItem(LARGE_TEXT_STORAGE_KEY);
+        if (savedLargeText === '0' || savedLargeText === 'false') {
+          setLargeTextMode(false);
+        }
       } catch {
         // Ignora errori localStorage
       } finally {
@@ -232,6 +276,24 @@ export default function EditorialWorkspace() {
       // Ignora errori quota localStorage
     }
   }, [projectState, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(AUTO_READ_STORAGE_KEY, autoReadReplies ? '1' : '0');
+    } catch {
+      // Ignora
+    }
+  }, [autoReadReplies, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(LARGE_TEXT_STORAGE_KEY, largeTextMode ? '1' : '0');
+    } catch {
+      // Ignora
+    }
+  }, [largeTextMode, hydrated]);
 
   useEffect(() => {
     if (!hydrated || !manualCoverMotif) return;
@@ -410,34 +472,74 @@ export default function EditorialWorkspace() {
       }
 
       stopCurrentAudio();
+      const runToken = ++speakRunTokenRef.current;
+      const chunks = splitSpeechChunks(text, 2200);
+      if (chunks.length === 0) return;
+
       const audio = unlockAudioForMobileGesture() ?? new Audio();
       audioRef.current = audio;
       setSpeakingItemId(itemId);
 
-      try {
-        const res = await fetch('/api/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, voiceName: 'Kore' }),
+      const fallbackToDeviceVoice = (remainingText: string) => {
+        if (runToken !== speakRunTokenRef.current) return;
+        const started = speakWithBrowserFallback(remainingText, {
+          onEnd: () => {
+            if (runToken === speakRunTokenRef.current) {
+              setSpeakingItemId(null);
+            }
+          },
+          onError: () => {
+            if (runToken === speakRunTokenRef.current) {
+              setSpeakingItemId(null);
+            }
+          },
         });
-        const data = (await res.json()) as {
-          audioBase64?: string;
-          mimeType?: string;
-          error?: string;
-        };
-        if (!res.ok || !data.audioBase64) {
+        if (!started && runToken === speakRunTokenRef.current) {
           setSpeakingItemId(null);
+        }
+      };
+
+      for (let i = 0; i < chunks.length; i += 1) {
+        if (runToken !== speakRunTokenRef.current) return;
+        const chunk = chunks[i];
+        try {
+          const res = await fetch('/api/speak', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: chunk, voiceName: 'Kore' }),
+          });
+          const data = (await res.json()) as {
+            audioBase64?: string;
+            mimeType?: string;
+            error?: string;
+          };
+          if (runToken !== speakRunTokenRef.current) return;
+          if (!res.ok || !data.audioBase64) {
+            fallbackToDeviceVoice(chunks.slice(i).join(' '));
+            return;
+          }
+
+          const playedCleanly = await new Promise<boolean>((resolve) => {
+            audio.src = `data:${data.mimeType || 'audio/wav'};base64,${data.audioBase64}`;
+            audio.onended = () => resolve(true);
+            audio.onerror = () => resolve(false);
+            const playPromise = audio.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => resolve(false));
+            }
+          });
+
+          if (!playedCleanly) {
+            fallbackToDeviceVoice(chunks.slice(i).join(' '));
+            return;
+          }
+        } catch {
+          fallbackToDeviceVoice(chunks.slice(i).join(' '));
           return;
         }
-        audio.src = `data:${data.mimeType || 'audio/wav'};base64,${data.audioBase64}`;
-        audio.onended = () => {
-          setSpeakingItemId(null);
-        };
-        audio.onerror = () => {
-          setSpeakingItemId(null);
-        };
-        await audio.play();
-      } catch {
+      }
+
+      if (runToken === speakRunTokenRef.current) {
         setSpeakingItemId(null);
       }
     },
@@ -846,6 +948,9 @@ export default function EditorialWorkspace() {
         ...(patch.coverTheme !== undefined
           ? { coverTheme: patch.coverTheme }
           : {}),
+        ...(patch.coverMotif !== undefined
+          ? { coverMotif: patch.coverMotif }
+          : {}),
       },
       lastUpdatedAt: new Date().toISOString(),
     };
@@ -1168,10 +1273,14 @@ export default function EditorialWorkspace() {
     }
   };
 
-  const handleSyncToNotebookLm = async (selectedNotebookName?: string) => {
+  const handleSyncToNotebookLm = async (
+    selectedNotebookName?: string,
+    stateOverride?: ProjectState
+  ): Promise<{ ok: boolean; error?: string }> => {
     setIsSyncingNotebookLm(true);
     setNotebookLmError(null);
     setNotebookLmFeedback(null);
+    const activeProjectState = stateOverride ?? stateRef.current;
     try {
       let token = getGoogleWorkspaceAccessToken();
       if (!token) {
@@ -1189,7 +1298,7 @@ export default function EditorialWorkspace() {
         body: JSON.stringify({
           action: 'sync_book',
           notebookName: selectedNotebookName ?? linkedNotebook?.notebookName,
-          projectState: stateRef.current,
+          projectState: activeProjectState,
         }),
       });
       const data = (await res.json()) as {
@@ -1207,16 +1316,17 @@ export default function EditorialWorkspace() {
           clearGoogleWorkspaceAccessToken();
           setHasGoogleToken(false);
         }
-        setNotebookLmError(
-          data.error || 'Impossibile completare l’invio verso Google NotebookLM.'
-        );
-        return;
+        const msg =
+          data.error || 'Impossibile completare l’invio verso Google NotebookLM.';
+        setNotebookLmError(msg);
+        return { ok: false, error: msg };
       }
 
       const info: LinkedNotebookLmInfo = {
         notebookName: data.notebookName,
         displayName:
-          data.displayName || getDisplayBookTitle(stateRef.current.registry.bookWorkingTitle),
+          data.displayName ||
+          getDisplayBookTitle(activeProjectState.registry.bookWorkingTitle),
         notebookUrl: data.notebookUrl || 'https://notebooklm.google.com',
         lastSyncedAt: new Date().toISOString(),
         totalSourcesCount: data.totalSourcesCount ?? 0,
@@ -1228,14 +1338,93 @@ export default function EditorialWorkspace() {
           : `Il taccuino «${info.displayName}» su Google NotebookLM è già aggiornato (${info.totalSourcesCount} fonti attive).`
       );
       await fetchNotebookListWithToken(token);
+      return { ok: true };
     } catch (err) {
-      setNotebookLmError(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Errore durante l’invio verso Google NotebookLM.'
-      );
+          : 'Errore durante l’invio verso Google NotebookLM.';
+      setNotebookLmError(msg);
+      return { ok: false, error: msg };
     } finally {
       setIsSyncingNotebookLm(false);
+    }
+  };
+
+  const openFileImportView = () => {
+    selectTab('ideas');
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        const el = document.getElementById('document-ocr-uploader');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+    }
+  };
+
+  const handleApplyImportedResult = async (
+    result: AnalyzedImportResult,
+    selectedSourceIndices: number[],
+    includeProposedChapters: boolean,
+    alsoSyncNotebookLm: boolean
+  ) => {
+    const current = stateRef.current;
+    const pickedSources = selectedSourceIndices
+      .map((idx) => result.extractedSources[idx])
+      .filter((s): s is AnalyzedImportResult['extractedSources'][number] =>
+        Boolean(s)
+      );
+
+    const newIdeas = materializeImportedSources(pickedSources);
+    const { nextChapters, changedChapters } = includeProposedChapters
+      ? mergeProposedChaptersFromImport(current.chapters, result.proposedChapters)
+      : { nextChapters: current.chapters, changedChapters: [] };
+
+    if (newIdeas.length === 0 && changedChapters.length === 0) {
+      throw new Error(
+        'Seleziona almeno un ricordo estratto oppure lascia attiva la preparazione dei capitoli.'
+      );
+    }
+
+    const nextState: ProjectState = {
+      ...current,
+      ideas: [...current.ideas, ...newIdeas],
+      chapters: nextChapters,
+      registry: {
+        ...current.registry,
+        nextAction:
+          changedChapters.length > 0
+            ? `Rivedere e approvare il capitolo «${changedChapters[0].title}» in Il Mio Libro.`
+            : current.registry.nextAction,
+      },
+      lastUpdatedAt: new Date().toISOString(),
+    };
+
+    stateRef.current = nextState;
+    setProjectState(nextState);
+    setErrorMessage(null);
+
+    if (changedChapters.length > 0) {
+      setSelectedChapterId(changedChapters[0].id);
+    }
+    if (result.assistantFollowUpQuestion) {
+      setIdeaFeedback(result.assistantFollowUpQuestion);
+    }
+
+    await syncEngineChangesToCloud(current, nextState, []);
+
+    if (alsoSyncNotebookLm) {
+      const syncResult = await handleSyncToNotebookLm(undefined, nextState);
+      if (!syncResult.ok) {
+        setErrorMessage(
+          `I testi sono già salvati nel tuo libro, ma Google NotebookLM ha restituito un avviso: ${
+            syncResult.error || 'apri la scheda Salva per completare l’accesso.'
+          }`
+        );
+      }
     }
   };
 
@@ -1289,7 +1478,7 @@ export default function EditorialWorkspace() {
     }
   };
 
-  const handleSyncToGoogleDrive = async () => {
+  const handleSyncToGoogleDrive = async (stateOverride?: ProjectState) => {
     setIsSyncingDrive(true);
     setDriveError(null);
     setDriveFeedback(null);
@@ -1301,7 +1490,7 @@ export default function EditorialWorkspace() {
         setHasGoogleToken(true);
       }
 
-      const current = stateRef.current;
+      const current = stateOverride ?? stateRef.current;
       const motif = manualCoverMotif ?? deriveCoverMotifFromState(current);
       const coverPngBase64 = generateBookCoverPngBase64({
         authorName: current.registry.authorName,
@@ -1349,7 +1538,7 @@ export default function EditorialWorkspace() {
 
       const info: LinkedGoogleDriveInfo = {
         folderId: data.folderId,
-        folderName: data.folderName || getDisplayBookTitle(projectState.registry.bookWorkingTitle),
+        folderName: data.folderName || getDisplayBookTitle(current.registry.bookWorkingTitle),
         folderUrl: data.folderUrl || `https://drive.google.com/drive/folders/${data.folderId}`,
         lastSyncedAt: new Date().toISOString(),
         docFile: data.docFile,
@@ -1371,6 +1560,56 @@ export default function EditorialWorkspace() {
       );
     } finally {
       setIsSyncingDrive(false);
+    }
+  };
+
+  const handleApplyAgentProposals = async (
+    response: BookAgentResponse,
+    options: {
+      applySources: boolean;
+      applyChapters: boolean;
+      applyRegistry: boolean;
+      selectedCoverProposal: CoverProposal | null;
+      syncNotebookLm: boolean;
+      syncGoogleDrive: boolean;
+    }
+  ) => {
+    const current = stateRef.current;
+    const { nextState, changedChapterIds } = mergeAgentProposalsIntoState(
+      current,
+      response.proposals,
+      {
+        applySources: options.applySources,
+        applyChapters: options.applyChapters,
+        applyRegistry: options.applyRegistry,
+        selectedCoverProposal: options.selectedCoverProposal,
+      }
+    );
+
+    if (options.selectedCoverProposal?.coverMotif) {
+      setManualCoverMotif(options.selectedCoverProposal.coverMotif);
+    }
+    if (response.proposals.coverProposals.length > 0) {
+      setCoverProposals(response.proposals.coverProposals);
+    }
+    if (response.proposals.toneAudit) {
+      setToneCheckResult(response.proposals.toneAudit);
+    }
+    if (changedChapterIds.length > 0) {
+      setSelectedChapterId(changedChapterIds[0]);
+    }
+
+    stateRef.current = nextState;
+    setProjectState(nextState);
+    setErrorMessage(null);
+
+    await syncEngineChangesToCloud(current, nextState, []);
+
+    if (options.syncNotebookLm) {
+      await handleSyncToNotebookLm(undefined, nextState);
+    }
+    if (options.syncGoogleDrive) {
+      await handleSyncToGoogleDrive(nextState);
     }
   };
 
@@ -1442,7 +1681,10 @@ export default function EditorialWorkspace() {
     }
   };
 
-  const activeMotif = manualCoverMotif ?? deriveCoverMotifFromState(projectState);
+  const activeMotif =
+    manualCoverMotif ??
+    projectState.registry.coverMotif ??
+    deriveCoverMotifFromState(projectState);
   const chaptersCount = projectState.chapters.length;
   const isMobileTalkShell = activeTab === 'talk';
 
@@ -1456,11 +1698,11 @@ export default function EditorialWorkspace() {
     >
       {/* Barra superiore compatta */}
       <header className="sticky top-0 z-30 shrink-0 border-b border-[#D6CEBE] bg-[#FAF8F4]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-[50px] max-w-7xl items-center justify-between gap-3 px-3.5 sm:px-8 md:h-[62px]">
+        <div className="mx-auto flex h-[50px] max-w-7xl items-center justify-between gap-2 px-3 sm:px-8 md:h-[62px]">
           <button
             type="button"
             onClick={() => selectTab('talk')}
-            className="max-w-[235px] truncate font-serif text-base font-bold tracking-tight text-[#111827] whitespace-nowrap shrink-0 hover:text-[#1E3A8A] sm:max-w-none sm:text-lg"
+            className="min-w-0 flex-1 truncate text-left font-serif text-base font-bold tracking-tight text-[#111827] hover:text-[#1E3A8A] sm:flex-initial sm:text-lg"
           >
             {getDisplayBookTitle(projectState.registry.bookWorkingTitle)}
           </button>
@@ -1515,21 +1757,52 @@ export default function EditorialWorkspace() {
             </button>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsBookAgentOpen(true)}
+              aria-label="Apri Agente Completo del Libro"
+              className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl bg-[#1E3A8A] px-2.5 py-1 text-sm font-bold text-white hover:bg-[#172554] sm:px-3"
+            >
+              <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Agente AI</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLargeTextMode((prev) => !prev)}
+              aria-pressed={largeTextMode}
+              aria-label={
+                largeTextMode
+                  ? 'Testo grande attivo per leggere meglio: tocca per testo normale'
+                  : 'Attiva testo grande per leggere meglio'
+              }
+              className={`inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-xl border-2 px-2.5 py-1 text-sm font-bold transition-colors sm:px-3 ${
+                largeTextMode
+                  ? 'border-[#1E3A8A] bg-[#EEF2FF] text-[#172554]'
+                  : 'border-[#D6CEBE] bg-white text-[#111827] hover:bg-[#F3EFE6]'
+              }`}
+            >
+              <Type className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{largeTextMode ? 'Testo +' : 'Testo'}</span>
+            </button>
+
+            <PWAInstallButton variant="compact" />
+
             {firebaseUser ? (
               <button
                 type="button"
                 onClick={() => selectTab('save')}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#14532D]/40 bg-[#F0FDF4] px-3 py-1 text-sm font-bold text-[#14532D]"
+                className="hidden min-h-[42px] items-center gap-1.5 rounded-xl border border-[#14532D]/40 bg-[#F0FDF4] px-3 py-1 text-sm font-bold text-[#14532D] sm:inline-flex"
               >
                 <Cloud className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Sincronizzato</span>
+                <span>Sincronizzato</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => setIsExportOpen(true)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-sm font-bold text-white hover:bg-[#172554]"
+                className="hidden min-h-[42px] items-center gap-1.5 rounded-xl bg-[#1E3A8A] px-3.5 py-1.5 text-sm font-bold text-white hover:bg-[#172554] sm:inline-flex"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>Esporta</span>
@@ -1601,6 +1874,9 @@ export default function EditorialWorkspace() {
                     setIsNewChapterBuilderOpen(true);
                     selectTab('book');
                   }}
+                  onOpenFileImport={openFileImportView}
+                  onOpenBookAgent={() => setIsBookAgentOpen(true)}
+                  largeTextMode={largeTextMode}
                 />
               </div>
 
@@ -1645,6 +1921,17 @@ export default function EditorialWorkspace() {
                 onDeleteIdea={(id) => void handleDeleteIdea(id)}
                 onTurnIntoChapter={handleTurnIdeaIntoChapter}
                 onBuildChapterFromIdeas={handleBuildChapterFromIdeas}
+                importPanel={
+                  <DocumentImportPanel
+                    projectState={projectState}
+                    largeTextMode={largeTextMode}
+                    speakingItemId={speakingItemId}
+                    autoReadReplies={autoReadReplies}
+                    isSyncingNotebookLm={isSyncingNotebookLm}
+                    onSpeakText={(t, id) => void handleSpeakText(t, id)}
+                    onApplyImportedResult={handleApplyImportedResult}
+                  />
+                }
               />
             </motion.div>
           )}
@@ -1699,6 +1986,7 @@ export default function EditorialWorkspace() {
                 onGenerateOverviewAudio={handleGenerateOverviewAudio}
                 onSpeakText={(t, id) => void handleSpeakText(t, id)}
                 onGoToTalk={() => selectTab('talk')}
+                largeTextMode={largeTextMode}
               />
             </motion.div>
           )}
@@ -1735,9 +2023,13 @@ export default function EditorialWorkspace() {
                 onSignInGoogle={handleSignInGoogle}
                 onSignOut={handleSignOut}
                 onConnectGoogleDrive={handleConnectGoogleDrive}
-                onSyncToGoogleDrive={handleSyncToGoogleDrive}
+                onSyncToGoogleDrive={async () => {
+                  await handleSyncToGoogleDrive();
+                }}
                 onConnectNotebookLm={handleConnectNotebookLm}
-                onSyncToNotebookLm={handleSyncToNotebookLm}
+                onSyncToNotebookLm={async (selectedNotebookName) => {
+                  await handleSyncToNotebookLm(selectedNotebookName);
+                }}
                 onRefreshNotebooks={() => {
                   const tok = getGoogleWorkspaceAccessToken();
                   if (tok) void fetchNotebookListWithToken(tok);
@@ -1747,6 +2039,7 @@ export default function EditorialWorkspace() {
                 onCheckTone={handleCheckTone}
                 onDeleteIdea={(id) => void handleDeleteIdea(id)}
                 onRequestReset={() => setIsResetModalOpen(true)}
+                onOpenFileImport={openFileImportView}
               />
             </motion.div>
           )}
@@ -1762,39 +2055,39 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('talk')}
-            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[13px] font-bold transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[13px] font-bold whitespace-nowrap transition-colors ${
               activeTab === 'talk'
                 ? 'bg-[#EEF2FF] text-[#172554]'
                 : 'text-[#374151]'
             }`}
           >
-            <MessageSquareText className="h-5 w-5" aria-hidden="true" />
+            <MessageSquareText className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>Parla</span>
           </button>
 
           <button
             type="button"
             onClick={() => selectTab('ideas')}
-            className={`flex flex-col items-center justify-center gap-0.5 border-l border-[#D6CEBE] px-1 text-[13px] font-bold transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 border-l border-[#D6CEBE] px-1 text-[13px] font-bold whitespace-nowrap transition-colors ${
               activeTab === 'ideas'
                 ? 'bg-[#EEF2FF] text-[#172554]'
                 : 'text-[#374151]'
             }`}
           >
-            <Lightbulb className="h-5 w-5" aria-hidden="true" />
+            <Lightbulb className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>Ricordi</span>
           </button>
 
           <button
             type="button"
             onClick={() => selectTab('book')}
-            className={`flex flex-col items-center justify-center gap-0.5 border-x border-[#D6CEBE] px-1 text-[13px] font-bold transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 border-x border-[#D6CEBE] px-1 text-[13px] font-bold whitespace-nowrap transition-colors ${
               activeTab === 'book'
                 ? 'bg-[#EEF2FF] text-[#172554]'
                 : 'text-[#374151]'
             }`}
           >
-            <BookOpen className="h-5 w-5" aria-hidden="true" />
+            <BookOpen className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>
               Libro{chaptersCount > 0 ? ` (${chaptersCount})` : ''}
             </span>
@@ -1803,17 +2096,19 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('save')}
-            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[13px] font-bold transition-colors ${
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[13px] font-bold whitespace-nowrap transition-colors ${
               activeTab === 'save'
                 ? 'bg-[#EEF2FF] text-[#172554]'
                 : 'text-[#374151]'
             }`}
           >
-            <Download className="h-5 w-5" aria-hidden="true" />
+            <Download className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>Salva</span>
           </button>
         </div>
       </nav>
+
+      <OfflineIndicator />
 
       <ExportModal
         isOpen={isExportOpen}
@@ -1855,6 +2150,42 @@ export default function EditorialWorkspace() {
                 Sì, ricomincia da zero
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {isBookAgentOpen && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-black/55 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Agente Completo del Libro"
+        >
+          <div className="mx-auto max-w-3xl space-y-3 pb-10">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsBookAgentOpen(false)}
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-[#D6CEBE] bg-white px-4 py-2 text-[16px] font-bold text-[#111827] hover:bg-[#F3EFE6]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+                <span>Chiudi e torna al libro</span>
+              </button>
+            </div>
+            <BookAgentPanel
+              projectState={projectState}
+              largeTextMode={largeTextMode}
+              speakingItemId={speakingItemId}
+              autoReadReplies={autoReadReplies}
+              hasGoogleToken={hasGoogleToken}
+              linkedNotebookName={linkedNotebook?.notebookName}
+              googleAccessTokenProvider={getGoogleWorkspaceAccessToken}
+              onSpeakText={(t, id) => void handleSpeakText(t, id)}
+              onOpenFileImport={() => {
+                setIsBookAgentOpen(false);
+                openFileImportView();
+              }}
+              onApplyAgentProposals={handleApplyAgentProposals}
+            />
           </div>
         </div>
       )}

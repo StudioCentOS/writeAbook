@@ -9,10 +9,11 @@ interface SpeakRequestBody {
 function cleanTextForSpeech(raw: string): string {
   return raw
     .replace(/\[DA CHIEDERE[^\]]*\]/gi, ' — dettaglio da chiedere all’autore — ')
+    .replace(/\[DA CHIARIRE[^\]]*\]/gi, ' — dettaglio da chiarire con l’autore — ')
     .replace(/[#*_`>]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 3200);
+    .slice(0, 3400);
 }
 
 export async function POST(req: NextRequest) {

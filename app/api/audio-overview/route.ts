@@ -8,6 +8,8 @@ import {
   type ProjectState,
 } from '@/lib/editorial';
 
+export const maxDuration = 60;
+
 interface AudioOverviewRequest {
   projectState?: ProjectState;
   focusChapterId?: string;

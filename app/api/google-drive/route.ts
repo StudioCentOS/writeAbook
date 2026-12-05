@@ -20,6 +20,8 @@ import {
   type DriveSyncedFileSummary,
 } from '@/lib/googleDrive';
 
+export const maxDuration = 60;
+
 interface GoogleDriveRequestBody {
   action?: 'list_folder' | 'sync_book';
   bookTitle?: string;

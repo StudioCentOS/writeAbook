@@ -47,6 +47,7 @@ interface IdeaCaptureViewProps {
   onDeleteIdea: (id: string) => void;
   onTurnIntoChapter: (idea: IdeaNote) => Promise<void>;
   onBuildChapterFromIdeas: (ideaIds: string[]) => Promise<void>;
+  importPanel?: React.ReactNode;
 }
 
 const FACT_TYPE_CHOICES: {
@@ -84,6 +85,7 @@ export default function IdeaCaptureView({
   onDeleteIdea,
   onTurnIntoChapter,
   onBuildChapterFromIdeas,
+  importPanel,
 }: IdeaCaptureViewProps) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -168,13 +170,15 @@ export default function IdeaCaptureView({
 
   return (
     <div className="space-y-5">
+      {importPanel}
+
       {/* Compositore subito visibile in alto: prima parla/scrivi, dettagli facoltativi chiusi */}
       <section className="rounded-2xl border-2 border-[#D6CEBE] bg-white p-4 sm:p-6">
         <h1 className="font-serif text-2xl font-bold text-[#111827] sm:text-3xl">
           Ricordi, Fatti e Idee
         </h1>
-        <p className="mt-1 text-[16px] leading-relaxed text-[#374151]">
-          Scegli se è un fatto vero o un ricordo, poi tocca <strong>Parla</strong> o scrivi qui sotto.
+        <p className="mt-1 text-[17px] leading-relaxed text-[#374151]">
+          Scegli se è un fatto vero o un ricordo, poi tocca <strong>Tocca e Parla</strong> o scrivi qui sotto.
         </p>
 
         {/* Scelta rapida a 1 tocco (compatta, alta leggibilità AAA) */}
