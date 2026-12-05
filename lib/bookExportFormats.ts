@@ -597,3 +597,175 @@ export async function buildBookDocxBlob(state: ProjectState): Promise<Blob> {
     type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   });
 }
+
+function slugPart(raw: string, fallback = 'voce'): string {
+  const clean = (raw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 48);
+  return clean || fallback;
+}
+
+export async function buildMarkdownVaultZipUint8Array(
+  state: ProjectState,
+  coverDataUrl?: string | null
+): Promise<Uint8Array> {
+  const zip = new JSZip();
+  const title = getDisplayBookTitle(state.registry.bookWorkingTitle);
+  const author = getDisplayAuthorName(state.registry.authorName);
+  const sortedChapters = [...state.chapters].sort((a, b) => a.order - b.order);
+
+  zip.file(
+    'README.md',
+    `# ${title}\n\n` +
+      `**Autore:** ${author}\n` +
+      (state.registry.bookSubtitle ? `**Sottotitolo:** ${state.registry.bookSubtitle}\n` : '') +
+      (state.registry.bookMeaning ? `\n## Significato del libro\n${state.registry.bookMeaning}\n` : '') +
+      (state.registry.bookConcept ? `\n## Idea centrale\n${state.registry.bookConcept}\n` : '') +
+      `\n## Indice dei capitoli (${sortedChapters.length})\n` +
+      (sortedChapters.length > 0
+        ? sortedChapters
+            .map(
+              (c) =>
+                `- [${String(c.order).padStart(2, '0')} - ${c.title}](capitoli/${String(c.order).padStart(2, '0')}-${slugPart(c.title, 'capitolo')}.md)`
+            )
+            .join('\n')
+        : '_Nessun capitolo ancora._') +
+      `\n\n---\nBackup generato da Il Mio Libro il ${new Date().toLocaleDateString('it-IT')}.\n`
+  );
+
+  for (const ch of sortedChapters) {
+    const filename = `capitoli/${String(ch.order).padStart(2, '0')}-${slugPart(ch.title, 'capitolo')}.md`;
+    zip.file(
+      filename,
+      `---\ntitle: "${ch.title.replace(/"/g, '\\"')}"\norder: ${ch.order}\nstatus: ${ch.status}\n---\n\n` +
+        `# Capitolo ${ch.order}: ${ch.title}\n\n` +
+        (ch.summary ? `> ${ch.summary}\n\n` : '') +
+        `${ch.content || '_Capitolo in preparazione._'}\n` +
+        (ch.missingDetails.length > 0
+          ? `\n## Dettagli da chiarire\n${ch.missingDetails.map((d) => `- ${d}`).join('\n')}\n`
+          : '')
+    );
+  }
+
+  for (let i = 0; i < state.ideas.length; i += 1) {
+    const idea = state.ideas[i];
+    const filename = `appunti/${String(i + 1).padStart(3, '0')}-${slugPart(idea.title, 'appunto')}.md`;
+    zip.file(
+      filename,
+      `---\ntitle: "${idea.title.replace(/"/g, '\\"')}"\ncategory: ${idea.category}\nfactType: ${idea.factType}\ncreatedAt: ${idea.createdAt}\n---\n\n` +
+        `# ${idea.title}\n\n${idea.content}\n`
+    );
+  }
+
+  const parsedCover = parseCoverDataUrl(coverDataUrl);
+  if (parsedCover) {
+    zip.file(`copertina/copertina.${parsedCover.extension}`, parsedCover.bytes);
+  }
+
+  zip.file('progetto-backup.json', JSON.stringify(state, null, 2));
+
+  return zip.generateAsync({
+    type: 'uint8array',
+    compression: 'DEFLATE',
+  });
+}
+
+export async function buildMarkdownVaultZipBlob(
+  state: ProjectState,
+  coverDataUrl?: string | null
+): Promise<Blob> {
+  const bytes = await buildMarkdownVaultZipUint8Array(state, coverDataUrl);
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return new Blob([copy.buffer], { type: 'application/zip' });
+}
+
+export function buildGoogleCalendarReminderUrl(options: {
+  bookTitle: string;
+  hour?: number;
+  minute?: number;
+  days?: ('TU' | 'FR' | 'MO' | 'WE' | 'TH' | 'SA' | 'SU')[];
+}): string {
+  const hour = Math.max(7, Math.min(21, options.hour ?? 10));
+  const minute = Math.max(0, Math.min(59, options.minute ?? 0));
+  const days = options.days && options.days.length > 0 ? options.days : ['TU', 'FR'];
+
+  const now = new Date();
+  const start = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    hour,
+    minute,
+    0
+  );
+  const end = new Date(start.getTime() + 10 * 60 * 1000);
+
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(
+      d.getDate()
+    ).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(
+      d.getMinutes()
+    ).padStart(2, '0')}00`;
+
+  const url = new URL('https://calendar.google.com/calendar/render');
+  url.searchParams.set('action', 'TEMPLATE');
+  url.searchParams.set('text', `10 minuti di ricordi — ${options.bookTitle}`);
+  url.searchParams.set(
+    'details',
+    `Momento tranquillo per raccontare un piccolo ricordo a voce nel tuo libro "${options.bookTitle}".`
+  );
+  url.searchParams.set('dates', `${fmt(start)}/${fmt(end)}`);
+  url.searchParams.set('recur', `RRULE:FREQ=WEEKLY;BYDAY=${days.join(',')}`);
+  return url.toString();
+}
+
+export function buildWritingReminderIcs(options: {
+  bookTitle: string;
+  hour?: number;
+  minute?: number;
+  days?: ('TU' | 'FR' | 'MO' | 'WE' | 'TH' | 'SA' | 'SU')[];
+}): string {
+  const hour = Math.max(7, Math.min(21, options.hour ?? 10));
+  const minute = Math.max(0, Math.min(59, options.minute ?? 0));
+  const days = options.days && options.days.length > 0 ? options.days : ['TU', 'FR'];
+  const now = new Date();
+  const start = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 1,
+    hour,
+    minute,
+    0
+  );
+  const end = new Date(start.getTime() + 10 * 60 * 1000);
+  const fmt = (d: Date) =>
+    `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(
+      d.getDate()
+    ).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(
+      d.getMinutes()
+    ).padStart(2, '0')}00`;
+  const uid = `promemoria-libro-${Date.now()}@laboratorioeditoriale.it`;
+  const safeTitle = options.bookTitle.replace(/[\r\n,;]/g, ' ').trim() || 'Il Mio Libro';
+
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Il Mio Libro//Laboratorio Editoriale//IT',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${fmt(now)}Z`,
+    `DTSTART:${fmt(start)}`,
+    `DTEND:${fmt(end)}`,
+    `RRULE:FREQ=WEEKLY;BYDAY=${days.join(',')}`,
+    `SUMMARY:10 minuti di ricordi — ${safeTitle}`,
+    `DESCRIPTION:Apri Il Mio Libro e racconta un ricordo a voce per 10 minuti.`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+}
+

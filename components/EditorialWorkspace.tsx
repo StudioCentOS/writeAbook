@@ -74,12 +74,16 @@ import {
 import { renderHighResBookCoverPngBase64 } from '@/lib/coverCanvas';
 import {
   clearCoverAssetForBook,
+  deleteChapterPhotoForBook,
+  loadChapterPhotosForBook,
   loadCoverAssetForBook,
   loadStudioReportForBook,
   resolveCoverArtworkDataUrl,
+  saveChapterPhotoForBook,
   saveCoverAssetForBook,
   saveStudioReportForBook,
   type BespokeCoverAsset,
+  type ChapterPhotoAttachment,
 } from '@/lib/coverStorage';
 import { type LinkedGoogleDriveInfo } from '@/lib/googleDrive';
 import { type NotebookLmNotebookSummary } from '@/lib/notebooklmMcp';
@@ -109,7 +113,7 @@ import SaveAndSyncView, { type LinkedNotebookLmInfo } from './SaveAndSyncView';
 import ExportModal from './ExportModal';
 import LoginView from './LoginView';
 import OfflineIndicator from './OfflineIndicator';
-import PhotoMemoryModal from './PhotoMemoryModal';
+import PhotoMemoryModal, { type PhotoSavePayload } from './PhotoMemoryModal';
 import BrandSpikeMark from './BrandSpikeMark';
 
 type MainTab = 'talk' | 'ideas' | 'book' | 'save';
@@ -186,6 +190,8 @@ export default function EditorialWorkspace() {
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isBookAgentOpen, setIsBookAgentOpen] = useState(false);
   const [isPhotoMemoryOpen, setIsPhotoMemoryOpen] = useState(false);
+  const [photoDefaultChapterId, setPhotoDefaultChapterId] = useState<string | null>(null);
+  const [chapterPhotos, setChapterPhotos] = useState<ChapterPhotoAttachment[]>([]);
 
   // Firebase Auth + Firestore Sync state
   const [authReady, setAuthReady] = useState(false);
@@ -359,13 +365,15 @@ export default function EditorialWorkspace() {
     if (!hydrated || !activeAssetKey) return;
     let cancelled = false;
     void (async () => {
-      const [savedCover, savedStudio] = await Promise.all([
+      const [savedCover, savedStudio, savedPhotos] = await Promise.all([
         loadCoverAssetForBook(activeAssetKey),
         loadStudioReportForBook(activeAssetKey),
+        loadChapterPhotosForBook(activeAssetKey),
       ]);
       if (cancelled) return;
       setCoverAsset(savedCover);
       setStudioReport(savedStudio);
+      setChapterPhotos(savedPhotos);
     })();
     return () => {
       cancelled = true;
@@ -1312,15 +1320,12 @@ export default function EditorialWorkspace() {
     }
   };
 
-  const handleSavePhotoMemory = async (
-    ideaInput: Omit<IdeaNote, 'id' | 'createdAt'>,
-    alsoCreateChapter: boolean
-  ) => {
+  const handleSavePhotoMemory = async (payload: PhotoSavePayload) => {
     const now = new Date().toISOString();
     const newIdea: IdeaNote = {
       id: `src_${Date.now()}`,
       createdAt: now,
-      ...ideaInput,
+      ...payload.idea,
     };
 
     const nextWithIdea: ProjectState = {
@@ -1334,7 +1339,28 @@ export default function EditorialWorkspace() {
       await upsertSourceToFirestore(bookId, firebaseUser, newIdea);
     }
 
-    if (alsoCreateChapter) {
+    if (payload.attachToChapterId && payload.photoDataUrl && activeAssetKey) {
+      const cleanCaption =
+        newIdea.content.replace(/^\[Ricordo fotografico[^\]]*\]\s*/i, '').trim() ||
+        newIdea.content;
+      const updatedPhotos = await saveChapterPhotoForBook(activeAssetKey, {
+        id: `photo_${Date.now()}`,
+        bookId: activeAssetKey,
+        chapterId: payload.attachToChapterId,
+        title: newIdea.title,
+        caption: cleanCaption,
+        eraOrPlaceHint: payload.eraOrPlaceHint,
+        dataUrl: payload.photoDataUrl,
+        createdAt: now,
+      });
+      setChapterPhotos(updatedPhotos);
+      setSelectedChapterId(payload.attachToChapterId);
+      setBookSubTab('chapters');
+      selectTab('book');
+      return;
+    }
+
+    if (payload.alsoCreateChapter) {
       setIsCreatingChapter(true);
       setErrorMessage(null);
       const output = await callEditorialEngine(
@@ -1360,6 +1386,12 @@ export default function EditorialWorkspace() {
     } else {
       selectTab('ideas');
     }
+  };
+
+  const handleDeleteChapterPhoto = async (photoId: string) => {
+    if (!activeAssetKey) return;
+    const updated = await deleteChapterPhotoForBook(activeAssetKey, photoId);
+    setChapterPhotos(updated);
   };
 
   const handleUpdateIdea = async (
@@ -2280,6 +2312,12 @@ export default function EditorialWorkspace() {
                 onGenerateOverviewAudio={handleGenerateOverviewAudio}
                 onSpeakText={(t, id) => void handleSpeakText(t, id)}
                 onGoToTalk={() => selectTab('talk')}
+                chapterPhotos={chapterPhotos}
+                onOpenPhotoForChapter={(chId) => {
+                  setPhotoDefaultChapterId(chId);
+                  setIsPhotoMemoryOpen(true);
+                }}
+                onDeleteChapterPhoto={handleDeleteChapterPhoto}
                 largeTextMode={largeTextMode}
               />
             </motion.div>
@@ -2427,8 +2465,15 @@ export default function EditorialWorkspace() {
       <PhotoMemoryModal
         isOpen={isPhotoMemoryOpen}
         bookTitle={getDisplayBookTitle(projectState.registry.bookWorkingTitle)}
-        onClose={() => setIsPhotoMemoryOpen(false)}
+        chapters={projectState.chapters}
+        defaultChapterId={photoDefaultChapterId}
+        onClose={() => {
+          setIsPhotoMemoryOpen(false);
+          setPhotoDefaultChapterId(null);
+        }}
         onSaveMemory={handleSavePhotoMemory}
+        onSpeakText={(t, id) => void handleSpeakText(t, id)}
+        speakingItemId={speakingItemId}
         largeTextMode={largeTextMode}
       />
 

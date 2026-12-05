@@ -4,6 +4,7 @@ import {
   getBookReadinessSummary,
   getDisplayAuthorName,
   getDisplayBookTitle,
+  type IdeaNote,
   type ProjectState,
 } from '@/lib/editorial';
 
@@ -30,6 +31,30 @@ const BOOK_MCP_TOOLS = [
     },
   },
   {
+    name: 'list_chapters',
+    description:
+      'Elenca tutti i capitoli del libro con numero, titolo, stato editoriale, riassunto e conteggio parole.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        projectState: { type: 'object' },
+      },
+    },
+  },
+  {
+    name: 'read_chapter',
+    description:
+      'Legge il testo completo di un singolo capitolo cercandolo per numero d’ordine (chapterNumber) o identificativo (chapterId).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        chapterNumber: { type: 'integer' },
+        chapterId: { type: 'string' },
+        projectState: { type: 'object' },
+      },
+    },
+  },
+  {
     name: 'search_memories',
     description:
       'Cerca tra tutti gli appunti e ricordi del libro in base a una parola chiave o tema.',
@@ -40,6 +65,27 @@ const BOOK_MCP_TOOLS = [
         projectState: { type: 'object' },
       },
       required: ['query'],
+    },
+  },
+  {
+    name: 'add_voice_note',
+    description:
+      'Prepara e valida un nuovo appunto o ricordo vocale formattato per Il Mio Libro, pronto da importare o salvare nel progetto.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        content: { type: 'string' },
+        category: {
+          type: 'string',
+          enum: ['ricordo', 'idea', 'episodio', 'persona', 'materiale', 'da_verificare'],
+        },
+        factType: {
+          type: 'string',
+          enum: ['fatto_reale', 'ricordo_personale', 'opinione', 'ricostruzione', 'da_verificare'],
+        },
+      },
+      required: ['title', 'content'],
     },
   },
   {
@@ -81,7 +127,7 @@ function jsonRpcError(
 export async function GET() {
   return NextResponse.json({
     name: 'il-mio-libro-mcp',
-    version: '1.0.0',
+    version: '1.1.0',
     protocolVersion: '2025-03-26',
     transport: 'streamable-http',
     tools: BOOK_MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
@@ -100,7 +146,7 @@ export async function POST(req: NextRequest) {
         protocolVersion: '2025-03-26',
         serverInfo: {
           name: 'il-mio-libro-mcp',
-          version: '1.0.0',
+          version: '1.1.0',
         },
         capabilities: {
           tools: { listChanged: false },
@@ -116,6 +162,12 @@ export async function POST(req: NextRequest) {
       const toolName = String(params.name || '');
       const args = (params.arguments || {}) as {
         query?: string;
+        chapterNumber?: number;
+        chapterId?: string;
+        title?: string;
+        content?: string;
+        category?: IdeaNote['category'];
+        factType?: IdeaNote['factType'];
         projectState?: ProjectState;
       };
       const state = args.projectState;
@@ -144,6 +196,7 @@ export async function POST(req: NextRequest) {
                   goals: state.registry.writingGoals || '',
                   readiness: summary,
                   chapters: state.chapters.map((c) => ({
+                    id: c.id,
                     order: c.order,
                     title: c.title,
                     status: c.status,
@@ -152,6 +205,53 @@ export async function POST(req: NextRequest) {
                 null,
                 2
               ),
+            },
+          ],
+        });
+      }
+
+      if (toolName === 'list_chapters') {
+        const chapters = [...(state?.chapters || [])].sort((a, b) => a.order - b.order);
+        return jsonRpcSuccess(id, {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(
+                chapters.map((c) => ({
+                  id: c.id,
+                  order: c.order,
+                  title: c.title,
+                  status: c.status,
+                  summary: c.summary,
+                  wordCount: c.content.trim() ? c.content.trim().split(/\s+/).length : 0,
+                })),
+                null,
+                2
+              ),
+            },
+          ],
+        });
+      }
+
+      if (toolName === 'read_chapter') {
+        const chapters = [...(state?.chapters || [])].sort((a, b) => a.order - b.order);
+        const found = args.chapterId
+          ? chapters.find((c) => c.id === args.chapterId)
+          : typeof args.chapterNumber === 'number'
+            ? chapters.find((c) => c.order === args.chapterNumber)
+            : chapters[0];
+        if (!found) {
+          return jsonRpcSuccess(id, {
+            content: [{ type: 'text', text: 'Capitolo non trovato nel progetto fornito.' }],
+          });
+        }
+        return jsonRpcSuccess(id, {
+          content: [
+            {
+              type: 'text',
+              text: `# Capitolo ${found.order}: ${found.title}\n\n${
+                found.summary ? `_${found.summary}_\n\n` : ''
+              }${found.content || '(Capitolo ancora vuoto)'}`,
             },
           ],
         });
@@ -172,6 +272,38 @@ export async function POST(req: NextRequest) {
             {
               type: 'text',
               text: JSON.stringify(matched.slice(0, 20), null, 2),
+            },
+          ],
+        });
+      }
+
+      if (toolName === 'add_voice_note') {
+        const cleanTitle = (args.title || '').trim().slice(0, 200);
+        const cleanContent = (args.content || '').trim().slice(0, 15000);
+        if (!cleanTitle || !cleanContent) {
+          return jsonRpcError(id, -32602, 'Titolo e contenuto sono obbligatori per add_voice_note.');
+        }
+        const note: IdeaNote = {
+          id: `src_mcp_${Date.now()}`,
+          title: cleanTitle,
+          content: cleanContent,
+          category: args.category || 'ricordo',
+          factType: args.factType || 'ricordo_personale',
+          createdAt: new Date().toISOString(),
+        };
+        return jsonRpcSuccess(id, {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(
+                {
+                  status: 'ready_to_import',
+                  message: `Nota "${note.title}" pronta per il libro.`,
+                  note,
+                },
+                null,
+                2
+              ),
             },
           ],
         });

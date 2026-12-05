@@ -391,6 +391,14 @@ export default function LoginView({
               </svg>
               <span>Accedi con Google</span>
             </button>
+
+            <div className="mt-4 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3.5 py-2.5 text-xs leading-relaxed text-[#6C6A64]">
+              <strong className="font-medium text-[#141413]">Per scrivere il tuo libro personale</strong>{' '}
+              puoi scegliere un nome utente semplice (es. <span className="font-mono text-[#141413]">tinamautone</span> o{' '}
+              <span className="font-mono text-[#141413]">luisamautone</span>) nella scheda «Nuovo autore».{' '}
+              <strong className="font-medium text-[#141413]">Per scrivere in più persone sullo stesso libro</strong>{' '}
+              usate invece «Accedi con Google».
+            </div>
           </div>
         </div>
       </div>

@@ -11,7 +11,7 @@ import {
   type StudioWebSource,
 } from '@/lib/editorial';
 
-export const maxDuration = 90;
+export const maxDuration = 60;
 
 interface NotebookStudioRequest {
   projectState?: ProjectState;

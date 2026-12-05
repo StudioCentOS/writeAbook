@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   Check,
@@ -100,10 +100,17 @@ export default function MobileVoiceComposer({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
+  const vadTimerRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
   const onSubmitRef = useRef(onSubmit);
   const pendingAutoSubmitRef = useRef(false);
+  const handsFreeRef = useRef(handsFreeMode);
+
+  useEffect(() => {
+    handsFreeRef.current = handsFreeMode;
+  }, [handsFreeMode]);
 
   useEffect(() => {
     valueRef.current = value;
@@ -158,12 +165,28 @@ export default function MobileVoiceComposer({
     isAssistantSpeaking,
   ]);
 
-  const stopStreamTracks = () => {
+  const stopVadMonitor = useCallback(() => {
+    if (vadTimerRef.current !== null) {
+      window.clearInterval(vadTimerRef.current);
+      vadTimerRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      try {
+        void audioCtxRef.current.close();
+      } catch {
+        // Ignora
+      }
+      audioCtxRef.current = null;
+    }
+  }, []);
+
+  const stopStreamTracks = useCallback(() => {
+    stopVadMonitor();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-  };
+  }, [stopVadMonitor]);
 
   useEffect(() => {
     return () => {
@@ -179,7 +202,7 @@ export default function MobileVoiceComposer({
       }
       stopStreamTracks();
     };
-  }, []);
+  }, [stopStreamTracks]);
 
   const handleTranscribeBlob = async (blob: Blob, mimeType: string) => {
     if (blob.size < 250) {
@@ -224,6 +247,7 @@ export default function MobileVoiceComposer({
   const stopRecording = (autoSubmitAfter: boolean) => {
     pendingAutoSubmitRef.current = autoSubmitAfter;
     playMicStopChime();
+    stopVadMonitor();
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
@@ -234,6 +258,65 @@ export default function MobileVoiceComposer({
       stopStreamTracks();
     }
     setIsRecording(false);
+  };
+
+  const startHandsFreeVad = (stream: MediaStream) => {
+    if (!handsFreeRef.current || typeof window === 'undefined') return;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    try {
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+      const source = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+      const dataArray = new Uint8Array(analyser.fftSize);
+
+      let hasSpoken = false;
+      let speechFrames = 0;
+      let silenceMs = 0;
+      let idleMs = 0;
+      const tickMs = 150;
+
+      vadTimerRef.current = window.setInterval(() => {
+        if (!handsFreeRef.current) {
+          stopVadMonitor();
+          return;
+        }
+        analyser.getByteTimeDomainData(dataArray);
+        let sumSquares = 0;
+        for (let i = 0; i < dataArray.length; i += 1) {
+          const norm = (dataArray[i] - 128) / 128;
+          sumSquares += norm * norm;
+        }
+        const rms = Math.sqrt(sumSquares / dataArray.length);
+
+        if (rms > 0.018) {
+          speechFrames += 1;
+          if (speechFrames >= 2) {
+            hasSpoken = true;
+          }
+          silenceMs = 0;
+        } else if (hasSpoken) {
+          silenceMs += tickMs;
+          if (silenceMs >= 2300) {
+            stopRecording(true);
+          }
+        } else {
+          idleMs += tickMs;
+          if (idleMs >= 14000) {
+            stopRecording(false);
+          }
+        }
+      }, tickMs);
+    } catch {
+      // Se AudioContext fallisce, resta comunque disponibile il pulsante manuale
+    }
   };
 
   const startRecording = async () => {
@@ -281,6 +364,7 @@ export default function MobileVoiceComposer({
       playMicStartChime();
       setRecordSeconds(0);
       setIsRecording(true);
+      startHandsFreeVad(stream);
       timerRef.current = window.setInterval(() => {
         setRecordSeconds((s) => {
           const next = s + 1;
@@ -349,7 +433,7 @@ export default function MobileVoiceComposer({
               <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="text-xs font-medium sm:text-sm">
                 {handsFreeMode
-                  ? 'Ora tocca a te, parla pure...'
+                  ? 'Ora tocca a te, parla pure (invio automatico dopo una breve pausa)...'
                   : 'Ti ascolto... Parla con calma'}
               </span>
             </div>

@@ -12,7 +12,7 @@ import {
   type ProjectState,
 } from '@/lib/editorial';
 
-export const maxDuration = 120;
+export const maxDuration = 60;
 
 type EngineMode =
   | 'conversation'

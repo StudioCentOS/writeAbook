@@ -142,6 +142,17 @@ export async function clearCoverAssetForBook(bookId: string): Promise<void> {
   await idbDelete(`cover_${bookId}`);
 }
 
+export interface ChapterPhotoAttachment {
+  id: string;
+  bookId: string;
+  chapterId: string;
+  title: string;
+  caption: string;
+  eraOrPlaceHint?: string;
+  dataUrl: string;
+  createdAt: string;
+}
+
 export async function loadStudioReportForBook(
   bookId: string
 ): Promise<NotebookStudioReport | null> {
@@ -156,3 +167,35 @@ export async function saveStudioReportForBook(
   if (!bookId) return;
   await idbSet(`studio_${bookId}`, report);
 }
+
+export async function loadChapterPhotosForBook(
+  bookId: string
+): Promise<ChapterPhotoAttachment[]> {
+  if (!bookId) return [];
+  const list = await idbGet<ChapterPhotoAttachment[]>(`photos_${bookId}`);
+  return Array.isArray(list) ? list : [];
+}
+
+export async function saveChapterPhotoForBook(
+  bookId: string,
+  photo: ChapterPhotoAttachment
+): Promise<ChapterPhotoAttachment[]> {
+  if (!bookId) return [];
+  const current = await loadChapterPhotosForBook(bookId);
+  const filtered = current.filter((item) => item.id !== photo.id);
+  const next = [...filtered, { ...photo, bookId }].slice(-40);
+  await idbSet(`photos_${bookId}`, next);
+  return next;
+}
+
+export async function deleteChapterPhotoForBook(
+  bookId: string,
+  photoId: string
+): Promise<ChapterPhotoAttachment[]> {
+  if (!bookId) return [];
+  const current = await loadChapterPhotosForBook(bookId);
+  const next = current.filter((item) => item.id !== photoId);
+  await idbSet(`photos_${bookId}`, next);
+  return next;
+}
+

@@ -11,9 +11,9 @@ test('buildBookEpubUint8Array creates a valid EPUB 3 package with mimetype, chap
   const state = createInitialProjectState({
     authorName: 'Tina Mautone',
     bookWorkingTitle: 'I Giorni del Sole',
-    bookSubtitle: 'Ricordi di famiglia',
-    bookConcept: 'Una raccolta di storie vere tra Napoli e Roma.',
   });
+  state.registry.bookSubtitle = 'Ricordi di famiglia';
+  state.registry.bookConcept = 'Una raccolta di storie vere tra Napoli e Roma.';
   state.chapters = [
     {
       id: 'c1',

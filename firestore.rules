@@ -24,7 +24,9 @@ service cloud.firestore {
     }
 
     function hasVerifiedEmail() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true;
     }
 
     function isValidString(val, minLen, maxLen) {
@@ -40,8 +42,9 @@ service cloud.firestore {
         bookData.ownerId == request.auth.uid ||
         (
           hasVerifiedEmail() &&
+          'email' in request.auth.token &&
           request.auth.token.email != null &&
-          request.auth.token.email in bookData.collaboratorEmails
+          request.auth.token.email.lower() in bookData.collaboratorEmails
         )
       );
     }
@@ -191,8 +194,9 @@ service cloud.firestore {
         resource.data.ownerId == request.auth.uid ||
         (
           hasVerifiedEmail() &&
+          'email' in request.auth.token &&
           request.auth.token.email != null &&
-          request.auth.token.email in resource.data.collaboratorEmails
+          request.auth.token.email.lower() in resource.data.collaboratorEmails
         )
       );
 
@@ -200,7 +204,9 @@ service cloud.firestore {
         isValidId(bookId) &&
         isValidBookProject(incoming()) &&
         incoming().ownerId == request.auth.uid &&
-        incoming().ownerEmail == request.auth.token.email &&
+        'email' in request.auth.token &&
+        request.auth.token.email != null &&
+        incoming().ownerEmail.lower() == request.auth.token.email.lower() &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
 

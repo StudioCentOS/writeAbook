@@ -7,6 +7,7 @@ import {
   ArrowUp,
   BookOpen,
   Calendar,
+  Camera,
   Check,
   CheckCheck,
   CheckCircle2,
@@ -44,13 +45,17 @@ import {
   type IdeaNote,
   type NotebookStudioReport,
 } from '@/lib/editorial';
-import type { BespokeCoverAsset } from '@/lib/coverStorage';
-import type {
-  BookPlaceMarker,
-  ProofreadIssue,
-  WikipediaInsight,
+import type { BespokeCoverAsset, ChapterPhotoAttachment } from '@/lib/coverStorage';
+import {
+  extractCandidatePlacesFromBook,
+  extractLocalYearsAndPeople,
+  type BookPlaceMarker,
+  type ProofreadIssue,
+  type WikidataInsight,
+  type WikipediaInsight,
 } from '@/lib/freeEditorialTools';
 import BookCoverStudio from './BookCoverStudio';
+import MemoryMapLeaflet from './MemoryMapLeaflet';
 import MobileVoiceComposer from './MobileVoiceComposer';
 
 export interface AudioOverviewTurn {
@@ -132,6 +137,9 @@ interface BookPreviewViewProps {
   onGenerateOverviewAudio: (focusChapterId?: string) => Promise<void>;
   onSpeakText: (text: string, itemId: string) => void;
   onGoToTalk: () => void;
+  chapterPhotos?: ChapterPhotoAttachment[];
+  onOpenPhotoForChapter?: (chapterId: string) => void;
+  onDeleteChapterPhoto?: (photoId: string) => Promise<void>;
   largeTextMode?: boolean;
 }
 
@@ -209,6 +217,9 @@ export default function BookPreviewView({
   onGenerateOverviewAudio,
   onSpeakText,
   onGoToTalk,
+  chapterPhotos = [],
+  onOpenPhotoForChapter,
+  onDeleteChapterPhoto,
   largeTextMode = false,
 }: BookPreviewViewProps) {
   const sortedChapters = [...chapters].sort((a, b) => a.order - b.order);
@@ -264,8 +275,24 @@ export default function BookPreviewView({
 
   const [wikiQuery, setWikiQuery] = useState('');
   const [wikiInsight, setWikiInsight] = useState<WikipediaInsight | null>(null);
+  const [wikidataInsights, setWikidataInsights] = useState<WikidataInsight[]>([]);
   const [isSearchingWiki, setIsSearchingWiki] = useState(false);
   const [wikiError, setWikiError] = useState<string | null>(null);
+
+  const localHints = extractLocalYearsAndPeople([
+    ...ideas.map((i) => ({ title: i.title, content: i.content })),
+    ...sortedChapters.map((c) => ({ title: c.title, content: c.content })),
+  ]);
+  const detectedPlaceCandidates = extractCandidatePlacesFromBook(
+    [
+      ...ideas.map((i) => ({ title: i.title, content: i.content })),
+      ...sortedChapters.map((c) => ({ title: c.title, content: c.content })),
+    ],
+    studioReport?.peopleAndPlaces ?? []
+  );
+  const activeChapterPhotos = activeChapter
+    ? chapterPhotos.filter((p) => p.chapterId === activeChapter.id)
+    : [];
 
   const handleProofreadChapter = async (chapter: BookChapter) => {
     if (!chapter.content.trim()) return;
@@ -367,6 +394,7 @@ export default function BookPreviewView({
       ...(studioReport?.peopleAndPlaces ?? []).map((p) => `${p.name} ${p.roleOrPlace}`),
       ...(studioReport?.peopleAndPlaces ?? []).map((p) => p.roleOrPlace),
       ...(studioReport?.peopleAndPlaces ?? []).map((p) => p.name),
+      ...detectedPlaceCandidates,
     ]
       .map((s) => s.trim())
       .filter((s) => s.length >= 3);
@@ -375,7 +403,7 @@ export default function BookPreviewView({
     if (candidates.length === 0) {
       setIsGeocodingPlaces(false);
       setPlaceError(
-        'Scrivi il nome di una città, paese o quartiere qui sopra (es. Napoli, Roma, Trastevere) oppure premi prima «Riordina fatti, date e persone».'
+        'Scrivi il nome di una città, paese o quartiere qui sopra (es. Napoli, Roma, Trastevere) oppure racconta un luogo nei tuoi ricordi.'
       );
       return;
     }
@@ -427,18 +455,22 @@ export default function BookPreviewView({
       });
       const data = (await res.json()) as {
         insight?: WikipediaInsight | null;
+        wikidata?: WikidataInsight[];
         error?: string;
       };
       if (!res.ok || data.error) {
         setWikiError(data.error || 'Impossibile consultare Wikipedia Italia ora.');
+        setWikidataInsights([]);
         return;
       }
-      if (!data.insight) {
+      const nextWikidata = Array.isArray(data.wikidata) ? data.wikidata : [];
+      setWikidataInsights(nextWikidata);
+      if (!data.insight && nextWikidata.length === 0) {
         setWikiInsight(null);
-        setWikiError(`Nessuna voce trovata su Wikipedia Italia per «${q}».`);
+        setWikiError(`Nessuna voce trovata su Wikipedia o Wikidata Italia per «${q}».`);
         return;
       }
-      setWikiInsight(data.insight);
+      setWikiInsight(data.insight ?? null);
     } catch {
       setWikiError('Connessione assente durante la ricerca su Wikipedia.');
     } finally {
@@ -855,6 +887,17 @@ export default function BookPreviewView({
                           </span>
                         </button>
 
+                        {onOpenPhotoForChapter && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenPhotoForChapter(activeChapter.id)}
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE] sm:text-sm"
+                          >
+                            <Camera className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                            <span>Allega foto di famiglia</span>
+                          </button>
+                        )}
+
                         {activeChapter.status !== 'approvata' && (
                           <button
                             type="button"
@@ -984,6 +1027,59 @@ export default function BookPreviewView({
                             </p>
                           )}
                         </div>
+
+                        {activeChapterPhotos.length > 0 && (
+                          <div className="mt-7 space-y-3 border-t border-[#EBE6DF] pt-5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <Camera className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                                <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+                                  Album di famiglia del capitolo ({activeChapterPhotos.length})
+                                </p>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                              {activeChapterPhotos.map((photo) => (
+                                <figure
+                                  key={photo.id}
+                                  className="overflow-hidden rounded-xl border border-[#E6DFD8] bg-[#FAF9F5]"
+                                >
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={photo.dataUrl}
+                                    alt={photo.title}
+                                    className="h-48 w-full object-cover"
+                                  />
+                                  <figcaption className="space-y-1.5 p-3.5">
+                                    <div className="flex items-start justify-between gap-2">
+                                      <p className="font-serif text-base font-medium text-[#141413]">
+                                        {photo.title}
+                                      </p>
+                                      {onDeleteChapterPhoto && (
+                                        <button
+                                          type="button"
+                                          onClick={() => void onDeleteChapterPhoto(photo.id)}
+                                          aria-label={`Rimuovi foto ${photo.title}`}
+                                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#6C6A64] hover:bg-[#FDF2F2] hover:text-[#A63535]"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                        </button>
+                                      )}
+                                    </div>
+                                    {photo.eraOrPlaceHint && (
+                                      <p className="text-xs font-medium text-[#A9583E]">
+                                        {photo.eraOrPlaceHint}
+                                      </p>
+                                    )}
+                                    <p className="text-sm leading-relaxed text-[#3D3D3A]">
+                                      {photo.caption}
+                                    </p>
+                                  </figcaption>
+                                </figure>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </>
                     )}
 
@@ -1611,18 +1707,114 @@ export default function BookPreviewView({
             </div>
           )}
 
-          {/* Mappa dei Ricordi (OpenStreetMap gratuita) + Verifica storica Wikipedia Italia */}
+          {/* Scheda automatica istantanea: Persone e Anni del tuo Libro */}
+          {(localHints.people.length > 0 || localHints.years.length > 0) && (
+            <div className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE6DF] pb-3">
+                <div>
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#2E6B46]">
+                    Estratto automatico dai tuoi testi
+                  </p>
+                  <h3 className="font-serif text-xl font-normal text-[#141413]">
+                    Persone e Anni del tuo Libro
+                  </h3>
+                </div>
+                <span className="font-mono text-xs text-[#6C6A64] tabular-nums">
+                  {localHints.people.length} legami · {localHints.years.length} anni
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <div>
+                  <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[#141413]">
+                    <Users className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                    <span>Persone e familiari citati</span>
+                  </p>
+                  {localHints.people.length === 0 ? (
+                    <p className="text-sm text-[#6C6A64]">
+                      Nomina genitori, nonni, amici o parenti nei ricordi per vederli qui in automatico.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {localHints.people.map((person) => (
+                        <li
+                          key={person.name}
+                          className="flex items-start justify-between gap-2 rounded-lg border border-[#EBE6DF] bg-[#FAF9F5] px-3 py-2 text-sm"
+                        >
+                          <div>
+                            <p className="font-medium text-[#141413]">{person.name}</p>
+                            <p className="text-xs text-[#6C6A64]">
+                              Citato in: {person.sources.join(', ')}
+                            </p>
+                          </div>
+                          <span className="shrink-0 font-mono text-xs text-[#A9583E] tabular-nums">
+                            {person.mentions}x
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div>
+                  <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[#141413]">
+                    <Calendar className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                    <span>Anni individuati nella storia</span>
+                  </p>
+                  {localHints.years.length === 0 ? (
+                    <p className="text-sm text-[#6C6A64]">
+                      Quando nomini un anno (es. 1968, 1982) lo aggiungo subito alla tua linea del tempo.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {localHints.years.map((item) => (
+                        <li
+                          key={item.year}
+                          className="rounded-lg border border-[#EBE6DF] bg-[#FAF9F5] px-3 py-2 text-sm"
+                        >
+                          <p className="font-mono text-xs font-semibold text-[#A9583E] tabular-nums">
+                            {item.year} · {item.sourceTitle}
+                          </p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-[#3D3D3A]">
+                            {item.excerpt}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Mappa dei Ricordi (OpenStreetMap + Leaflet gratuita) + Verifica storica Wikipedia & Wikidata Italia */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {/* Mappa dei Ricordi */}
             <div className="space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
-              <div className="flex items-center gap-2 border-b border-[#EBE6DF] pb-2.5">
-                <MapPin className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
-                <h3 className="font-serif text-xl font-normal text-[#141413]">
-                  Mappa dei Ricordi (OpenStreetMap)
-                </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE6DF] pb-2.5">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                  <h3 className="font-serif text-xl font-normal text-[#141413]">
+                    Mappa dei Ricordi (Leaflet &amp; OpenStreetMap)
+                  </h3>
+                </div>
+                {detectedPlaceCandidates.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={isGeocodingPlaces}
+                    onClick={() => {
+                      const joined = detectedPlaceCandidates.slice(0, 6).join(', ');
+                      setPlaceInput(joined);
+                      void handleGeocodePlaces(joined);
+                    }}
+                    className="min-h-[34px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#A9583E] hover:border-[#CC785C] disabled:opacity-50"
+                  >
+                    Trova luoghi dai ricordi
+                  </button>
+                )}
               </div>
               <p className="text-sm text-[#6C6A64]">
-                Inserisci città, paesi o quartieri del tuo libro separati da virgola, oppure cercali in automatico dall’elenco sopra.
+                Inserisci città, paesi o quartieri del tuo libro separati da virgola, oppure estraili automaticamente dai tuoi ricordi.
               </p>
 
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -1665,15 +1857,6 @@ export default function BookPreviewView({
 
               {placeMarkers.length > 0 && (() => {
                 const activeMarker = placeMarkers[selectedPlaceIdx] ?? placeMarkers[0];
-                const d = 0.08;
-                const bbox = `${(activeMarker.lon - d).toFixed(4)},${(
-                  activeMarker.lat - d
-                ).toFixed(4)},${(activeMarker.lon + d).toFixed(4)},${(
-                  activeMarker.lat + d
-                ).toFixed(4)}`;
-                const embedSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(
-                  bbox
-                )}&layer=mapnik&marker=${activeMarker.lat.toFixed(5)},${activeMarker.lon.toFixed(5)}`;
                 return (
                   <div className="space-y-3">
                     <div className="flex flex-wrap gap-1.5">
@@ -1688,19 +1871,16 @@ export default function BookPreviewView({
                               : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:border-[#CC785C]'
                           }`}
                         >
-                          {m.label}
+                          {idx + 1}. {m.label}
                         </button>
                       ))}
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-[#E6DFD8]">
-                      <iframe
-                        title={`Mappa di ${activeMarker.label}`}
-                        src={embedSrc}
-                        className="h-[220px] w-full border-0"
-                        loading="lazy"
-                      />
-                    </div>
+                    <MemoryMapLeaflet
+                      markers={placeMarkers}
+                      selectedIndex={selectedPlaceIdx}
+                      onSelectMarker={setSelectedPlaceIdx}
+                    />
 
                     <div className="flex items-center justify-between gap-2 text-xs text-[#6C6A64]">
                       <span className="truncate">{activeMarker.displayName}</span>
@@ -1710,7 +1890,7 @@ export default function BookPreviewView({
                         rel="noopener noreferrer"
                         className="inline-flex shrink-0 items-center gap-1 font-medium text-[#A9583E] underline"
                       >
-                        <span>Apri mappa intera</span>
+                        <span>Apri su OpenStreetMap</span>
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
                       </a>
                     </div>
@@ -1719,16 +1899,16 @@ export default function BookPreviewView({
               })()}
             </div>
 
-            {/* Wikipedia Italia Storica */}
+            {/* Wikipedia & Wikidata Italia Storica */}
             <div className="space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
               <div className="flex items-center gap-2 border-b border-[#EBE6DF] pb-2.5">
                 <Globe className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
                 <h3 className="font-serif text-xl font-normal text-[#141413]">
-                  Verifica su Wikipedia Italia
+                  Verifica su Wikipedia &amp; Wikidata Italia
                 </h3>
               </div>
               <p className="text-sm text-[#6C6A64]">
-                Controlla in un secondo l’anno di un evento, una canzone, un luogo o un personaggio storico citato nei tuoi ricordi.
+                Controlla gratuitamente date storiche, grafia dei luoghi, canzoni o personaggi citati nei tuoi ricordi.
               </p>
 
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -1812,6 +1992,31 @@ export default function BookPreviewView({
                     <span>Leggi scheda completa su Wikipedia Italia</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
+                </div>
+              )}
+
+              {wikidataInsights.length > 0 && (
+                <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+                    Voci correlate su Wikidata Italia
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {wikidataInsights.map((wd) => (
+                      <li key={wd.id} className="text-xs leading-relaxed">
+                        <a
+                          href={wd.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-[#141413] underline underline-offset-2 hover:text-[#A9583E]"
+                        >
+                          {wd.label} ({wd.id})
+                        </a>
+                        {wd.description ? (
+                          <span className="text-[#6C6A64]"> — {wd.description}</span>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>

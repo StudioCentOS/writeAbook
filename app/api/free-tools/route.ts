@@ -3,6 +3,7 @@ import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
 import {
   checkItalianTextWithLanguageTool,
+  fetchWikidataItalianInsights,
   fetchWikipediaItalianSummary,
   geocodeItalianPlaces,
   type PhotoMemoryPromptResult,
@@ -70,11 +71,19 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      const insights = (
-        await Promise.all(cleanQueries.map((q) => fetchWikipediaItalianSummary(q)))
-      ).filter((item): item is NonNullable<typeof item> => Boolean(item));
+      const [insightsRaw, wikidata] = await Promise.all([
+        Promise.all(cleanQueries.map((q) => fetchWikipediaItalianSummary(q))),
+        fetchWikidataItalianInsights(cleanQueries[0]),
+      ]);
+      const insights = insightsRaw.filter(
+        (item): item is NonNullable<typeof item> => Boolean(item)
+      );
 
-      return NextResponse.json({ insights });
+      return NextResponse.json({
+        insight: insights[0] ?? null,
+        insights,
+        wikidata,
+      });
     }
 
     if (action === 'geocode_places') {

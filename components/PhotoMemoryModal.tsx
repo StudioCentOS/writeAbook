@@ -3,24 +3,35 @@
 import React, { useState } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   Camera,
   CheckCircle2,
   Loader2,
   Sparkles,
+  Volume2,
   X,
 } from 'lucide-react';
-import type { IdeaNote } from '@/lib/editorial';
+import type { BookChapter, IdeaNote } from '@/lib/editorial';
 import type { PhotoMemoryPromptResult } from '@/lib/freeEditorialTools';
 import MobileVoiceComposer from './MobileVoiceComposer';
+
+export interface PhotoSavePayload {
+  idea: Omit<IdeaNote, 'id' | 'createdAt'>;
+  alsoCreateChapter: boolean;
+  attachToChapterId?: string;
+  photoDataUrl?: string;
+  eraOrPlaceHint?: string;
+}
 
 interface PhotoMemoryModalProps {
   isOpen: boolean;
   bookTitle: string;
+  chapters?: BookChapter[];
+  defaultChapterId?: string | null;
   onClose: () => void;
-  onSaveMemory: (
-    idea: Omit<IdeaNote, 'id' | 'createdAt'>,
-    alsoCreateChapter: boolean
-  ) => Promise<void>;
+  onSaveMemory: (payload: PhotoSavePayload) => Promise<void>;
+  onSpeakText?: (text: string, itemId: string) => void;
+  speakingItemId?: string | null;
   largeTextMode?: boolean;
 }
 
@@ -62,8 +73,12 @@ async function compressImageToJpegBase64(
 export default function PhotoMemoryModal({
   isOpen,
   bookTitle,
+  chapters = [],
+  defaultChapterId = null,
   onClose,
   onSaveMemory,
+  onSpeakText,
+  speakingItemId = null,
   largeTextMode = false,
 }: PhotoMemoryModalProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -74,9 +89,14 @@ export default function PhotoMemoryModal({
   const [memoryTitle, setMemoryTitle] = useState('');
   const [storyText, setStoryText] = useState('');
   const [alsoChapter, setAlsoChapter] = useState(false);
+  const [chapterOverride, setChapterOverride] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const selectedChapterId = chapterOverride !== null ? chapterOverride : defaultChapterId || '';
+
+  const sortedChapters = [...chapters].sort((a, b) => a.order - b.order);
 
   const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -129,17 +149,25 @@ export default function PhotoMemoryModal({
       const prefix = analysis?.visualSummary
         ? `[Ricordo fotografico: ${analysis.visualSummary}]\n\n`
         : '[Ricordo fotografico]\n\n';
-      await onSaveMemory(
-        {
+      await onSaveMemory({
+        idea: {
           title: memoryTitle.trim() || 'Ricordo da fotografia',
           content: `${prefix}${cleanStory}`,
           category: 'ricordo',
           factType: 'ricordo_personale',
         },
-        alsoChapter
+        alsoCreateChapter: alsoChapter && !selectedChapterId,
+        attachToChapterId: selectedChapterId || undefined,
+        photoDataUrl: previewUrl || undefined,
+        eraOrPlaceHint: analysis?.eraOrPlaceHint || undefined,
+      });
+      setSavedNotice(
+        selectedChapterId
+          ? 'Foto e didascalia allegate al capitolo!'
+          : 'Ricordo fotografico salvato nel tuo libro!'
       );
-      setSavedNotice('Ricordo salvato nel tuo libro!');
       setStoryText('');
+      setChapterOverride(null);
       window.setTimeout(() => {
         setSavedNotice(null);
         onClose();
@@ -167,15 +195,18 @@ export default function PhotoMemoryModal({
               id="photo-memory-title"
               className="font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413] sm:text-[28px]"
             >
-              Racconta un Ricordo da una Foto
+              Foto di Famiglia &amp; Ricordo a Voce
             </h2>
             <p className="mt-1 text-sm text-[#6C6A64]">
-              Scegli una vecchia foto di famiglia: guardiamola insieme e raccontami chi c’è e cosa è successo quel giorno.
+              Scegli una vecchia foto di famiglia: guardiamola insieme, rispondi a voce e allegala al tuo capitolo con didascalia.
             </p>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              setChapterOverride(null);
+              onClose();
+            }}
             aria-label="Chiudi finestra foto ricordo"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E6DFD8] bg-white text-[#141413] hover:bg-[#EFE9DE]"
           >
@@ -242,9 +273,32 @@ export default function PhotoMemoryModal({
                       </p>
                     )}
                     <div className="space-y-1.5 border-t border-[#EBE6DF] pt-2">
-                      <p className="text-xs font-medium uppercase tracking-wider text-[#6C6A64]">
-                        Puoi rispondere a voce a queste domande:
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-medium uppercase tracking-wider text-[#6C6A64]">
+                          Rispondi a voce a queste domande:
+                        </p>
+                        {onSpeakText && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSpeakText(
+                                `${analysis.visualSummary} ${analysis.questions.join(' ')}`,
+                                'photo-questions'
+                              )
+                            }
+                            className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs font-medium ${
+                              speakingItemId === 'photo-questions'
+                                ? 'border-[#CC785C] bg-[#CC785C] text-white'
+                                : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413]'
+                            }`}
+                          >
+                            <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {speakingItemId === 'photo-questions' ? 'Ferma' : 'Ascolta'}
+                            </span>
+                          </button>
+                        )}
+                      </div>
                       <ul className="list-disc space-y-1 pl-4 text-sm text-[#3D3D3A]">
                         {analysis.questions.map((q, idx) => (
                           <li key={idx}>{q}</li>
@@ -263,21 +317,48 @@ export default function PhotoMemoryModal({
 
           {previewUrl && (
             <div className="space-y-3">
-              <div>
-                <label
-                  htmlFor="photo-memory-title-input"
-                  className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm"
-                >
-                  Titolo di questo ricordo
-                </label>
-                <input
-                  id="photo-memory-title-input"
-                  type="text"
-                  value={memoryTitle}
-                  onChange={(e) => setMemoryTitle(e.target.value)}
-                  placeholder="Es. Estate a Capri con mamma e papà"
-                  className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-white px-3.5 py-2 text-sm text-[#141413]"
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="photo-memory-title-input"
+                    className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm"
+                  >
+                    Titolo / Didascalia breve
+                  </label>
+                  <input
+                    id="photo-memory-title-input"
+                    type="text"
+                    value={memoryTitle}
+                    onChange={(e) => setMemoryTitle(e.target.value)}
+                    placeholder="Es. Estate a Capri con mamma e papà"
+                    className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-white px-3.5 py-2 text-sm text-[#141413]"
+                  />
+                </div>
+
+                {sortedChapters.length > 0 && (
+                  <div>
+                    <label
+                      htmlFor="photo-chapter-select"
+                      className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#141413] sm:text-sm"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-[#A9583E]" aria-hidden="true" />
+                      <span>Allega la foto a un capitolo</span>
+                    </label>
+                    <select
+                      id="photo-chapter-select"
+                      value={selectedChapterId}
+                      onChange={(e) => setChapterOverride(e.target.value)}
+                      className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-white px-3 py-2 text-sm text-[#141413]"
+                    >
+                      <option value="">Salva solo tra i ricordi (o crea nuovo capitolo)</option>
+                      {sortedChapters.map((ch) => (
+                        <option key={ch.id} value={ch.id}>
+                          Cap. {ch.order}: {ch.title}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
 
               <MobileVoiceComposer
@@ -287,20 +368,24 @@ export default function PhotoMemoryModal({
                 onSubmit={() => void handleSave()}
                 isSubmitting={isSaving}
                 placeholder="Tocca «Tocca e Parla» per raccontare questa foto a voce..."
-                submitLabel="Salva ricordo nel libro"
+                submitLabel={
+                  selectedChapterId ? 'Salva ricordo e allega foto' : 'Salva ricordo nel libro'
+                }
                 largeTextMode={largeTextMode}
               />
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-[#141413]">
-                <input
-                  type="checkbox"
-                  checked={alsoChapter}
-                  onChange={(e) => setAlsoChapter(e.target.checked)}
-                  className="h-4 w-4 accent-[#CC785C]"
-                />
-                <Sparkles className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
-                <span>Trasforma anche subito questo ricordo in una bozza di capitolo</span>
-              </label>
+              {!selectedChapterId && (
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-[#141413]">
+                  <input
+                    type="checkbox"
+                    checked={alsoChapter}
+                    onChange={(e) => setAlsoChapter(e.target.checked)}
+                    className="h-4 w-4 accent-[#CC785C]"
+                  />
+                  <Sparkles className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                  <span>Trasforma anche subito questo ricordo in una bozza di capitolo</span>
+                </label>
+              )}
             </div>
           )}
         </div>

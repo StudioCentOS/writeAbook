@@ -7,7 +7,11 @@ import {
   buildProjectExportText,
   type ProjectState,
 } from '@/lib/editorial';
-import { buildBookDocxBlob, buildBookEpubBlob } from '@/lib/bookExportFormats';
+import {
+  buildBookDocxBlob,
+  buildBookEpubBlob,
+  buildMarkdownVaultZipBlob,
+} from '@/lib/bookExportFormats';
 import { sanitizeDriveFilenamePart } from '@/lib/googleDrive';
 import { printHtmlDocumentSafely } from '@/lib/printBook';
 
@@ -27,7 +31,7 @@ export default function ExportModal({
   const [format, setFormat] = useState<'txt' | 'md'>('txt');
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
-  const [downloadingExt, setDownloadingExt] = useState<'docx' | 'epub' | null>(null);
+  const [downloadingExt, setDownloadingExt] = useState<'docx' | 'epub' | 'zip' | null>(null);
 
   if (!isOpen) return null;
 
@@ -66,19 +70,24 @@ export default function ExportModal({
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadBinary = async (ext: 'docx' | 'epub') => {
+  const handleDownloadBinary = async (ext: 'docx' | 'epub' | 'zip') => {
     setDownloadingExt(ext);
     setCopyError(null);
     try {
       const blob =
         ext === 'epub'
           ? await buildBookEpubBlob(projectState, coverDataUrl)
-          : await buildBookDocxBlob(projectState);
+          : ext === 'zip'
+            ? await buildMarkdownVaultZipBlob(projectState, coverDataUrl)
+            : await buildBookDocxBlob(projectState);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const dateStamp = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `${fileSlug}-${dateStamp}.${ext}`;
+      a.download =
+        ext === 'zip'
+          ? `${fileSlug}-backup-vault-${dateStamp}.zip`
+          : `${fileSlug}-${dateStamp}.${ext}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -234,6 +243,20 @@ export default function ExportModal({
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>.md</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleDownloadBinary('zip')}
+              disabled={downloadingExt !== null}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE] disabled:opacity-50"
+            >
+              {downloadingExt === 'zip' ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#2E6B46]" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+              )}
+              <span>Backup Vault (.zip)</span>
             </button>
           </div>
         </div>

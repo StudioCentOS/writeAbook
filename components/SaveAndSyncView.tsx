@@ -6,6 +6,7 @@ import {
   BookCheck,
   BookMarked,
   BookOpenCheck,
+  Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -44,7 +45,13 @@ import {
 } from '@/lib/editorial';
 import { type LinkedGoogleDriveInfo } from '@/lib/googleDrive';
 import { type NotebookLmNotebookSummary } from '@/lib/notebooklmMcp';
-import { buildBookDocxBlob, buildBookEpubBlob } from '@/lib/bookExportFormats';
+import {
+  buildBookDocxBlob,
+  buildBookEpubBlob,
+  buildGoogleCalendarReminderUrl,
+  buildMarkdownVaultZipBlob,
+  buildWritingReminderIcs,
+} from '@/lib/bookExportFormats';
 import { printHtmlDocumentSafely } from '@/lib/printBook';
 import PWAInstallButton from './PWAInstallButton';
 
@@ -128,11 +135,17 @@ export default function SaveAndSyncView({
   onOpenFileImport,
 }: SaveAndSyncViewProps) {
   const [showHelperTools, setShowHelperTools] = useState(false);
-  const [copiedMode, setCopiedMode] = useState<'all' | 'sources' | 'mcp' | null>(null);
+  const [showMcpConfig, setShowMcpConfig] = useState(false);
+  const [copiedMode, setCopiedMode] = useState<'all' | 'sources' | 'mcp' | 'mcp-config' | null>(null);
   const [copiedKdpField, setCopiedKdpField] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
   const [printMessage, setPrintMessage] = useState<string | null>(null);
-  const [downloadingFormat, setDownloadingFormat] = useState<'docx' | 'epub' | null>(null);
+  const [downloadingFormat, setDownloadingFormat] = useState<'docx' | 'epub' | 'zip' | null>(null);
+  const [reminderDays, setReminderDays] = useState<('TU' | 'FR' | 'MO' | 'WE' | 'TH' | 'SA' | 'SU')[]>([
+    'TU',
+    'FR',
+  ]);
+  const [reminderHour, setReminderHour] = useState<number>(10);
   const [collabEmail, setCollabEmail] = useState('');
   const [confirmDeleteIdeaId, setConfirmDeleteIdeaId] = useState<string | null>(null);
   const [selectedNotebookName, setSelectedNotebookName] = useState<string>('');
@@ -208,7 +221,7 @@ export default function SaveAndSyncView({
     }
   };
 
-  const handleDownloadRichFormat = async (format: 'docx' | 'epub') => {
+  const handleDownloadRichFormat = async (format: 'docx' | 'epub' | 'zip') => {
     setDownloadingFormat(format);
     setPrintMessage(null);
     try {
@@ -216,11 +229,13 @@ export default function SaveAndSyncView({
       const blob =
         format === 'epub'
           ? await buildBookEpubBlob(projectState, coverDataUrl)
-          : await buildBookDocxBlob(projectState);
+          : format === 'zip'
+            ? await buildMarkdownVaultZipBlob(projectState, coverDataUrl)
+            : await buildBookDocxBlob(projectState);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${slug}.${format}`;
+      a.download = format === 'zip' ? `${slug}-markdown-vault.zip` : `${slug}.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -234,17 +249,58 @@ export default function SaveAndSyncView({
     }
   };
 
+  const mcpEndpoint =
+    typeof window !== 'undefined' ? `${window.location.origin}/api/mcp` : '/api/mcp';
+
+  const mcpClientConfigJson = JSON.stringify(
+    {
+      mcpServers: {
+        'il-mio-libro': {
+          url: mcpEndpoint,
+          transport: 'http',
+        },
+      },
+    },
+    null,
+    2
+  );
+
   const handleCopyMcpEndpoint = async () => {
     setClipboardError(null);
-    const endpoint =
-      typeof window !== 'undefined' ? `${window.location.origin}/api/mcp` : '/api/mcp';
     try {
-      await navigator.clipboard.writeText(endpoint);
+      await navigator.clipboard.writeText(mcpEndpoint);
       setCopiedMode('mcp');
       window.setTimeout(() => setCopiedMode(null), 2600);
     } catch {
-      setClipboardError('Indirizzo MCP: ' + endpoint);
+      setClipboardError('Indirizzo MCP: ' + mcpEndpoint);
     }
+  };
+
+  const handleCopyMcpConfig = async () => {
+    setClipboardError(null);
+    try {
+      await navigator.clipboard.writeText(mcpClientConfigJson);
+      setCopiedMode('mcp-config');
+      window.setTimeout(() => setCopiedMode(null), 2600);
+    } catch {
+      setClipboardError('Copia manuale richiesta per la configurazione MCP.');
+    }
+  };
+
+  const bookDisplayTitle = getDisplayBookTitle(reg.bookWorkingTitle);
+  const calendarUrl = buildGoogleCalendarReminderUrl({
+    bookTitle: bookDisplayTitle,
+    hour: reminderHour,
+    days: reminderDays,
+  });
+
+  const toggleReminderDay = (day: 'TU' | 'FR' | 'MO' | 'WE' | 'TH' | 'SA' | 'SU') => {
+    setReminderDays((prev) => {
+      if (prev.includes(day)) {
+        return prev.length > 1 ? prev.filter((d) => d !== day) : prev;
+      }
+      return [...prev, day];
+    });
   };
 
   const handleAddCollab = async (e: React.FormEvent) => {
@@ -465,6 +521,100 @@ export default function SaveAndSyncView({
         </div>
       </section>
 
+      {/* 2b. Promemoria gentile su Google Calendar / iOS / Outlook */}
+      <section className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+          <div className="flex-1">
+            <h2 className="font-serif text-xl font-normal tracking-[-0.015em] text-[#141413] sm:text-2xl">
+              Promemoria gentile per raccontare 10 minuti
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-[#6C6A64] sm:text-[15px]">
+              Scegli i giorni preferiti e aggiungi un piccolo appuntamento su Google Calendar (oppure scarica il promemoria per telefono iPhone/Android): bastano 10 minuti di ricordi a voce.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {(
+            [
+              { code: 'MO', label: 'Lun' },
+              { code: 'TU', label: 'Mar' },
+              { code: 'WE', label: 'Mer' },
+              { code: 'TH', label: 'Gio' },
+              { code: 'FR', label: 'Ven' },
+              { code: 'SA', label: 'Sab' },
+              { code: 'SU', label: 'Dom' },
+            ] as const
+          ).map((d) => {
+            const active = reminderDays.includes(d.code);
+            return (
+              <button
+                key={d.code}
+                type="button"
+                onClick={() => toggleReminderDay(d.code)}
+                aria-pressed={active}
+                className={`min-h-[40px] rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+                  active
+                    ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
+                    : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:border-[#CC785C]'
+                }`}
+              >
+                {d.label}
+              </button>
+            );
+          })}
+
+          <label htmlFor="reminder-hour-select" className="sr-only">
+            Orario del promemoria
+          </label>
+          <select
+            id="reminder-hour-select"
+            value={reminderHour}
+            onChange={(e) => setReminderHour(Number(e.target.value))}
+            className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413]"
+          >
+            {[9, 10, 11, 15, 16, 17, 18, 20].map((h) => (
+              <option key={h} value={h}>
+                Ore {String(h).padStart(2, '0')}:00
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <a
+            href={calendarUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#B8674C]"
+          >
+            <Calendar className="h-4 w-4" aria-hidden="true" />
+            <span>Aggiungi a Google Calendar</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+
+          <button
+            type="button"
+            onClick={() =>
+              handleDownloadText(
+                buildWritingReminderIcs({
+                  bookTitle: bookDisplayTitle,
+                  hour: reminderHour,
+                  days: reminderDays,
+                }),
+                `promemoria-${getBookFileSlug(reg.bookWorkingTitle)}.ics`,
+                'text/calendar;charset=utf-8'
+              )
+            }
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+          >
+            <Download className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+            <span>Scarica promemoria (.ics)</span>
+          </button>
+        </div>
+      </section>
+
       {/* 3. Cassetto chiuso di default: Opzioni avanzate (per un familiare o aiutante) */}
       <section className="rounded-2xl border border-[#E6DFD8] bg-[#FAF9F5] p-4 sm:p-5">
         <button
@@ -557,6 +707,25 @@ export default function SaveAndSyncView({
                     <span>Aggiungi foto di pagine o file</span>
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadRichFormat('zip')}
+                  disabled={downloadingFormat !== null}
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-60 sm:col-span-2"
+                >
+                  {downloadingFormat === 'zip' ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin text-[#2E6B46]" aria-hidden="true" />
+                      <span>Preparo Backup Markdown Vault (.zip)...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4 shrink-0 text-[#2E6B46]" aria-hidden="true" />
+                      <span>Scarica Backup Completo Markdown Vault (.zip)</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               {clipboardError && (
@@ -1280,38 +1449,82 @@ export default function SaveAndSyncView({
             </div>
 
             {/* Endpoint MCP gratuito per assistenti e strumenti di famiglia */}
-            <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
+            <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
                     Connessione MCP standard per assistenti esterni
                   </h3>
                   <p className="mt-1 text-sm text-[#6C6A64]">
-                    Un familiare esperto o un’app compatibile MCP può leggere i dati del libro inviati a{' '}
+                    Client compatibili MCP (es. Claude Desktop o Gemini CLI) possono collegarsi gratuitamente a{' '}
                     <code className="rounded bg-[#F5F0E8] px-1.5 py-0.5 font-mono text-xs text-[#141413]">
                       /api/mcp
-                    </code>
-                    .
+                    </code>{' '}
+                    con 6 tool pronti: <span className="font-mono text-xs">get_book_overview</span>,{' '}
+                    <span className="font-mono text-xs">list_chapters</span>,{' '}
+                    <span className="font-mono text-xs">read_chapter</span>,{' '}
+                    <span className="font-mono text-xs">search_memories</span>,{' '}
+                    <span className="font-mono text-xs">add_voice_note</span>,{' '}
+                    <span className="font-mono text-xs">export_manuscript_markdown</span>.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleCopyMcpEndpoint()}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
-                >
-                  {copiedMode === 'mcp' ? (
-                    <>
-                      <Check className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
-                      <span>Indirizzo copiato</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-4 w-4" aria-hidden="true" />
-                      <span>Copia indirizzo MCP</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyMcpEndpoint()}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                  >
+                    {copiedMode === 'mcp' ? (
+                      <>
+                        <Check className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                        <span>Indirizzo copiato</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" aria-hidden="true" />
+                        <span>Copia indirizzo MCP</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowMcpConfig((prev) => !prev)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                  >
+                    <span>{showMcpConfig ? 'Nascondi JSON' : 'Configurazione client'}</span>
+                  </button>
+                </div>
               </div>
+
+              {showMcpConfig && (
+                <div className="space-y-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#6C6A64]">
+                      Snippet JSON per Claude Desktop / Gemini CLI
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyMcpConfig()}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-white px-2.5 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                    >
+                      {copiedMode === 'mcp-config' ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[#2E6B46]" aria-hidden="true" />
+                          <span>JSON copiato</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Copia JSON</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="overflow-x-auto rounded-lg border border-[#E6DFD8] bg-white p-3 font-mono text-xs text-[#141413]">
+                    {mcpClientConfigJson}
+                  </pre>
+                </div>
+              )}
             </div>
 
             {/* Ricomincia progetto da capo */}

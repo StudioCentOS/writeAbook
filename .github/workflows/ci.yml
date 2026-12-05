@@ -23,7 +23,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Run ESLint
+      - name: Run TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Run ESLint (including Firestore security rules)
         run: npm run lint
 
       - name: Run unit tests
@@ -33,3 +36,30 @@ jobs:
         env:
           NODE_ENV: production
         run: npm run build
+
+  deploy-firestore-rules:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Deploy Firestore security rules when FIREBASE_SERVICE_ACCOUNT is configured
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT secret not configured; skipping automatic Firestore rules deployment."
+            exit 0
+          fi
+          npm install --no-save firebase-tools
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > /tmp/firebase-sa.json
+          export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
+          npx firebase deploy --only firestore:rules --project gen-lang-client-0085047180 --non-interactive
+          rm -f /tmp/firebase-sa.json
