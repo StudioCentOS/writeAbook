@@ -27,8 +27,8 @@ La configurazione del progetto cloud è necessaria prima di invitare utenti este
 
 1. In **Firebase Console → Authentication → Sign-in method**, abilita il provider Google. Aggiungi il dominio di produzione e i domini Preview effettivamente usati a **Authorized domains**.
 2. Verifica che il progetto Firebase abbia Cloud Firestore inizializzato e che le regole del repository siano distribuite.
-3. In Google Cloud abilita **Google Drive API** e **Gemini Notebook API** nel progetto collegato a Firebase.
-4. Configura la schermata di consenso OAuth e gli utenti di test o la pubblicazione dell'app. Registra gli scope richiesti dal client:
+3. In Google Cloud abilita **Google Drive API** e **Gemini Notebook API** (servizio `notebook.googleapis.com`) nel progetto collegato.
+4. Configura la schermata di consenso OAuth e gli utenti di test o la pubblicazione dell'app. Completa gli eventuali passaggi di verifica richiesti da Google per gli scope utilizzati. Registra gli scope richiesti dal client:
    - `https://www.googleapis.com/auth/drive.file`
    - `https://www.googleapis.com/auth/notebook`
 5. Verifica il flusso con un account Google personale autorizzato. La Gemini Notebook API in Public Preview non supporta gli account Google Workspace; l'utente deve avere aperto almeno una volta NotebookLM con lo stesso account.
@@ -36,6 +36,8 @@ La configurazione del progetto cloud è necessaria prima di invitare utenti este
 Il client Firebase richiede questi scope durante l'accesso Google. Google mostra il consenso e ogni utente può rifiutare i permessi opzionali. L'app non può concederli al posto dell'utente. `drive.file` limita l'accesso ai file creati dall'app o scelti/condivisi con essa, non concede accesso indiscriminato a tutto Drive.
 
 Il login Firebase e i permessi Google sono due autorizzazioni distinte. Se l'utente accede a Firebase ma rifiuta i permessi Google, può iniziare il libro; Drive e NotebookLM restano disattivati finché non autorizza il collegamento.
+
+Il collegamento a Gemini Notebook usa il server MCP `https://notebook.googleapis.com/mcp` con protocollo `2026-07-28`. Le chiamate inviano `MCP-Protocol-Version`, `Mcp-Method` e, per `tools/call`, `Mcp-Name` e i metadati di versione richiesti dal server. Con il token OAuth dell'utente non viene inviato `x-goog-user-project`, che Google richiede per il flusso ADC.
 
 ## Identità, dati e autorizzazioni
 
