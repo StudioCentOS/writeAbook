@@ -43,6 +43,12 @@ The client still renders the working copy and submits the book ID. It cannot rep
 
 The \`add_voice_note\` MCP tool returns a validated proposal. It does not write a source document to Firestore. A durable write must be a separate, authenticated operation with an explicit user approval record, ownership check, optimistic revision check and audit event.
 
+### Dynamic editorial skills
+
+The in-process editorial agent now selects a bounded set of versioned skill instructions from the request intent. The baseline skills enforce author-first interaction and source provenance; optional skills cover life-story interviewing, voice-preserving editing, historical verification, editorial quality review, Gemini Notebook operations and KDP preflight.
+
+The resolver is deterministic and covered by unit tests. The selected skill instructions are injected into the agent system context for that request. The MCP server exposes the available skill registry through `list_editorial_skills`. These are application-owned skills, not remote third-party plugins and not claims that an external worker has been deployed.
+
 ## Not deployed by this change
 
 The following are architectural targets, not active production integrations:
