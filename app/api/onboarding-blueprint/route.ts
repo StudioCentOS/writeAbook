@@ -91,6 +91,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Dati di configurazione iniziale non validi.' }, { status: 400 });
     }
     const input = rawInput as OnboardingWizardInput;
+    const inputRecord = rawInput as Record<string, unknown>;
     const projectFormats = ['libro_singolo', 'saga', 'multi_capitolo'] as const;
     const coverThemes = ['lapis', 'avorio', 'bordeaux', 'bosco'] as const;
     const coverMotifs = ['penna', 'onde', 'bussola', 'ulivo', 'casa', 'nessuno'] as const;
@@ -129,7 +130,7 @@ export async function POST(req: NextRequest) {
       coverTagline: 400,
     };
     for (const [field, maxLength] of Object.entries(textFieldLimits)) {
-      const value = (input as Record<string, unknown>)[field];
+      const value = inputRecord[field];
       if (
         value !== undefined &&
         value !== null &&
