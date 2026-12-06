@@ -12,6 +12,19 @@ import {
   parseMcpStreamableResponse,
 } from './notebooklmMcp';
 
+test('NotebookLM titles include a stable per-book identity marker', () => {
+  const first = buildWriteAbookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718');
+  const second = buildWriteAbookNotebookTitle('Storie di famiglia', '1122334455667788');
+
+  assert.notEqual(first, second);
+  assert.match(first, /WBK-a1b2c3d4e5f60718$/);
+  assert.match(second, /WBK-1122334455667788$/);
+  assert.equal(
+    buildWriteAbookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718'),
+    first
+  );
+});
+
 test('parseMcpStreamableResponse parses plain JSON and SSE stream payloads cleanly', () => {
   const jsonEnv = parseMcpStreamableResponse(
     JSON.stringify({
