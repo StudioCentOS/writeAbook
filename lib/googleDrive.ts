@@ -27,10 +27,6 @@ export function escapeDriveQueryTerm(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
-export function buildDriveFolderNameQuery(folderName: string): string {
-  return `name = '${escapeDriveQueryTerm(folderName)}' and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
-}
-
 export function buildDriveFolderIdentityQuery(identityKey: string): string {
   return `appProperties has { key='${DRIVE_FOLDER_IDENTITY_PROPERTY}' and value='${escapeDriveQueryTerm(identityKey)}' } and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
 }
