@@ -539,6 +539,12 @@ export default function EditorialWorkspace() {
       );
     };
 
+    const markBookDataReady = () => {
+      if (latestBookDoc && hasChaptersSnap && hasIdeasSnap && hasMessagesSnap) {
+        setIsBookDataReady(true);
+      }
+    };
+
     const onSnapErr = (err: Error) => {
       setSyncError(formatFirestoreSyncErrorItalian(err));
     };
@@ -552,7 +558,7 @@ export default function EditorialWorkspace() {
         }
         latestBookDoc = snap.data() as BookProjectDocData;
         applySnapshotMerge();
-        setIsBookDataReady(true);
+        markBookDataReady();
       },
       onSnapErr
     );
@@ -580,6 +586,7 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
+        markBookDataReady();
       },
       onSnapErr
     );
@@ -600,6 +607,7 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
+        markBookDataReady();
       },
       onSnapErr
     );
@@ -620,6 +628,7 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
+        markBookDataReady();
       },
       onSnapErr
     );
