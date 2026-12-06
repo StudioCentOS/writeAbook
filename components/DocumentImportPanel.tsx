@@ -77,6 +77,28 @@ export default function DocumentImportPanel({
     try {
       const nextPrepared: PreparedImportFile[] = [];
       const errors: string[] = [];
+      let maxImportPayloadBytes = 2_500_000;
+
+      try {
+        const limitsResponse = await fetch('/api/analyze-files', {
+          method: 'GET',
+          cache: 'no-store',
+        });
+        if (limitsResponse.ok) {
+          const limits = (await limitsResponse.json()) as {
+            maxFileBytes?: number;
+          };
+          if (
+            typeof limits.maxFileBytes === 'number' &&
+            Number.isFinite(limits.maxFileBytes) &&
+            limits.maxFileBytes > 0
+          ) {
+            maxImportPayloadBytes = limits.maxFileBytes;
+          }
+        }
+      } catch {
+        // Usa il limite conservativo se il controllo capacità non è raggiungibile.
+      }
 
       for (const file of Array.from(fileList)) {
         if (queuedFiles.length + nextPrepared.length >= 8) {
@@ -85,6 +107,23 @@ export default function DocumentImportPanel({
         }
         try {
           const item = await prepareFileForBookAnalysis(file);
+          const payloadBytes =
+            item.kind === 'text'
+              ? new TextEncoder().encode(item.textContent || '').byteLength
+              : Math.max(
+                  0,
+                  Math.floor(((item.base64Data || '').length * 3) / 4) -
+                    ((item.base64Data || '').endsWith('==')
+                      ? 2
+                      : (item.base64Data || '').endsWith('=')
+                        ? 1
+                        : 0)
+                );
+          if (payloadBytes > maxImportPayloadBytes) {
+            throw new Error(
+              `Il contenuto di «${file.name}» supera il limite attivo di ${(maxImportPayloadBytes / (1024 * 1024)).toFixed(1)} MB. Per documenti più grandi serve abilitare il caricamento esteso nel progetto.`
+            );
+          }
           nextPrepared.push(item);
         } catch (err) {
           errors.push(
