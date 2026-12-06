@@ -1540,11 +1540,17 @@ export default function EditorialWorkspace() {
 
   const fetchNotebookListWithToken = async (token: string) => {
     try {
+      const firebaseIdToken = await auth.currentUser?.getIdToken();
+      if (!firebaseIdToken) {
+        setNotebookLmError('Accedi al tuo account per collegare Google NotebookLM.');
+        return;
+      }
       const res = await fetch('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'X-Firebase-ID-Token': firebaseIdToken,
         },
         body: JSON.stringify({ action: 'list_notebooks' }),
       });
@@ -1607,16 +1613,21 @@ export default function EditorialWorkspace() {
         setHasGoogleToken(true);
       }
 
+      const firebaseIdToken = await auth.currentUser?.getIdToken();
+      if (!firebaseIdToken) {
+        throw new Error('Accedi al tuo account per sincronizzare il libro con NotebookLM.');
+      }
       const res = await fetch('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'X-Firebase-ID-Token': firebaseIdToken,
         },
         body: JSON.stringify({
           action: 'sync_book',
           notebookName: selectedNotebookName ?? linkedNotebook?.notebookName,
-          projectState: activeProjectState,
+          bookId: activeProjectState.id,
         }),
       });
       const data = (await res.json()) as {
