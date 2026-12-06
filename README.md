@@ -72,3 +72,14 @@ writeAbook prepara il manoscritto, i metadati e i file per il controllo editoria
 
 
 Il server MCP autenticato espone anche risorse Markdown per la scheda libro, gli indici, i capitoli, i ricordi e le skill. Usa `/api/mcp?bookId=<book-id>`; le chiamate POST richiedono un Firebase ID token nell'header `Authorization`. Il catalogo delle skill e le skill aggiunte al prompt provengono dallo stesso registro applicativo.
+
+
+## Caricamento di foto e documenti su Vercel
+
+L'endpoint di analisi controlla dimensione e struttura dei file prima di inviarli a Gemini. Il browser legge il limite attivo da `GET /api/analyze-files` e blocca una richiesta troppo grande prima dell'invio.
+
+La configurazione standard usa un limite conservativo di 4.000.000 byte per richiesta, inferiore al limite standard di Vercel Functions di 4,5 MB per lasciare spazio all'overhead JSON. Per richieste più grandi, Vercel offre una beta fino a 20 MiB: richiede `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1` e Performance memory da 4 GB con Fluid Compute. In questo repository l'applicazione si ferma a 19 MiB per mantenere un margine.
+
+Per abilitare la beta, configura la variabile nel progetto Vercel per Preview e Production e imposta Performance memory (4 GB) nelle impostazioni Functions. Verifica prima su Preview. Senza entrambe le configurazioni, lascia la variabile disattivata. Il limite complessivo della richiesta resta distinto dal limite massimo di 14 MB per singolo file.
+
+Riferimento: [Vercel Functions, richiesta fino a 20 MiB in public beta](https://vercel.com/changelog/vercel-functions-now-support-request-bodies-up-to-20mib).
