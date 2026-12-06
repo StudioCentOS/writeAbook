@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-export const runtime = 'nodejs';
 import firebaseConfig from '@/firebase-applet-config.json';
 import { getDisplayBookTitle } from '@/lib/editorial';
 import {
@@ -24,6 +22,8 @@ import {
   type NotebookLmNotebookSummary,
   type NotebookLmSourceSummary,
 } from '@/lib/notebooklmMcp';
+
+export const runtime = 'nodejs';
 
 export const maxDuration = 60;
 
