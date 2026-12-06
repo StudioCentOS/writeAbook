@@ -13,6 +13,7 @@ import {
 import {
   NOTEBOOKLM_MCP_URL,
   attachNotebookLmMcpProtocolMetadata,
+  buildWriteAbookNotebookTitle,
   buildNotebookLmMcpRequestHeaders,
   buildNotebookLmWebUrl,
   buildNotebookSourcePayloads,
@@ -199,7 +200,9 @@ export async function POST(req: NextRequest) {
       }
 
       const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
-      const desiredTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
+      const desiredTitle = buildWriteAbookNotebookTitle(
+        getDisplayBookTitle(state.registry.bookWorkingTitle)
+      );
       const listed = await callMcpTool<{ notebooks?: NotebookLmNotebookSummary[] }>(
         accessToken,
         'list_notebooks',
@@ -260,7 +263,9 @@ export async function POST(req: NextRequest) {
       }
 
       const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
-      const desiredTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
+      const desiredTitle = buildWriteAbookNotebookTitle(
+        getDisplayBookTitle(state.registry.bookWorkingTitle)
+      );
 
       let targetNotebook: NotebookLmNotebookSummary | null = null;
       const requestedNotebookName =
