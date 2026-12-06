@@ -269,11 +269,6 @@ export default function EditorialWorkspace() {
 
     const timer = window.setTimeout(() => {
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<ProjectState>;
-          setProjectState(migrateProjectState(parsed));
-        }
         const savedMotif = window.localStorage.getItem(MOTIF_STORAGE_KEY) as CoverMotif | null;
         if (savedMotif) {
           setManualCoverMotif(savedMotif);
@@ -314,13 +309,16 @@ export default function EditorialWorkspace() {
   }, [stopCurrentAudio]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !firebaseUser) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+      window.localStorage.setItem(
+        `${STORAGE_KEY}:${firebaseUser.uid}`,
+        JSON.stringify(projectState)
+      );
     } catch {
       // Ignora errori quota localStorage
     }
-  }, [projectState, hydrated]);
+  }, [projectState, hydrated, firebaseUser]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -401,24 +399,39 @@ export default function EditorialWorkspace() {
         setNotebookList([]);
         setBookId(null);
         setIsBookOwner(false);
+        stateRef.current = createInitialProjectState();
+        setProjectState(stateRef.current);
+        setLinkedNotebook(null);
+        setLinkedDriveFolder(null);
         return;
       }
       setHasGoogleToken(Boolean(getGoogleWorkspaceAccessToken()));
 
-      const currentLocal = stateRef.current;
-      const seededLocal =
-        !currentLocal.registry.authorName?.trim() && user.displayName?.trim()
-          ? {
-              ...currentLocal,
-              registry: {
-                ...currentLocal.registry,
-                authorName: user.displayName.trim(),
-              },
-            }
-          : currentLocal;
-      if (seededLocal !== currentLocal) {
-        setProjectState(seededLocal);
+      let seededLocal = createInitialProjectState({
+        authorName: user.displayName?.trim() || '',
+      });
+      try {
+        const accountStateKey = `${STORAGE_KEY}:${user.uid}`;
+        const accountStateRaw = window.localStorage.getItem(accountStateKey);
+        if (accountStateRaw) {
+          const parsed = JSON.parse(accountStateRaw) as Partial<ProjectState>;
+          seededLocal = migrateProjectState(parsed);
+        }
+      } catch {
+        // Un progetto locale non valido non deve bloccare il login.
       }
+
+      if (!seededLocal.registry.authorName.trim() && user.displayName?.trim()) {
+        seededLocal = {
+          ...seededLocal,
+          registry: {
+            ...seededLocal.registry,
+            authorName: user.displayName.trim(),
+          },
+        };
+      }
+      stateRef.current = seededLocal;
+      setProjectState(seededLocal);
 
       try {
         setIsSyncingAuth(true);
