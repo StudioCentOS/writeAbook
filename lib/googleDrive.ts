@@ -32,7 +32,7 @@ export function buildDriveFolderNameQuery(folderName: string): string {
 }
 
 export function buildDriveFolderIdentityQuery(identityKey: string): string {
-  return `appProperties has { key = '${DRIVE_FOLDER_IDENTITY_PROPERTY}' and value = '${escapeDriveQueryTerm(identityKey)}' } and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
+  return `appProperties has { key='${DRIVE_FOLDER_IDENTITY_PROPERTY}' and value='${escapeDriveQueryTerm(identityKey)}' } and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
 }
 
 export function sanitizeDriveFilenamePart(title: string): string {
