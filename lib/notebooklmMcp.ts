@@ -11,6 +11,11 @@ import {
 export const NOTEBOOKLM_MCP_URL = 'https://notebook.googleapis.com/mcp';
 export const NOTEBOOKLM_MCP_PROTOCOL_VERSION = '2026-07-28';
 
+export function buildWriteAbookNotebookTitle(bookTitle: string): string {
+  const cleanTitle = bookTitle.trim().slice(0, 120) || 'Nuovo Libro';
+  return `Il Mio Libro · ${cleanTitle}`;
+}
+
 export function buildNotebookLmMcpRequestHeaders(
   method: string,
   toolName?: string
