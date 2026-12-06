@@ -171,19 +171,11 @@ export default function LoginView({
               Il modo più semplice è usare Google. Al primo accesso creiamo automaticamente il tuo account Firebase e apriamo il tuo spazio privato. Non devi scegliere una password.
             </p>
 
-            <div className="mt-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#E6DFD8]" />
-              <span className="text-xs font-medium uppercase tracking-wider text-[#8E8B82]">
-                oppure
-              </span>
-              <div className="h-px flex-1 bg-[#E6DFD8]" />
-            </div>
-
             <button
               type="button"
               onClick={() => void handleGoogleClick()}
               disabled={busy}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-5 py-2.5 text-sm font-medium text-[#141413] transition-colors hover:bg-[#EFE9DE] disabled:opacity-60 sm:text-[15px]"
+              className="flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-lg bg-[#181715] px-5 py-3 text-base font-semibold text-[#FAF9F5] shadow-sm transition-colors hover:bg-[#302E2A] disabled:opacity-60"
             >
               <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
