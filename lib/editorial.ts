@@ -2135,48 +2135,61 @@ export function applyOnboardingBlueprint(
 
   const incomingPlanned = blueprint?.plannedChapters ?? [];
   const nextChapters: BookChapter[] = [...state.chapters];
+  const hasPartialOnboardingOutline = state.chapters.some((chapter) =>
+    /^onboarding_chapter_\d+$/.test(chapter.id)
+  );
+  const shouldCreateOrCompleteOutline =
+    nextChapters.length === 0 || hasPartialOnboardingOutline;
 
-  if (nextChapters.length === 0) {
-    if (incomingPlanned.length > 0) {
-      incomingPlanned.slice(0, clampedCount).forEach((ch, idx) => {
-        const cleanTitle = ch.title.trim().slice(0, 180) || `Capitolo ${idx + 1}`;
-        nextChapters.push({
-          id: `cap_${idx + 1}_${slugifyId(cleanTitle, `capitolo_${idx + 1}`)}_${Date.now().toString(36).slice(-4)}`,
-          order: idx + 1,
-          title: cleanTitle,
-          summary: ch.summary.trim().slice(0, 950),
-          content: '',
-          status: 'da_completare',
-          missingDetails: [],
-          createdAt: now,
-          updatedAt: now,
-        });
+  if (shouldCreateOrCompleteOutline) {
+    const plannedEntries =
+      incomingPlanned.length > 0
+        ? incomingPlanned.slice(0, clampedCount).map((chapter, index) => ({
+            order: index + 1,
+            title: chapter.title.trim().slice(0, 180) || `Capitolo ${index + 1}`,
+            summary: chapter.summary.trim().slice(0, 950),
+          }))
+        : Array.from({ length: Math.min(clampedCount, 12) }, (_, index) => {
+            const order = index + 1;
+            const title =
+              input.projectFormat === 'saga'
+                ? `Capitolo ${order}`
+                : input.projectFormat === 'multi_capitolo'
+                  ? `Sezione ${order}`
+                  : order === 1
+                    ? 'Apertura'
+                    : order === Math.min(clampedCount, 12)
+                      ? 'Conclusione'
+                      : `Capitolo ${order}`;
+            return {
+              order,
+              title,
+              summary:
+                input.chapterTypesSummary.trim().slice(0, 950) ||
+                'Sezione prevista dal piano iniziale.',
+            };
+          });
+
+    for (const planned of plannedEntries) {
+      const stableId = `onboarding_chapter_${planned.order}`;
+      const alreadyExists = nextChapters.some(
+        (chapter) =>
+          chapter.id === stableId ||
+          chapter.order === planned.order
+      );
+      if (alreadyExists) continue;
+
+      nextChapters.push({
+        id: stableId,
+        order: planned.order,
+        title: planned.title,
+        summary: planned.summary,
+        content: '',
+        status: 'da_completare',
+        missingDetails: [],
+        createdAt: now,
+        updatedAt: now,
       });
-    } else {
-      const countToCreate = Math.min(clampedCount, 12);
-      for (let i = 1; i <= countToCreate; i++) {
-        const rolePrefix =
-          input.projectFormat === 'saga'
-            ? `Capitolo ${i}`
-            : input.projectFormat === 'multi_capitolo'
-              ? `Sezione ${i}`
-              : i === 1
-                ? 'Apertura'
-                : i === countToCreate
-                  ? 'Conclusione'
-                  : `Capitolo ${i}`;
-        nextChapters.push({
-          id: `cap_${i}_piano_${Date.now().toString(36).slice(-4)}_${i}`,
-          order: i,
-          title: rolePrefix,
-          summary: input.chapterTypesSummary.trim().slice(0, 950) || 'Sezione prevista dal piano iniziale.',
-          content: '',
-          status: 'da_completare',
-          missingDetails: [],
-          createdAt: now,
-          updatedAt: now,
-        });
-      }
     }
   }
 
@@ -2207,8 +2220,13 @@ export function applyOnboardingBlueprint(
   };
 
   const hasExistingUserMessages = state.messages.some((m) => m.role === 'user');
+  const hasOnboardingWelcome = state.messages.some(
+    (message) => message.id === 'assistant-onboarding-welcome'
+  );
   const nextMessages = hasExistingUserMessages
-    ? [...state.messages, { ...welcomeMessage, id: `assistant-onboard-${Date.now()}` }]
+    ? hasOnboardingWelcome
+      ? state.messages
+      : [...state.messages, { ...welcomeMessage, id: 'assistant-onboarding-welcome' }]
     : [welcomeMessage];
 
   return {
