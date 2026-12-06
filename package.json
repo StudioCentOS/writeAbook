@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "bunx jiti lib/server/importValidation.test.ts && bunx jiti lib/server/editorialSkills.test.ts && bunx jiti lib/server/bookMcpResources.test.ts && bunx jiti lib/server/firebaseIdentity.test.ts && bunx jiti lib/server/firestoreBookReader.test.ts && bunx jiti lib/editorial.test.ts && bunx jiti lib/bookAgent.test.ts && bunx jiti lib/fileImport.test.ts && bunx jiti lib/googleDrive.test.ts && bunx jiti lib/library.test.ts && bunx jiti lib/notebooklmMcp.test.ts && bunx jiti lib/authHelpers.test.ts && bunx jiti lib/bookExportFormats.test.ts",
+    "test": "jiti lib/server/importValidation.test.ts && jiti lib/server/editorialSkills.test.ts && jiti lib/server/bookMcpResources.test.ts && jiti lib/server/firebaseIdentity.test.ts && jiti lib/server/firestoreBookReader.test.ts && jiti lib/editorial.test.ts && jiti lib/bookAgent.test.ts && jiti lib/fileImport.test.ts && jiti lib/googleDrive.test.ts && jiti lib/library.test.ts && jiti lib/notebooklmMcp.test.ts && jiti lib/authHelpers.test.ts && jiti lib/bookExportFormats.test.ts",
     "clean": "next clean"
   },
   "dependencies": {
