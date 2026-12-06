@@ -7,6 +7,7 @@ import {
   getRedirectResult,
   GoogleAuthProvider,
   linkWithPopup,
+  reauthenticateWithPopup,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -310,6 +311,18 @@ export async function requestGoogleWorkspaceOAuthToken(): Promise<{
       }
       throw err;
     }
+  }
+
+  if (currentUser && hasGoogleLinked) {
+    const credential = await reauthenticateWithPopup(currentUser, googleProvider);
+    const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
+    if (!oauthCred?.accessToken) {
+      throw new Error(
+        'Google non ha restituito i permessi per Google Drive e NotebookLM. Riprova spuntando gli accessi richiesti.'
+      );
+    }
+    cachedGoogleAccessToken = oauthCred.accessToken;
+    return { user: credential.user, accessToken: oauthCred.accessToken };
   }
 
   const credential = await signInWithPopup(auth, googleProvider);
