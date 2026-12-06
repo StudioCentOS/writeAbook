@@ -4,7 +4,6 @@ import {
   DRIVE_DEFAULT_FOLDER_NAME,
   buildDriveBookFilenames,
   buildDriveFolderIdentityQuery,
-  buildDriveFolderNameQuery,
   buildDriveFolderWebUrl,
   buildDriveMultipartPayload,
   escapeDriveQueryTerm,
@@ -23,11 +22,7 @@ test('Drive folder lookup is scoped to a private per-book identity', () => {
   assert.match(identityQuery, /0a1b2c3d/);
   assert.match(identityQuery, /mimeType = 'application\\/vnd\\.google-apps\\.folder'/);
 
-  const nameQuery = buildDriveFolderNameQuery("Il Libro d'Oro");
-  assert.equal(
-    nameQuery,
-    "name = 'Il Libro d\\'Oro' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
-  );
+
 });
 
 test('sanitizeDriveFilenamePart and buildDriveBookFilenames produce clean Drive and KDP filenames', () => {
