@@ -136,7 +136,9 @@ const RESPONSE_SCHEMA = {
 
 export async function GET() {
   return NextResponse.json({
-    maxRequestBytes: getAnalyzeRequestLimitBytes(),
+    maxRequestBytes: getAnalyzeRequestLimitBytes(
+      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1'
+    ),
     maxFileBytes: MAX_IMPORT_FILE_BYTES,
     maxFiles: MAX_IMPORT_FILES,
   }, {
