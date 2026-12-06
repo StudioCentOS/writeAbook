@@ -24,8 +24,10 @@ test('Drive folder lookup is scoped to a private per-book identity', () => {
   assert.match(identityQuery, /mimeType = 'application\\/vnd\\.google-apps\\.folder'/);
 
   const nameQuery = buildDriveFolderNameQuery("Il Libro d'Oro");
-  assert.match(nameQuery, /Il Libro d\\\\'Oro/);
-  assert.match(nameQuery, /trashed = false/);
+  assert.equal(
+    nameQuery,
+    "name = 'Il Libro d\\'Oro' and mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+  );
 });
 
 test('sanitizeDriveFilenamePart and buildDriveBookFilenames produce clean Drive and KDP filenames', () => {
