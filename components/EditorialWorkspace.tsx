@@ -270,24 +270,6 @@ export default function EditorialWorkspace() {
 
     const timer = window.setTimeout(() => {
       try {
-        const savedMotif = window.localStorage.getItem(MOTIF_STORAGE_KEY) as CoverMotif | null;
-        if (savedMotif) {
-          setManualCoverMotif(savedMotif);
-        }
-        const savedNotebookRaw = window.localStorage.getItem(NOTEBOOKLM_LINK_KEY);
-        if (savedNotebookRaw) {
-          const parsedNotebook = JSON.parse(savedNotebookRaw) as LinkedNotebookLmInfo;
-          if (parsedNotebook?.notebookName) {
-            setLinkedNotebook(parsedNotebook);
-          }
-        }
-        const savedDriveRaw = window.localStorage.getItem(GDRIVE_LINK_KEY);
-        if (savedDriveRaw) {
-          const parsedDrive = JSON.parse(savedDriveRaw) as LinkedGoogleDriveInfo;
-          if (parsedDrive?.folderId) {
-            setLinkedDriveFolder(parsedDrive);
-          }
-        }
         const savedAutoRead = window.localStorage.getItem(AUTO_READ_STORAGE_KEY);
         if (savedAutoRead === '0' || savedAutoRead === 'false') {
           setAutoReadReplies(false);
@@ -340,31 +322,40 @@ export default function EditorialWorkspace() {
   }, [largeTextMode, hydrated]);
 
   useEffect(() => {
-    if (!hydrated || !manualCoverMotif) return;
+    if (!hydrated || !firebaseUser || !manualCoverMotif) return;
     try {
-      window.localStorage.setItem(MOTIF_STORAGE_KEY, manualCoverMotif);
+      window.localStorage.setItem(
+        `${MOTIF_STORAGE_KEY}:${firebaseUser.uid}`,
+        manualCoverMotif
+      );
     } catch {
       // Ignora
     }
-  }, [manualCoverMotif, hydrated]);
+  }, [manualCoverMotif, hydrated, firebaseUser]);
 
   useEffect(() => {
-    if (!hydrated || !linkedNotebook) return;
+    if (!hydrated || !firebaseUser || !linkedNotebook) return;
     try {
-      window.localStorage.setItem(NOTEBOOKLM_LINK_KEY, JSON.stringify(linkedNotebook));
+      window.localStorage.setItem(
+        `${NOTEBOOKLM_LINK_KEY}:${firebaseUser.uid}`,
+        JSON.stringify(linkedNotebook)
+      );
     } catch {
       // Ignora
     }
-  }, [linkedNotebook, hydrated]);
+  }, [linkedNotebook, hydrated, firebaseUser]);
 
   useEffect(() => {
-    if (!hydrated || !linkedDriveFolder) return;
+    if (!hydrated || !firebaseUser || !linkedDriveFolder) return;
     try {
-      window.localStorage.setItem(GDRIVE_LINK_KEY, JSON.stringify(linkedDriveFolder));
+      window.localStorage.setItem(
+        `${GDRIVE_LINK_KEY}:${firebaseUser.uid}`,
+        JSON.stringify(linkedDriveFolder)
+      );
     } catch {
       // Ignora
     }
-  }, [linkedDriveFolder, hydrated]);
+  }, [linkedDriveFolder, hydrated, firebaseUser]);
 
   const activeAssetKey = bookId || projectState.id;
 
@@ -414,6 +405,7 @@ export default function EditorialWorkspace() {
       setBookId(null);
       setIsBookDataReady(false);
       setIsFirstBookOnboardingOpen(false);
+      setManualCoverMotif(null);
       setLinkedNotebook(null);
       setNotebookList([]);
       setLinkedDriveFolder(null);
@@ -444,6 +436,27 @@ export default function EditorialWorkspace() {
         if (accountStateRaw) {
           const parsed = JSON.parse(accountStateRaw) as Partial<ProjectState>;
           seededLocal = migrateProjectState(parsed);
+        }
+
+        const savedMotif = window.localStorage.getItem(
+          `${MOTIF_STORAGE_KEY}:${user.uid}`
+        ) as CoverMotif | null;
+        if (savedMotif) setManualCoverMotif(savedMotif);
+
+        const savedNotebookRaw = window.localStorage.getItem(
+          `${NOTEBOOKLM_LINK_KEY}:${user.uid}`
+        );
+        if (savedNotebookRaw) {
+          const parsedNotebook = JSON.parse(savedNotebookRaw) as LinkedNotebookLmInfo;
+          if (parsedNotebook?.notebookName) setLinkedNotebook(parsedNotebook);
+        }
+
+        const savedDriveRaw = window.localStorage.getItem(
+          `${GDRIVE_LINK_KEY}:${user.uid}`
+        );
+        if (savedDriveRaw) {
+          const parsedDrive = JSON.parse(savedDriveRaw) as LinkedGoogleDriveInfo;
+          if (parsedDrive?.folderId) setLinkedDriveFolder(parsedDrive);
         }
       } catch {
         // Un progetto locale non valido non deve bloccare il login.
@@ -1604,9 +1617,12 @@ export default function EditorialWorkspace() {
     setStudioError(null);
     setSelectedChapterId(null);
     setProjectState(createInitialProjectState());
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && firebaseUser) {
       try {
-        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(`${STORAGE_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${MOTIF_STORAGE_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${NOTEBOOKLM_LINK_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${GDRIVE_LINK_KEY}:${firebaseUser.uid}`);
       } catch {
         // Ignora
       }
