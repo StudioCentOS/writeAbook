@@ -3,6 +3,7 @@ export const DRIVE_UPLOAD_API_BASE = 'https://www.googleapis.com/upload/drive/v3
 export const DRIVE_DEFAULT_FOLDER_NAME = 'Il Mio Libro';
 export const GOOGLE_DOC_MIME = 'application/vnd.google-apps.document';
 export const GOOGLE_FOLDER_MIME = 'application/vnd.google-apps.folder';
+export const DRIVE_FOLDER_IDENTITY_PROPERTY = 'writeAbookIdentity';
 
 export interface DriveSyncedFileSummary {
   id: string;
@@ -24,6 +25,14 @@ export interface LinkedGoogleDriveInfo {
 
 export function escapeDriveQueryTerm(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+export function buildDriveFolderNameQuery(folderName: string): string {
+  return `name = '${escapeDriveQueryTerm(folderName)}' and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
+}
+
+export function buildDriveFolderIdentityQuery(identityKey: string): string {
+  return `appProperties has { key = '${DRIVE_FOLDER_IDENTITY_PROPERTY}' and value = '${escapeDriveQueryTerm(identityKey)}' } and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
 }
 
 export function sanitizeDriveFilenamePart(title: string): string {
