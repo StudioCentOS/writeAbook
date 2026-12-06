@@ -216,6 +216,7 @@ export default function EditorialWorkspace() {
   const [linkedNotebook, setLinkedNotebook] = useState<LinkedNotebookLmInfo | null>(null);
   const [notebookList, setNotebookList] = useState<NotebookLmNotebookSummary[]>([]);
   const [isSyncingNotebookLm, setIsSyncingNotebookLm] = useState(false);
+  const googleProvisionRunRef = useRef(0);
   const [notebookLmFeedback, setNotebookLmFeedback] = useState<string | null>(null);
   const [notebookLmError, setNotebookLmError] = useState<string | null>(null);
 
@@ -2229,6 +2230,7 @@ export default function EditorialWorkspace() {
     const accessToken = getGoogleWorkspaceAccessToken();
     if (!accessToken) return;
 
+    const runId = ++googleProvisionRunRef.current;
     let cancelled = false;
     void (async () => {
       setIsSyncingDrive(true);
@@ -2334,7 +2336,7 @@ export default function EditorialWorkspace() {
         }
       })
       .finally(() => {
-        if (!cancelled) {
+        if (googleProvisionRunRef.current === runId) {
           setIsSyncingDrive(false);
           setIsSyncingNotebookLm(false);
         }
@@ -2342,6 +2344,11 @@ export default function EditorialWorkspace() {
 
     return () => {
       cancelled = true;
+      if (googleProvisionRunRef.current === runId) {
+        googleProvisionRunRef.current += 1;
+        setIsSyncingDrive(false);
+        setIsSyncingNotebookLm(false);
+      }
     };
   }, [
     firebaseUser,
