@@ -97,75 +97,7 @@ async function findFolderByIdentity(
   const existingTaggedFolder = identityResult.files?.[0];
   if (existingTaggedFolder) return existingTaggedFolder;
 
-  // Adopt one legacy folder without a WriteAbook identity marker. A folder already
-  // tagged for another book is never reused, even when its visible name is identical.
-  const legacyUrl = new URL(DRIVE_API_BASE + '/files');
-  legacyUrl.searchParams.set('q', buildDriveFolderNameQuery(folderName));
-  legacyUrl.searchParams.set('fields', DRIVE_FOLDER_FIELDS);
-  legacyUrl.searchParams.set('pageSize', '100');
-
-  let pageToken: string | null = null;
-  for (let page = 0; page < 10; page += 1) {
-    if (pageToken) {
-      legacyUrl.searchParams.set('pageToken', pageToken);
-    } else {
-      legacyUrl.searchParams.delete('pageToken');
-    }
-
-    const legacyResponse = await fetch(legacyUrl.toString(), {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!legacyResponse.ok) throw await parseDriveError(legacyResponse);
-
-    const legacyResult = (await legacyResponse.json()) as {
-      files?: RawDriveFile[];
-      nextPageToken?: string;
-    };
-    const legacyFolder = (legacyResult.files ?? []).find(
-      (folder) => !folder.appProperties?.[DRIVE_FOLDER_IDENTITY_PROPERTY]
-    );
-    if (legacyFolder) {
-      return tagDriveFolderWithIdentity(accessToken, legacyFolder, identityKey);
-    }
-
-    pageToken = legacyResult.nextPageToken ?? null;
-    if (!pageToken) return null;
-  }
-
-  throw new GoogleDriveHttpError(
-    502,
-    'La cartella Drive contiene troppi risultati per verificare in sicurezza il collegamento al libro.'
-  );
-}
-
-async function tagDriveFolderWithIdentity(
-  accessToken: string,
-  folder: RawDriveFile,
-  identityKey: string
-): Promise<RawDriveFile> {
-  const url = new URL(
-    DRIVE_API_BASE + '/files/' + encodeURIComponent(folder.id)
-  );
-  url.searchParams.set('fields', DRIVE_FOLDER_IDENTITY_FIELDS);
-  const res = await fetch(url.toString(), {
-    method: 'PATCH',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      appProperties: {
-        ...(folder.appProperties ?? {}),
-        [DRIVE_FOLDER_IDENTITY_PROPERTY]: identityKey,
-      },
-    }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!res.ok) throw await parseDriveError(res);
-  return (await res.json()) as RawDriveFile;
+  return null;
 }
 
 async function createDriveFolder(
