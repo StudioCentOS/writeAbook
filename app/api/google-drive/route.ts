@@ -14,7 +14,6 @@ import {
   GOOGLE_DOC_MIME,
   GOOGLE_FOLDER_MIME,
   buildDriveFolderIdentityQuery,
-  buildDriveFolderNameQuery,
   buildDriveBookFilenames,
   buildDriveFolderWebUrl,
   buildDriveMultipartPayload,
