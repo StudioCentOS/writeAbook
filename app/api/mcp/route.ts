@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-export const runtime = 'nodejs';
 import {
   buildProjectExportText,
   getBookReadinessSummary,
@@ -17,6 +15,8 @@ import {
   BookAccessError,
   loadBookProjectState,
 } from '@/lib/server/firestoreBookReader';
+
+export const runtime = 'nodejs';
 
 interface JsonRpcRequest {
   jsonrpc?: string;
