@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createInitialProjectState } from './editorial';
 import {
   attachNotebookLmMcpProtocolMetadata,
+  buildWriteAbookNotebookTitle,
   buildNotebookLmMcpRequestHeaders,
   buildNotebookLmWebUrl,
   buildNotebookSourcePayloads,
@@ -122,4 +123,16 @@ test('Gemini Notebook MCP requests use the documented protocol version and metho
     '2026-07-28'
   );
   assert.equal(params.name, 'create_source');
+});
+
+
+test('app-managed NotebookLM names are distinct from a user notebook with the same book title', () => {
+  assert.equal(
+    buildWriteAbookNotebookTitle('La mia storia'),
+    'Il Mio Libro · La mia storia'
+  );
+  assert.equal(
+    buildWriteAbookNotebookTitle('   '),
+    'Il Mio Libro · Nuovo Libro'
+  );
 });
