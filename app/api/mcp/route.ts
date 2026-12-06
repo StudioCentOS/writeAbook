@@ -16,6 +16,7 @@ import {
   loadBookProjectState,
 } from '@/lib/server/firestoreBookReader';
 import { listEditorialSkills } from '@/lib/server/editorialSkills';
+import { buildBookResources, readBookResource } from '@/lib/server/bookMcpResources';
 
 export const runtime = 'nodejs';
 
@@ -119,6 +120,25 @@ function jsonRpcSuccess(id: string | number | null | undefined, result: unknown)
   });
 }
 
+async function loadAuthenticatedMcpBookState(
+  request: NextRequest,
+  rawBookId: unknown
+) {
+  const firebaseIdToken = readFirebaseIdToken(request.headers, 'authorization');
+  if (!firebaseIdToken) {
+    throw new FirebaseIdentityError(
+      'Autenticazione richiesta: invia un Firebase ID token nell’header Authorization.',
+      401
+    );
+  }
+  if (typeof rawBookId !== 'string' || !rawBookId.trim() || rawBookId.length > 128) {
+    throw new BookAccessError('Identificativo del libro mancante o non valido.', 400);
+  }
+  const identity = await verifyFirebaseIdToken(firebaseIdToken);
+  const state = await loadBookProjectState(rawBookId.trim(), firebaseIdToken, identity);
+  return state;
+}
+
 function jsonRpcError(
   id: string | number | null | undefined,
   code: number,
@@ -138,8 +158,9 @@ function jsonRpcError(
 export async function GET() {
   return NextResponse.json({
     name: 'il-mio-libro-mcp',
-    version: '1.1.0',
+    version: '1.2.0',
     protocolVersion: '2025-03-26',
+    capabilities: { tools: true, resources: true },
     transport: 'streamable-http',
     tools: BOOK_MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
   });
@@ -152,21 +173,62 @@ export async function POST(req: NextRequest) {
     const method = rpc.method;
     const params = (rpc.params || {}) as Record<string, unknown>;
 
+    if (typeof method !== 'string' || !method) {
+      return jsonRpcError(rpc.id, -32600, 'Richiesta JSON-RPC non valida.');
+    }
+
+    if (method.startsWith('notifications/')) {
+      return new NextResponse(null, { status: 202 });
+    }
+
+    if (method === 'ping') {
+      return jsonRpcSuccess(rpc.id, {});
+    }
+
     if (method === 'initialize') {
       return jsonRpcSuccess(id, {
         protocolVersion: '2025-03-26',
         serverInfo: {
           name: 'il-mio-libro-mcp',
-          version: '1.1.0',
+          version: '1.2.0',
         },
         capabilities: {
           tools: { listChanged: false },
+          resources: { listChanged: false },
         },
       });
     }
 
     if (method === 'tools/list') {
       return jsonRpcSuccess(id, { tools: BOOK_MCP_TOOLS });
+    }
+
+    if (method === 'resources/list') {
+      const bookId =
+        req.nextUrl.searchParams.get('bookId') ||
+        (typeof params.bookId === 'string' ? params.bookId : '');
+      const state = await loadAuthenticatedMcpBookState(req, bookId);
+      return jsonRpcSuccess(id, { resources: buildBookResources(state) });
+    }
+
+    if (method === 'resources/read') {
+      const bookId =
+        req.nextUrl.searchParams.get('bookId') ||
+        (typeof params.bookId === 'string' ? params.bookId : '');
+      const state = await loadAuthenticatedMcpBookState(req, bookId);
+      const uri = typeof params.uri === 'string' ? params.uri : '';
+      const content = readBookResource(state, uri);
+      if (content === null) {
+        return jsonRpcError(
+          id,
+          -32004,
+          'Risorsa non trovata o non appartenente al libro autorizzato.',
+          404
+        );
+      }
+      return jsonRpcSuccess(id, {
+        contents: [{ uri, mimeType: 'text/markdown', text: content }],
+      });
     }
 
     if (method === 'tools/call') {

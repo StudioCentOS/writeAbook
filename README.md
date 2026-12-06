@@ -67,3 +67,8 @@ MCPFS upstream si dichiara un developer demo non production-ready. Obscura è un
 ## Pubblicazione
 
 writeAbook prepara il manoscritto, i metadati e i file per il controllo editoriale. La pubblicazione finale su Amazon KDP resta un'azione esplicita dell'autore o di un operatore autorizzato nel portale KDP. Il sistema non deve dichiarare un caricamento o una pubblicazione completati senza una conferma verificabile.
+
+## Risorse MCP
+
+
+Il server MCP autenticato espone anche risorse Markdown per la scheda libro, gli indici, i capitoli, i ricordi e le skill. Usa `/api/mcp?bookId=<book-id>`; le chiamate POST richiedono un Firebase ID token nell'header `Authorization`. Il catalogo delle skill e le skill aggiunte al prompt provengono dallo stesso registro applicativo.

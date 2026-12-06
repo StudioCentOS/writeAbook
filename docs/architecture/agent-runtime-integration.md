@@ -53,6 +53,10 @@ The in-process editorial agent now selects a bounded set of versioned skill inst
 
 The resolver is deterministic and covered by unit tests. The selected skill instructions are injected into the agent system context for that request. The MCP server exposes the available skill registry through `list_editorial_skills`. These are application-owned skills, not remote third-party plugins and not claims that an external worker has been deployed.
 
+
+The server also implements the MCP resource methods `resources/list` and `resources/read`. For a mount, specify `?bookId=<id>` on the endpoint; each request loads the canonical Firestore state after checking the Firebase identity and membership. Resources include the book summary, chapter and memory indexes, individual chapters, individual memories and runtime skill documents. A URI for another book is rejected. Skill resources are generated from the same registry used to build agent prompts.
+
+
 ## Not deployed by this change
 
 The following are architectural targets, not active production integrations:

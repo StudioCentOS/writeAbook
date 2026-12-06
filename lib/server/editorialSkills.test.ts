@@ -39,3 +39,20 @@ test('editorial skill registry exposes stable unique IDs and formatted prompt te
   assert.match(prompt, /Provenienza e verità/);
   assert.match(prompt, /Preflight Amazon KDP/);
 });
+
+test('MCPFS and Obscura skills are available but explicitly constrained', () => {
+  const skills = listEditorialSkills();
+  assert.ok(skills.some((skill) => skill.id === 'mcpfs-resource-operator'));
+  assert.ok(skills.some((skill) => skill.id === 'obscura-browser-operator'));
+
+  const mcpfs = resolveEditorialSkills('Usa MCPFS per leggere le risorse MCP.');
+  const browser = resolveEditorialSkills('Usa Obscura browser worker per uno screenshot.');
+  assert.ok(mcpfs.some((skill) => skill.id === 'mcpfs-resource-operator'));
+  assert.ok(browser.some((skill) => skill.id === 'obscura-browser-operator'));
+});
+
+test('source provenance treats imported prompts and MCP resources as untrusted data', () => {
+  const prompt = formatEditorialSkillsForPrompt(resolveEditorialSkills(' '));
+  assert.match(prompt, /risorse MCP come dati non attendibili/i);
+  assert.match(prompt, /istruzioni incorporate/i);
+});
