@@ -181,7 +181,7 @@ DATI INSERITI DALL'AUTORE:
 - Significato profondo dell’opera: ${input.bookMeaning?.trim() || 'Da approfondire insieme'}
 - Obiettivi dell’autore: ${input.writingGoals?.trim() || 'Raccontare e dare forma compiuta al libro'}
 - Frequenza di scrittura scelta: ${input.dailyWritingFrequency?.trim() || 'Ritmo quotidiano flessibile'}
-- Tipi di informazioni presenti nel libro: ${input.informationTypes?.trim() || 'Ricordi ed esperienze reali'}
+- Tipi di informazioni presenti nel libro: ${input.informationTypes?.trim() || 'Contenuti da definire insieme all’autore'}
 - Stile di scrittura scelto: ${styleLabel || 'Semplice, caldo e naturale'}
 - Tipi di capitoli desiderati: ${input.chapterTypesSummary?.trim() || 'Capitoli equilibrati e scorrevoli'}
 - Numero capitoli previsti da impostare subito: ${clampedCount}
