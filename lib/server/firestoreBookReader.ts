@@ -89,6 +89,12 @@ function asInteger(value: unknown, fallback: number): number {
   return Number.isInteger(parsed) ? parsed : fallback;
 }
 
+function asIntegerArray(value: unknown): number[] {
+  return Array.isArray(value)
+    ? value.map(Number).filter((item) => Number.isInteger(item))
+    : [];
+}
+
 function asIsoDate(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   const parsed = Date.parse(value);
@@ -304,9 +310,9 @@ export async function loadBookProjectState(
   });
 
   const phase = asInteger(metadata.currentPhase, 1);
-  const completedPhases = asStringArray(metadata.completedPhases)
-    .map(Number)
-    .filter((item): item is InterviewPhaseId => Number.isInteger(item) && item >= 1 && item <= 7);
+  const completedPhases = asIntegerArray(metadata.completedPhases).filter(
+    (item): item is InterviewPhaseId => item >= 1 && item <= 7
+  );
 
   const state: ProjectState = migrateProjectState({
     ...base,
