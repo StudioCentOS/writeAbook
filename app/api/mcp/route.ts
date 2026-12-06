@@ -15,6 +15,7 @@ import {
   BookAccessError,
   loadBookProjectState,
 } from '@/lib/server/firestoreBookReader';
+import { listEditorialSkills } from '@/lib/server/editorialSkills';
 
 export const runtime = 'nodejs';
 
@@ -88,6 +89,15 @@ const BOOK_MCP_TOOLS = [
         },
       },
       required: ['bookId', 'title', 'content'],
+    },
+  },
+  {
+    name: 'list_editorial_skills',
+    description: 'Elenca le skill editoriali effettivamente attive nel runtime di WriteAbook.',
+    inputSchema: {
+      type: 'object',
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
   {
@@ -317,6 +327,17 @@ export async function POST(req: NextRequest) {
                 null,
                 2
               ),
+            },
+          ],
+        });
+      }
+
+      if (toolName === 'list_editorial_skills') {
+        return jsonRpcSuccess(id, {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(listEditorialSkills(), null, 2),
             },
           ],
         });
