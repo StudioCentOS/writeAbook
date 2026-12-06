@@ -28,7 +28,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 interface NotebookMcpRequestBody {
-  action?: 'list_notebooks' | 'list_sources' | 'sync_book';
+  action?: 'list_notebooks' | 'list_sources' | 'ensure_notebook' | 'sync_book';
   notebookName?: string;
   bookId?: string;
 }
@@ -186,6 +186,67 @@ export async function POST(req: NextRequest) {
       );
       return NextResponse.json({
         sources: Array.isArray(data.sources) ? data.sources : [],
+      });
+    }
+
+    if (action === 'ensure_notebook') {
+      const bookId = typeof body.bookId === 'string' ? body.bookId.trim() : '';
+      if (!bookId) {
+        return NextResponse.json(
+          { error: 'Seleziona il libro per preparare il suo taccuino.' },
+          { status: 400 }
+        );
+      }
+
+      const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
+      const desiredTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
+      const listed = await callMcpTool<{ notebooks?: NotebookLmNotebookSummary[] }>(
+        accessToken,
+        'list_notebooks',
+        {},
+        requestRef
+      );
+      const notebooks = Array.isArray(listed.notebooks) ? listed.notebooks : [];
+      let targetNotebook =
+        notebooks.find(
+          (notebook) =>
+            notebook.displayName?.trim().toLowerCase() === desiredTitle.toLowerCase()
+        ) ?? null;
+
+      if (!targetNotebook) {
+        const created = await callMcpTool<NotebookLmNotebookSummary>(
+          accessToken,
+          'create_notebook',
+          { notebook: { displayName: desiredTitle } },
+          requestRef
+        );
+        if (!created?.name) {
+          throw new NotebookMcpHttpError(
+            502,
+            'Gemini Notebook non ha restituito il riferimento del nuovo taccuino.'
+          );
+        }
+        targetNotebook = {
+          name: created.name,
+          displayName: created.displayName || desiredTitle,
+          createTime: created.createTime,
+        };
+      }
+
+      const sourcesResult = await callMcpTool<{ sources?: NotebookLmSourceSummary[] }>(
+        accessToken,
+        'list_sources',
+        { parent: targetNotebook.name },
+        requestRef
+      );
+      const sources = Array.isArray(sourcesResult.sources) ? sourcesResult.sources : [];
+
+      return NextResponse.json({
+        notebookName: targetNotebook.name,
+        displayName: targetNotebook.displayName || desiredTitle,
+        notebookUrl: buildNotebookLmWebUrl(targetNotebook.name),
+        totalSourcesCount: sources.length,
+        createdEmpty: sources.length === 0,
       });
     }
 
