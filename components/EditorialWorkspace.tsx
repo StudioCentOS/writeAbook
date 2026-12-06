@@ -2199,13 +2199,9 @@ export default function EditorialWorkspace() {
         }
 
         if (data.folder?.id) {
-          setLinkedDriveFolder({
-            folderId: data.folder.id,
-            folderName: data.folder.name,
-            folderUrl: data.folder.url,
-            lastSyncedAt: new Date().toISOString(),
-          });
-          setDriveFeedback('Google Drive è collegato. La cartella del libro è già disponibile.');
+          setDriveFeedback(
+            'Google Drive è autorizzato e abbiamo trovato la cartella del libro. La useremo al prossimo salvataggio.'
+          );
         } else {
           setDriveFeedback(
             'Google Drive è autorizzato. La cartella del libro verrà creata al primo salvataggio confermato.'
