@@ -17,6 +17,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   applyEditorialEngineOutput,
+  applyOnboardingBlueprint,
   buildKdpPublishingMetadata,
   createInitialProjectState,
   createManualBookChapter,
@@ -41,6 +42,8 @@ import {
   type IdeaNote,
   type InterviewPhaseId,
   type NotebookStudioReport,
+  type OnboardingBlueprintResult,
+  type OnboardingWizardInput,
   type ProjectState,
   type ToneCheckResult,
 } from '@/lib/editorial';
@@ -116,6 +119,7 @@ import LoginView from './LoginView';
 import OfflineIndicator from './OfflineIndicator';
 import PhotoMemoryModal, { type PhotoSavePayload } from './PhotoMemoryModal';
 import BrandSpikeMark from './BrandSpikeMark';
+import FirstBookOnboarding from './FirstBookOnboarding';
 
 type MainTab = 'talk' | 'ideas' | 'book' | 'save';
 
@@ -199,6 +203,9 @@ export default function EditorialWorkspace() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [bookId, setBookId] = useState<string | null>(null);
   const [isBookOwner, setIsBookOwner] = useState(false);
+  const [isBookDataReady, setIsBookDataReady] = useState(false);
+  const [isFirstBookOnboardingOpen, setIsFirstBookOnboardingOpen] = useState(false);
+  const [isSavingFirstBookOnboarding, setIsSavingFirstBookOnboarding] = useState(false);
   const [isSyncingAuth, setIsSyncingAuth] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -385,6 +392,9 @@ export default function EditorialWorkspace() {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
+      setBookId(null);
+      setIsBookDataReady(false);
+      setIsFirstBookOnboardingOpen(false);
       if (!user) {
         clearGoogleWorkspaceAccessToken();
         setHasGoogleToken(false);
@@ -430,6 +440,24 @@ export default function EditorialWorkspace() {
     return () => unsub();
   }, []);
 
+  useEffect(() => {
+    if (
+      firebaseUser &&
+      bookId &&
+      isBookOwner &&
+      isBookDataReady &&
+      !projectState.registry.onboardingCompleted
+    ) {
+      setIsFirstBookOnboardingOpen(true);
+    }
+  }, [
+    firebaseUser,
+    bookId,
+    isBookOwner,
+    isBookDataReady,
+    projectState.registry.onboardingCompleted,
+  ]);
+
   // Real-time Firestore sync listeners
   useEffect(() => {
     if (!firebaseUser || !bookId) return;
@@ -459,14 +487,19 @@ export default function EditorialWorkspace() {
 
     const onSnapErr = (err: Error) => {
       setSyncError(formatFirestoreSyncErrorItalian(err));
+      setIsBookDataReady(true);
     };
 
     const unsubBook = onSnapshot(
       doc(db, 'books', bookId),
       (snap) => {
-        if (!snap.exists()) return;
+        if (!snap.exists()) {
+          setIsBookDataReady(true);
+          return;
+        }
         latestBookDoc = snap.data() as BookProjectDocData;
         applySnapshotMerge();
+        setIsBookDataReady(true);
       },
       onSnapErr
     );
@@ -1511,6 +1544,9 @@ export default function EditorialWorkspace() {
   const handleSignOut = async () => {
     stopCurrentAudio();
     await signOutFromSync();
+    setBookId(null);
+    setIsBookDataReady(false);
+    setIsFirstBookOnboardingOpen(false);
     setHasGoogleToken(false);
     setNotebookList([]);
     setLinkedNotebook(null);
@@ -1534,6 +1570,87 @@ export default function EditorialWorkspace() {
       } catch {
         // Ignora
       }
+    }
+  };
+
+  const handleCompleteFirstBookOnboarding = async (
+    input: OnboardingWizardInput,
+    blueprint?: OnboardingBlueprintResult
+  ) => {
+    if (!firebaseUser || !bookId || !isBookOwner) {
+      throw new Error('Il tuo account non ha ancora un libro personale pronto.');
+    }
+
+    setIsSavingFirstBookOnboarding(true);
+    setSyncError(null);
+    try {
+      const current = stateRef.current;
+      const nextState = applyOnboardingBlueprint(current, input, blueprint);
+      const currentChapterIds = new Set(current.chapters.map((chapter) => chapter.id));
+      const newChapters = nextState.chapters.filter(
+        (chapter) => !currentChapterIds.has(chapter.id)
+      );
+
+      await Promise.all(
+        newChapters.map((chapter) =>
+          upsertChapterToFirestore(bookId, firebaseUser, chapter)
+        )
+      );
+
+      const hasAuthorMessages = current.messages.some((message) => message.role === 'user');
+      if (!hasAuthorMessages) {
+        await deleteMessageFromFirestore(bookId, 'msg-welcome');
+        const welcomeMessage = nextState.messages[0];
+        if (welcomeMessage) {
+          await appendMessageToFirestore(bookId, firebaseUser, welcomeMessage);
+        }
+      } else {
+        const previousMessageIds = new Set(current.messages.map((message) => message.id));
+        const newMessages = nextState.messages.filter(
+          (message) => !previousMessageIds.has(message.id)
+        );
+        await Promise.all(
+          newMessages.map((message) =>
+            appendMessageToFirestore(bookId, firebaseUser, message)
+          )
+        );
+      }
+
+      // Mark setup complete only after the actual chapters and welcome message are saved.
+      await syncBookMetadataToFirestore(bookId, nextState, true);
+      stateRef.current = nextState;
+      setProjectState(nextState);
+      setIsFirstBookOnboardingOpen(false);
+      setSyncFeedback('Il tuo spazio è pronto. Puoi iniziare a raccontare il libro.');
+    } finally {
+      setIsSavingFirstBookOnboarding(false);
+    }
+  };
+
+  const handleSkipFirstBookOnboarding = async () => {
+    if (!firebaseUser || !bookId || !isBookOwner) {
+      throw new Error('Il tuo account non ha ancora un libro personale pronto.');
+    }
+
+    const current = stateRef.current;
+    const nextState: ProjectState = {
+      ...current,
+      registry: {
+        ...current.registry,
+        onboardingCompleted: true,
+        nextAction: 'Inizia a raccontare la tua idea o chiedi all’assistente la prima domanda.',
+      },
+      lastUpdatedAt: new Date().toISOString(),
+    };
+
+    setIsSavingFirstBookOnboarding(true);
+    try {
+      await syncBookMetadataToFirestore(bookId, nextState, true);
+      stateRef.current = nextState;
+      setProjectState(nextState);
+      setIsFirstBookOnboardingOpen(false);
+    } finally {
+      setIsSavingFirstBookOnboarding(false);
     }
   };
 
@@ -2057,6 +2174,15 @@ export default function EditorialWorkspace() {
 
   return (
     <div className="min-h-[100dvh] bg-[#FAF9F5] pb-[calc(72px+env(safe-area-inset-bottom))] text-[#141413] md:pb-12">
+      {isFirstBookOnboardingOpen && isBookDataReady && isBookOwner && bookId && (
+        <FirstBookOnboarding
+          initialState={projectState}
+          accountDisplayName={firebaseUser?.displayName}
+          isSubmitting={isSavingFirstBookOnboarding}
+          onComplete={handleCompleteFirstBookOnboarding}
+          onSkip={handleSkipFirstBookOnboarding}
+        />
+      )}
       {/* Barra superiore semplice e ariosa */}
       <header className="sticky top-0 z-30 shrink-0 border-b border-[#E6DFD8] bg-[#FAF9F5]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-[58px] max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[64px]">
@@ -2196,6 +2322,7 @@ export default function EditorialWorkspace() {
                 onDeleteMessage={(id) => void handleDeleteMessage(id)}
                 onClearMessages={() => void handleClearMessages()}
                 onBuildFullBook={handleBuildFullBook}
+                onOpenOnboarding={() => setIsFirstBookOnboardingOpen(true)}
                 onOpenChapter={(chId) => {
                   if (chId) setSelectedChapterId(chId);
                   setBookSubTab('chapters');
