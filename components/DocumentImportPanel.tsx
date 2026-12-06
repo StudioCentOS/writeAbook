@@ -116,15 +116,49 @@ export default function DocumentImportPanel({
     setImportSuccessMessage(null);
 
     try {
+      const requestPayload = {
+        files: queuedFiles,
+        authorNote: authorNote.trim(),
+        generateChapters,
+        bookId: projectState.id,
+      };
+      const requestBody = JSON.stringify(requestPayload);
+      const requestBytes = new TextEncoder().encode(requestBody).byteLength;
+      let maxRequestBytes = 4_000_000;
+
+      try {
+        const limitsResponse = await fetch('/api/analyze-files', {
+          method: 'GET',
+          cache: 'no-store',
+        });
+        if (limitsResponse.ok) {
+          const limits = (await limitsResponse.json()) as {
+            maxRequestBytes?: number;
+          };
+          if (
+            typeof limits.maxRequestBytes === 'number' &&
+            Number.isFinite(limits.maxRequestBytes) &&
+            limits.maxRequestBytes > 0
+          ) {
+            maxRequestBytes = limits.maxRequestBytes;
+          }
+        }
+      } catch {
+        // Usa il limite conservativo se il controllo capacità non è raggiungibile.
+      }
+
+      if (requestBytes > maxRequestBytes) {
+        const maxMegabytes = (maxRequestBytes / (1024 * 1024)).toFixed(1);
+        setFileError(
+          `I file selezionati occupano ${(requestBytes / (1024 * 1024)).toFixed(1)} MB. Il limite configurato per questo caricamento è ${maxMegabytes} MB. Riduci il numero di file o dividili in più invii.`
+        );
+        return;
+      }
+
       const res = await fetchWithFirebaseIdToken('/api/analyze-files', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          files: queuedFiles,
-          authorNote: authorNote.trim(),
-          generateChapters,
-          bookId: projectState.id,
-        }),
+        body: requestBody,
       });
       const data = (await res.json()) as AnalyzedImportResult & { error?: string };
       if (!res.ok || data.error || !data.summaryForUncle) {
