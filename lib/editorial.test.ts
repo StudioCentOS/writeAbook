@@ -550,3 +550,113 @@ test('svgMarkupToDataUrl and resolveCoverArtworkDataUrl prioritize safe uploaded
   assert.equal(resolvedCustom, 'data:image/png;base64,iVBORw0KGgo=');
   assert.equal(resolveCoverArtworkDataUrl(null), null);
 });
+
+
+test('first-book onboarding creates a deterministic starter structure when the AI blueprint is unavailable', () => {
+  const state = createInitialProjectState({ id: 'book-onboarding-fallback' });
+  const input = {
+    authorName: 'Ada Rossi',
+    bookWorkingTitle: '',
+    projectFormat: 'libro_singolo' as const,
+    writingStyle: 'Caldo e colloquiale',
+    writingStyleCustom: '',
+    bookConcept: 'Voglio raccontare la storia della mia famiglia.',
+    bookMeaning: 'Lasciare i ricordi ai nipoti.',
+    writingGoals: 'Completare il libro.',
+    dailyWritingFrequency: 'Una volta alla settimana',
+    informationTypes: 'Ricordi personali',
+    chapterTypesSummary: 'Dall’infanzia a oggi.',
+    plannedChapterCount: 8,
+    coverTheme: 'lapis' as const,
+    coverMotif: 'penna' as const,
+    coverTagline: '',
+  };
+
+  const result = applyOnboardingBlueprint(state, input, undefined, {
+    nowIso: '2026-12-06T10:00:00.000Z',
+  });
+
+  assert.equal(result.registry.authorName, 'Ada Rossi');
+  assert.equal(result.registry.bookConcept, input.bookConcept);
+  assert.equal(result.registry.bookMeaning, input.bookMeaning);
+  assert.equal(result.registry.onboardingCompleted, true);
+  assert.equal(result.chapters.length, 8);
+  assert.equal(result.chapters[0].order, 1);
+  assert.equal(result.chapters[0].status, 'da_completare');
+  assert.equal(result.messages.length, 1);
+  assert.match(result.messages[0].content, /Ada Rossi/);
+  assert.equal(result.messages[0].id, 'msg-welcome');
+});
+
+test('first-book onboarding preserves existing approved chapters and author conversation', () => {
+  const state = createInitialProjectState({ id: 'book-onboarding-existing' });
+  const approvedChapter: BookChapter = {
+    id: 'chapter-approved',
+    order: 1,
+    title: 'Il primo ricordo',
+    summary: 'Testo già approvato.',
+    content: 'Questo testo deve restare identico.',
+    status: 'approvata',
+    missingDetails: [],
+    approvedAt: '2026-12-01T10:00:00.000Z',
+    createdAt: '2026-12-01T09:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+  };
+  state.chapters = [approvedChapter];
+  state.messages = [
+    ...state.messages,
+    {
+      id: 'author-message-1',
+      role: 'user',
+      content: 'Vorrei raccontare il giorno del mio matrimonio.',
+      createdAt: '2026-12-01T11:00:00.000Z',
+      phaseId: 1,
+    },
+  ];
+
+  const input = {
+    authorName: 'Ada Rossi',
+    bookWorkingTitle: 'La mia storia',
+    projectFormat: 'libro_singolo' as const,
+    writingStyle: 'Semplice e diretto',
+    writingStyleCustom: '',
+    bookConcept: 'La storia della mia famiglia.',
+    bookMeaning: 'Conservare i ricordi.',
+    writingGoals: 'Completare il libro.',
+    dailyWritingFrequency: 'Una volta alla settimana',
+    informationTypes: 'Ricordi personali',
+    chapterTypesSummary: 'Cronologia della famiglia.',
+    plannedChapterCount: 8,
+    coverTheme: 'avorio' as const,
+    coverMotif: 'casa' as const,
+    coverTagline: '',
+  };
+  const blueprint = {
+    suggestedTitle: 'La casa dei ricordi',
+    suggestedSubtitle: 'Storie di famiglia',
+    suggestedTagline: 'Una vita raccontata con parole semplici',
+    suggestedCoverTheme: 'avorio' as const,
+    suggestedCoverMotif: 'casa' as const,
+    refinedStyleGuidelines: 'Frasi semplici, voce personale e ritmo naturale.',
+    plannedStructureSummary: 'Racconto cronologico dei ricordi di famiglia.',
+    plannedChapters: [
+      { order: 1, title: 'Le origini', summary: 'La famiglia e i primi ricordi.' },
+      { order: 2, title: 'Una nuova casa', summary: 'I cambiamenti della vita.' },
+    ],
+    welcomeReply: 'Cominciamo dai ricordi che vuoi conservare.',
+    starterPrompts: ['Parliamo della tua famiglia.', 'Da quale ricordo vuoi iniziare?'],
+  };
+
+  const result = applyOnboardingBlueprint(state, input, blueprint, {
+    nowIso: '2026-12-06T12:00:00.000Z',
+  });
+
+  assert.equal(result.registry.bookWorkingTitle, 'La mia storia');
+  assert.equal(result.registry.bookSubtitle, 'Storie di famiglia');
+  assert.deepEqual(result.chapters, [approvedChapter]);
+  assert.equal(result.messages.length, 3);
+  assert.equal(result.messages[1].id, 'author-message-1');
+  assert.match(result.messages[2].id, /^assistant-onboard-/);
+  assert.equal(result.messages[2].content, blueprint.welcomeReply);
+  assert.equal(result.registry.onboardingCompleted, true);
+});
