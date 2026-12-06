@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getDisplayBookTitle } from '@/lib/editorial';
 import {
@@ -32,6 +33,20 @@ interface NotebookMcpRequestBody {
   action?: 'list_notebooks' | 'list_sources' | 'ensure_notebook' | 'sync_book';
   notebookName?: string;
   bookId?: string;
+}
+
+function getNotebookIdentityMarker(uid: string, bookId: string): string {
+  return createHash('sha256')
+    .update(uid + ':' + bookId, 'utf8')
+    .digest('hex')
+    .slice(0, 16);
+}
+
+function notebookMatchesBook(
+  notebook: NotebookLmNotebookSummary,
+  identityMarker: string
+): boolean {
+  return notebook.displayName?.trim().endsWith('WBK-' + identityMarker) === true;
 }
 
 class NotebookMcpHttpError extends Error {
@@ -200,8 +215,10 @@ export async function POST(req: NextRequest) {
       }
 
       const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
+      const identityMarker = getNotebookIdentityMarker(identity.uid, bookId);
       const desiredTitle = buildWriteAbookNotebookTitle(
-        getDisplayBookTitle(state.registry.bookWorkingTitle)
+        getDisplayBookTitle(state.registry.bookWorkingTitle),
+        identityMarker
       );
       const listed = await callMcpTool<{ notebooks?: NotebookLmNotebookSummary[] }>(
         accessToken,
@@ -212,8 +229,7 @@ export async function POST(req: NextRequest) {
       const notebooks = Array.isArray(listed.notebooks) ? listed.notebooks : [];
       let targetNotebook =
         notebooks.find(
-          (notebook) =>
-            notebook.displayName?.trim().toLowerCase() === desiredTitle.toLowerCase()
+          (notebook) => notebookMatchesBook(notebook, identityMarker)
         ) ?? null;
 
       if (!targetNotebook) {
@@ -302,7 +318,7 @@ export async function POST(req: NextRequest) {
         const notebooks = Array.isArray(listed.notebooks) ? listed.notebooks : [];
         targetNotebook =
           notebooks.find(
-            (n) => n.displayName?.trim().toLowerCase() === desiredTitle.toLowerCase()
+            (n) => notebookMatchesBook(n, identityMarker)
           ) ?? null;
       }
 
