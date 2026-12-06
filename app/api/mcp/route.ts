@@ -5,8 +5,16 @@ import {
   getDisplayAuthorName,
   getDisplayBookTitle,
   type IdeaNote,
-  type ProjectState,
 } from '@/lib/editorial';
+import {
+  FirebaseIdentityError,
+  readFirebaseIdToken,
+  verifyFirebaseIdToken,
+} from '@/lib/server/firebaseIdentity';
+import {
+  BookAccessError,
+  loadBookProjectState,
+} from '@/lib/server/firestoreBookReader';
 
 interface JsonRpcRequest {
   jsonrpc?: string;
@@ -18,64 +26,56 @@ interface JsonRpcRequest {
 const BOOK_MCP_TOOLS = [
   {
     name: 'get_book_overview',
-    description:
-      'Restituisce titolo, autore, scopo, obiettivi, statistiche di lettura e lista dei capitoli del libro passato nel contesto.',
+    description: 'Legge il riepilogo del libro autenticato. Richiede un Firebase ID token e bookId.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: {
-          type: 'object',
-          description: 'Stato esportato del libro corrente (opzionale).',
-        },
-      },
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
   {
     name: 'list_chapters',
-    description:
-      'Elenca tutti i capitoli del libro con numero, titolo, stato editoriale, riassunto e conteggio parole.',
+    description: 'Elenca i capitoli del libro autenticato. Richiede un Firebase ID token e bookId.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: { type: 'object' },
-      },
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
   {
     name: 'read_chapter',
-    description:
-      'Legge il testo completo di un singolo capitolo cercandolo per numero d’ordine (chapterNumber) o identificativo (chapterId).',
+    description: 'Legge un capitolo del libro autenticato tramite numero o identificativo.',
     inputSchema: {
       type: 'object',
       properties: {
-        chapterNumber: { type: 'integer' },
-        chapterId: { type: 'string' },
-        projectState: { type: 'object' },
+        bookId: { type: 'string', minLength: 1, maxLength: 128 },
+        chapterNumber: { type: 'integer', minimum: 1, maximum: 100 },
+        chapterId: { type: 'string', minLength: 1, maxLength: 128 },
       },
+      required: ['bookId'],
     },
   },
   {
     name: 'search_memories',
-    description:
-      'Cerca tra tutti gli appunti e ricordi del libro in base a una parola chiave o tema.',
+    description: 'Cerca ricordi e appunti del libro autenticato.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string' },
-        projectState: { type: 'object' },
+        bookId: { type: 'string', minLength: 1, maxLength: 128 },
+        query: { type: 'string', maxLength: 500 },
       },
-      required: ['query'],
+      required: ['bookId', 'query'],
     },
   },
   {
     name: 'add_voice_note',
-    description:
-      'Prepara e valida un nuovo appunto o ricordo vocale formattato per Il Mio Libro, pronto da importare o salvare nel progetto.',
+    description: 'Prepara una proposta di appunto. Non scrive direttamente nel libro: il salvataggio richiede la conferma del proprietario.',
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string' },
-        content: { type: 'string' },
+        bookId: { type: 'string', minLength: 1, maxLength: 128 },
+        title: { type: 'string', maxLength: 200 },
+        content: { type: 'string', maxLength: 15000 },
         category: {
           type: 'string',
           enum: ['ricordo', 'idea', 'episodio', 'persona', 'materiale', 'da_verificare'],
@@ -85,18 +85,16 @@ const BOOK_MCP_TOOLS = [
           enum: ['fatto_reale', 'ricordo_personale', 'opinione', 'ricostruzione', 'da_verificare'],
         },
       },
-      required: ['title', 'content'],
+      required: ['bookId', 'title', 'content'],
     },
   },
   {
     name: 'export_manuscript_markdown',
-    description:
-      'Esporta il manoscritto completo del libro in formato Markdown pulito e leggibile.',
+    description: 'Esporta in Markdown il manoscritto corrente del libro autenticato.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: { type: 'object' },
-      },
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
 ];
@@ -112,7 +110,8 @@ function jsonRpcSuccess(id: string | number | null | undefined, result: unknown)
 function jsonRpcError(
   id: string | number | null | undefined,
   code: number,
-  message: string
+  message: string,
+  httpStatus = 400
 ) {
   return NextResponse.json(
     {
@@ -120,7 +119,7 @@ function jsonRpcError(
       id: id ?? null,
       error: { code, message },
     },
-    { status: 400 }
+    { status: httpStatus }
   );
 }
 
@@ -161,6 +160,7 @@ export async function POST(req: NextRequest) {
     if (method === 'tools/call') {
       const toolName = String(params.name || '');
       const args = (params.arguments || {}) as {
+        bookId?: string;
         query?: string;
         chapterNumber?: number;
         chapterId?: string;
@@ -168,9 +168,20 @@ export async function POST(req: NextRequest) {
         content?: string;
         category?: IdeaNote['category'];
         factType?: IdeaNote['factType'];
-        projectState?: ProjectState;
       };
-      const state = args.projectState;
+
+      const firebaseIdToken = readFirebaseIdToken(req.headers, 'authorization');
+      if (!firebaseIdToken) {
+        return jsonRpcError(
+          id,
+          -32001,
+          'Autenticazione richiesta: invia un Firebase ID token nell’header Authorization.',
+          401
+        );
+      }
+
+      const identity = await verifyFirebaseIdToken(firebaseIdToken);
+      const state = await loadBookProjectState(args.bookId || '', firebaseIdToken, identity);
 
       if (toolName === 'get_book_overview') {
         if (!state) {
@@ -178,7 +189,7 @@ export async function POST(req: NextRequest) {
             content: [
               {
                 type: 'text',
-                text: 'Server MCP Il Mio Libro pronto. Passa projectState negli argomenti per leggere i capitoli.',
+                text: 'Libro non disponibile nel contesto autenticato.',
               },
             ],
           });
@@ -323,6 +334,12 @@ export async function POST(req: NextRequest) {
 
     return jsonRpcError(id, -32601, `Metodo MCP non supportato: ${String(method)}`);
   } catch (error) {
+    if (error instanceof FirebaseIdentityError) {
+      return jsonRpcError(null, -32001, error.message, error.status);
+    }
+    if (error instanceof BookAccessError) {
+      return jsonRpcError(null, -32004, error.message, error.status);
+    }
     return jsonRpcError(
       null,
       -32700,
