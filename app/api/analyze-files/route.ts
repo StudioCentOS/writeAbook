@@ -10,6 +10,7 @@ import {
 import type { AnalyzedImportResult, PreparedImportFile } from '@/lib/fileImport';
 import {
   getAnalyzeRequestLimitBytes,
+  getMaxImportPayloadBytes,
   MAX_IMPORT_FILE_BYTES,
   MAX_IMPORT_FILES,
   validatePreparedImportFiles,
@@ -139,7 +140,10 @@ export async function GET() {
     maxRequestBytes: getAnalyzeRequestLimitBytes(
       process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1'
     ),
-    maxFileBytes: MAX_IMPORT_FILE_BYTES,
+    maxFileBytes: getMaxImportPayloadBytes(
+      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1'
+    ),
+    maxSourceFileBytes: MAX_IMPORT_FILE_BYTES,
     maxFiles: MAX_IMPORT_FILES,
   }, {
     headers: { 'Cache-Control': 'no-store' },
@@ -148,9 +152,10 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const configuredLimit = getAnalyzeRequestLimitBytes(
-      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1'
-    );
+    const largeRequestBodyEnabled =
+      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1';
+    const configuredLimit = getAnalyzeRequestLimitBytes(largeRequestBodyEnabled);
+    const maxImportPayloadBytes = getMaxImportPayloadBytes(largeRequestBodyEnabled);
     const declaredLength = Number(req.headers.get('content-length') ?? 0);
     if (declaredLength > configuredLimit) {
       return NextResponse.json(
@@ -172,7 +177,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!validatePreparedImportFiles(body.files)) {
+    if (!validatePreparedImportFiles(body.files, maxImportPayloadBytes)) {
       return NextResponse.json(
         { error: 'I file caricati non sono validi. Sono ammessi al massimo 8 file, ciascuno entro 14 MB, nei formati foto, PDF, Word o testo.' },
         { status: 400 }
