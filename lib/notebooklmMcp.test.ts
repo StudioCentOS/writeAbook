@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialProjectState } from './editorial';
 import {
+  attachNotebookLmMcpProtocolMetadata,
+  buildNotebookLmMcpRequestHeaders,
   buildNotebookLmWebUrl,
   buildNotebookSourcePayloads,
   extractMcpToolPayload,
@@ -102,4 +104,22 @@ test('buildNotebookLmWebUrl and formatNotebookLmItalianError produce friendly It
     formatNotebookLmItalianError(403, 'API has not been used in project gen-lang'),
     /Google Cloud Console/i
   );
+});
+
+
+test('Gemini Notebook MCP requests use the documented protocol version and method/tool headers', () => {
+  const headers = buildNotebookLmMcpRequestHeaders('tools/call', 'create_source');
+  assert.equal(headers['MCP-Protocol-Version'], '2026-07-28');
+  assert.equal(headers['Mcp-Method'], 'tools/call');
+  assert.equal(headers['Mcp-Name'], 'create_source');
+
+  const params = attachNotebookLmMcpProtocolMetadata({
+    name: 'create_source',
+    arguments: { parent: 'notebooks/abc' },
+  });
+  assert.equal(
+    (params._meta as Record<string, unknown>)['io.modelcontextprotocol/protocolVersion'],
+    '2026-07-28'
+  );
+  assert.equal(params.name, 'create_source');
 });
