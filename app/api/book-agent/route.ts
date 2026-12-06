@@ -44,12 +44,21 @@ import {
   checkItalianTextWithLanguageTool,
   fetchWikipediaItalianSummary,
 } from '@/lib/freeEditorialTools';
+import {
+  FirebaseIdentityError,
+  readFirebaseIdToken,
+  verifyFirebaseIdToken,
+} from '@/lib/server/firebaseIdentity';
+import {
+  BookAccessError,
+  loadBookProjectState,
+} from '@/lib/server/firestoreBookReader';
 
 export const maxDuration = 60;
 
 interface BookAgentRequestBody {
   instruction?: string;
-  projectState?: ProjectState;
+  bookId?: string;
   allowExternalSync?: boolean;
   linkedNotebookName?: string;
 }
@@ -466,15 +475,24 @@ async function checkGoogleDriveFolder(accessToken: string) {
 
 export async function POST(req: NextRequest) {
   try {
+    const firebaseIdToken = readFirebaseIdToken(req.headers);
+    if (!firebaseIdToken) {
+      return NextResponse.json(
+        { error: 'Sessione dell’app non disponibile. Accedi di nuovo per continuare.' },
+        { status: 401 }
+      );
+    }
+    const identity = await verifyFirebaseIdToken(firebaseIdToken);
+
     const authHeader = req.headers.get('Authorization') || '';
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
     const googleAccessToken = match?.[1]?.trim() || null;
 
     const body = (await req.json()) as BookAgentRequestBody;
     const instruction = body.instruction?.trim();
-    const state = body.projectState;
+    const state = await loadBookProjectState(body.bookId || '', firebaseIdToken, identity);
 
-    if (!instruction || !state) {
+    if (!instruction) {
       return NextResponse.json(
         { error: 'Scrivi o dì a voce cosa vuoi che prepari l’Agente del Libro.' },
         { status: 400 }
@@ -1042,6 +1060,12 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
 
     return NextResponse.json(payload);
   } catch (error) {
+    if (error instanceof FirebaseIdentityError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (error instanceof BookAccessError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error('Errore API /api/book-agent:', error);
     return NextResponse.json(
       {
