@@ -157,9 +157,11 @@ export default function BookAgentPanel({
       if (autoReadReplies) {
         onSpeakText(data.reply, 'book-agent-reply');
       }
-    } catch {
+    } catch (error) {
       setAgentError(
-        'Connessione assente mentre l’Agente del Libro stava lavorando. I tuoi testi restano al sicuro qui.'
+        error instanceof Error
+          ? error.message
+          : 'Connessione assente mentre l’Agente del Libro stava lavorando. I tuoi testi restano al sicuro qui.'
       );
     } finally {
       setIsRunning(false);
