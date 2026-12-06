@@ -510,21 +510,43 @@ test('applyOnboardingBlueprint configures style, meaning, goals, frequency, info
   assert.match(configured.messages[0].content, /Cronache della Collina/);
 });
 
-test('sanitizeCoverSvg strips scripts, event handlers, external hrefs, and ensures viewBox and xmlns', () => {
-  const dirty = `
-    Preamble
-    <svg onclick="alert(1)"><script>fetch('https://evil.test')</script><foreignObject><div>bad</div></foreignObject><image href="https://evil.test/x.png" /><path d="M0 0 L10 10" onload="evil()" /></svg>
-    Trailing
+test('sanitizeCoverSvg accepts safe vector markup and rejects elements or attributes outside its allowlist', () => {
+  const safe = `
+    <svg viewBox="0 0 800 1200" xmlns="http://www.w3.org/2000/svg" width="800" height="1200">
+      <defs>
+        <linearGradient id="ink" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fff" stop-opacity="1" />
+          <stop offset="100%" stop-color="#121212" stop-opacity="0.9" />
+        </linearGradient>
+      </defs>
+      <g id="cover" transform="translate(0, 0)">
+        <path d="M 0 0 L 100 100 Z" fill="url(#ink)" stroke="#121212" stroke-width="2" />
+      </g>
+    </svg>
   `;
-  const clean = sanitizeCoverSvg(dirty);
-  assert.ok(clean.startsWith('<svg '));
+  const clean = sanitizeCoverSvg(safe);
+  assert.ok(clean.startsWith('<svg'));
   assert.ok(clean.endsWith('</svg>'));
-  assert.ok(!/script/i.test(clean));
-  assert.ok(!/foreignObject/i.test(clean));
-  assert.ok(!/onclick|onload|javascript:/i.test(clean));
-  assert.ok(!/https:\/\/evil\.test/i.test(clean));
-  assert.match(clean, /viewBox="0 0 800 1200"/);
-  assert.match(clean, /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(clean, /linearGradient/);
+  assert.match(clean, /fill="url\\(#ink\\)"/);
+
+  const unsafe = `
+    <svg onclick="alert(1)">
+      <script>fetch('https://evil.test')</script>
+      <foreignObject><div>bad</div></foreignObject>
+      <image href="https://evil.test/x.png" />
+      <path d="M0 0 L10 10" onload="evil()" />
+    </svg>
+  `;
+  assert.equal(sanitizeCoverSvg(unsafe), '');
+  assert.equal(
+    sanitizeCoverSvg('<svg><path style="fill:url(https://evil.test/a.svg)" /></svg>'),
+    ''
+  );
+  assert.equal(
+    sanitizeCoverSvg('<svg><use href="data:image/svg+xml;base64,PHN2Zz4=" /></svg>'),
+    ''
+  );
   assert.equal(sanitizeCoverSvg('not an svg at all'), '');
 });
 
