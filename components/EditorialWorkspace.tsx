@@ -52,6 +52,7 @@ import {
   auth,
   fetchWithFirebaseIdToken,
   clearGoogleWorkspaceAccessToken,
+  completeGoogleRedirectSignIn,
   clearMessagesInFirestore,
   db,
   deleteChapterFromFirestore,
@@ -385,6 +386,26 @@ export default function EditorialWorkspace() {
       cancelled = true;
     };
   }, [hydrated, activeAssetKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void completeGoogleRedirectSignIn()
+      .then((user) => {
+        if (!cancelled && user) {
+          setHasGoogleToken(Boolean(getGoogleWorkspaceAccessToken()));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSyncError('Il collegamento con Google non è terminato. Riprova ad accedere.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
