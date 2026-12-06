@@ -10,7 +10,34 @@ writeAbook è un laboratorio editoriale assistito che accompagna l'autore dall'i
 - Gemini Notebook tramite OAuth Google per ricerca e studio su copie delle fonti.
 - Export editoriale e pipeline KDP con revisione umana.
 
-## Regola sui dati e sull'identità
+## Registrazione e primo accesso
+
+La via consigliata è **Crea account o continua con Google**. Al primo accesso Firebase Authentication crea automaticamente l'account e apre uno spazio libro personale. Non serve impostare una password separata. La registrazione con email e password resta disponibile come alternativa.
+
+Dopo il primo accesso, il proprietario del libro vede un percorso guidato in tre passaggi:
+1. racconta a voce o scrive l'idea iniziale;
+2. indica cosa desidera lasciare ai lettori;
+3. controlla il nome autore, sceglie un titolo facoltativo e indica il tipo di libro.
+
+Il back office prepara una prima scaletta con Gemini. Se Gemini non è disponibile, viene salvata una struttura iniziale deterministica e il libro resta utilizzabile. Il wizard non modifica capitoli già approvati e l'autore può riaprire la configurazione dalle impostazioni.
+
+## Configurazione Firebase e Google Cloud
+
+La configurazione del progetto cloud è necessaria prima di invitare utenti esterni:
+
+1. In **Firebase Console → Authentication → Sign-in method**, abilita il provider Google. Aggiungi il dominio di produzione e i domini Preview effettivamente usati a **Authorized domains**.
+2. Verifica che il progetto Firebase abbia Cloud Firestore inizializzato e che le regole del repository siano distribuite.
+3. In Google Cloud abilita **Google Drive API** e **Gemini Notebook API** nel progetto collegato a Firebase.
+4. Configura la schermata di consenso OAuth e gli utenti di test o la pubblicazione dell'app. Registra gli scope richiesti dal client:
+   - `https://www.googleapis.com/auth/drive.file`
+   - `https://www.googleapis.com/auth/notebook`
+5. Verifica il flusso con un account Google personale autorizzato. La Gemini Notebook API in Public Preview non supporta gli account Google Workspace; l'utente deve avere aperto almeno una volta NotebookLM con lo stesso account.
+
+Il client Firebase richiede questi scope durante l'accesso Google. Google mostra il consenso e ogni utente può rifiutare i permessi opzionali. L'app non può concederli al posto dell'utente. `drive.file` limita l'accesso ai file creati dall'app o scelti/condivisi con essa, non concede accesso indiscriminato a tutto Drive.
+
+Il login Firebase e i permessi Google sono due autorizzazioni distinte. Se l'utente accede a Firebase ma rifiuta i permessi Google, può iniziare il libro; Drive e NotebookLM restano disattivati finché non autorizza il collegamento.
+
+## Identità, dati e autorizzazioni
 
 Firestore è la fonte canonica del libro. Le route server verificano il Firebase ID token, controllano il proprietario o il collaboratore e leggono lo stato aggiornato da Firestore tramite `bookId`. Il browser non può sostituire i capitoli e i ricordi canonici inviando un `projectState` contraffatto.
 
@@ -18,7 +45,7 @@ I token hanno ruoli separati:
 - `X-Firebase-ID-Token`: identifica l'utente WriteAbook.
 - `Authorization: Bearer <google-oauth-token>`: autorizza l'accesso a Drive o Gemini Notebook dove richiesto.
 
-Un token Google non sostituisce l'identità Firebase.
+Il token Google OAuth viene mantenuto in memoria nel browser. Dopo un ricaricamento o la scadenza, l'utente potrebbe dover rinnovare il collegamento Google prima di usare Drive o NotebookLM. La sincronizzazione esterna parte solo quando l'autore avvia l'azione di salvataggio.
 
 ## Sviluppo locale
 
@@ -42,7 +69,7 @@ npm test
 npm run build
 ```
 
-La CI esegue typecheck, lint, test e build prima di ogni merge. Le regole Firestore vengono distribuite solo sul branch principale e quando è configurato `FIREBASE_SERVICE_ACCOUNT`.
+Il workflow di verifica definisce typecheck, lint, test e build. Prima di ogni merge va controllato un run riuscito sul commit esatto della PR. Le regole Firestore vengono distribuite solo sul branch principale e quando è configurato `FIREBASE_SERVICE_ACCOUNT`.
 
 ## Skill editoriali
 
