@@ -604,8 +604,17 @@ test('first-book onboarding creates a deterministic starter structure when the A
   assert.equal(result.registry.onboardingCompleted, true);
   assert.equal(result.chapters.length, 8);
   assert.equal(result.chapters[0].order, 1);
+  assert.equal(result.chapters[0].id, 'onboarding_chapter_1');
   assert.equal(result.chapters[0].status, 'da_completare');
   assert.equal(result.messages.length, 1);
+
+  const repeated = applyOnboardingBlueprint(state, input, undefined, {
+    nowIso: '2026-12-07T10:00:00.000Z',
+  });
+  assert.deepEqual(
+    repeated.chapters.map((chapter) => chapter.id),
+    result.chapters.map((chapter) => chapter.id)
+  );
   assert.match(result.messages[0].content, /Ada Rossi/);
   assert.equal(result.messages[0].id, 'msg-welcome');
 });
@@ -678,7 +687,59 @@ test('first-book onboarding preserves existing approved chapters and author conv
   assert.deepEqual(result.chapters, [approvedChapter]);
   assert.equal(result.messages.length, 3);
   assert.equal(result.messages[1].id, 'author-message-1');
-  assert.match(result.messages[2].id, /^assistant-onboard-/);
+  assert.equal(result.messages[2].id, 'assistant-onboarding-welcome');
   assert.equal(result.messages[2].content, blueprint.welcomeReply);
   assert.equal(result.registry.onboardingCompleted, true);
+});
+
+
+test('first-book onboarding completes a partially persisted outline without duplicating existing starter chapters', () => {
+  const state = createInitialProjectState({ id: 'book-onboarding-retry' });
+  const firstChapter: BookChapter = {
+    id: 'onboarding_chapter_1',
+    order: 1,
+    title: 'Apertura',
+    summary: 'Sezione già salvata prima di una perdita di connessione.',
+    content: '',
+    status: 'da_completare',
+    missingDetails: [],
+    createdAt: '2026-12-06T09:00:00.000Z',
+    updatedAt: '2026-12-06T09:00:00.000Z',
+  };
+  state.chapters = [firstChapter];
+
+  const input = {
+    authorName: 'Ada Rossi',
+    bookWorkingTitle: 'La mia storia',
+    projectFormat: 'libro_singolo' as const,
+    writingStyle: 'Caldo e colloquiale',
+    writingStyleCustom: '',
+    bookConcept: 'La storia della mia famiglia.',
+    bookMeaning: 'Conservare i ricordi.',
+    writingGoals: 'Completare il libro.',
+    dailyWritingFrequency: 'Una volta alla settimana',
+    informationTypes: 'Ricordi personali',
+    chapterTypesSummary: 'Dall’infanzia a oggi.',
+    plannedChapterCount: 4,
+    coverTheme: 'lapis' as const,
+    coverMotif: 'penna' as const,
+    coverTagline: '',
+  };
+
+  const result = applyOnboardingBlueprint(state, input, undefined, {
+    nowIso: '2026-12-06T12:00:00.000Z',
+  });
+
+  assert.equal(result.chapters.length, 4);
+  assert.equal(result.chapters[0].id, 'onboarding_chapter_1');
+  assert.equal(result.chapters[0].summary, firstChapter.summary);
+  assert.deepEqual(
+    result.chapters.map((chapter) => chapter.id),
+    [
+      'onboarding_chapter_1',
+      'onboarding_chapter_2',
+      'onboarding_chapter_3',
+      'onboarding_chapter_4',
+    ]
+  );
 });
