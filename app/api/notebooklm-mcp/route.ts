@@ -14,6 +14,8 @@ import {
 import {
   NOTEBOOKLM_MCP_PROTOCOL_VERSION,
   NOTEBOOKLM_MCP_URL,
+  attachNotebookLmMcpProtocolMetadata,
+  buildNotebookLmMcpRequestHeaders,
   buildNotebookLmWebUrl,
   buildNotebookSourcePayloads,
   extractMcpToolPayload,
@@ -44,50 +46,62 @@ class NotebookMcpHttpError extends Error {
   }
 }
 
-async function callMcpJsonRpc<T = Record<string, unknown>>(
+async function callMcpTool<T = Record<string, unknown>>(
   accessToken: string,
-  method: string,
-  params: Record<string, unknown>,
-  requestId: number,
-  sessionId?: string | null
-): Promise<{ payload: T; sessionId: string | null }> {
+  toolName: string,
+  toolArguments: Record<string, unknown>,
+  requestRef: { counter: number }
+): Promise<T> {
+  requestRef.counter += 1;
+  const requestId = requestRef.counter;
+  const params = attachNotebookLmMcpProtocolMetadata({
+    name: toolName,
+    arguments: toolArguments,
+  });
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
     'x-goog-user-project': firebaseConfig.projectId,
     'Content-Type': 'application/json',
-    Accept: 'application/json, text/event-stream',
+    Accept: 'application/json',
+    ...buildNotebookLmMcpRequestHeaders('tools/call', toolName),
   };
-  if (sessionId) {
-    headers['Mcp-Session-Id'] = sessionId;
+
+  let response: Response;
+  try {
+    response = await fetch(NOTEBOOKLM_MCP_URL, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: requestId,
+        method: 'tools/call',
+        params,
+      }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(25_000),
+    });
+  } catch {
+    throw new NotebookMcpHttpError(
+      503,
+      'Il servizio Gemini Notebook non è raggiungibile in questo momento.'
+    );
   }
 
-  const res = await fetch(NOTEBOOKLM_MCP_URL, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: requestId,
-      method,
-      params,
-    }),
-  });
-
-  const nextSessionId = res.headers.get('Mcp-Session-Id') || sessionId || null;
-  const rawText = await res.text();
-
-  if (!res.ok) {
+  const rawText = await response.text();
+  if (!response.ok) {
     let extractedMsg = rawText;
     try {
       const jsonErr = JSON.parse(rawText) as {
         error?: { message?: string; status?: string };
       };
-      if (jsonErr?.error?.message) {
-        extractedMsg = jsonErr.error.message;
-      }
+      if (jsonErr?.error?.message) extractedMsg = jsonErr.error.message;
     } catch {
-      // Mantiene testo grezzo
+      // Mantiene il testo originale della risposta.
     }
-    throw new NotebookMcpHttpError(res.status, extractedMsg || res.statusText);
+    throw new NotebookMcpHttpError(
+      response.status,
+      extractedMsg || response.statusText
+    );
   }
 
   const envelope = parseMcpStreamableResponse(rawText);
@@ -95,70 +109,11 @@ async function callMcpJsonRpc<T = Record<string, unknown>>(
     const code = typeof envelope.error.code === 'number' ? envelope.error.code : 400;
     throw new NotebookMcpHttpError(
       code >= 400 && code < 600 ? code : 400,
-      envelope.error.message || 'Errore dal server NotebookLM MCP.'
+      envelope.error.message || 'Errore dal server Gemini Notebook MCP.'
     );
   }
 
-  if (method === 'initialize') {
-    return {
-      payload: (envelope.result ?? {}) as T,
-      sessionId: nextSessionId,
-    };
-  }
-
-  return {
-    payload: extractMcpToolPayload<T>(envelope),
-    sessionId: nextSessionId,
-  };
-}
-
-async function callMcpTool<T = Record<string, unknown>>(
-  accessToken: string,
-  toolName: string,
-  toolArguments: Record<string, unknown>,
-  sessionRef: { id: string | null; counter: number }
-): Promise<T> {
-  if (!sessionRef.id) {
-    try {
-      sessionRef.counter += 1;
-      const initRes = await callMcpJsonRpc(
-        accessToken,
-        'initialize',
-        {
-          protocolVersion: NOTEBOOKLM_MCP_PROTOCOL_VERSION,
-          capabilities: {},
-          clientInfo: {
-            name: 'laboratorio-editoriale',
-            version: '2.0.0',
-          },
-        },
-        sessionRef.counter,
-        null
-      );
-      sessionRef.id = initRes.sessionId;
-    } catch (initErr) {
-      if (
-        initErr instanceof NotebookMcpHttpError &&
-        (initErr.status === 401 || initErr.status === 403 || initErr.status === 404)
-      ) {
-        throw initErr;
-      }
-    }
-  }
-
-  sessionRef.counter += 1;
-  const res = await callMcpJsonRpc<T>(
-    accessToken,
-    'tools/call',
-    {
-      name: toolName,
-      arguments: toolArguments,
-    },
-    sessionRef.counter,
-    sessionRef.id
-  );
-  sessionRef.id = res.sessionId;
-  return res.payload;
+  return extractMcpToolPayload<T>(envelope);
 }
 
 export async function POST(req: NextRequest) {
@@ -205,14 +160,14 @@ export async function POST(req: NextRequest) {
     }
     const body = rawBody as NotebookMcpRequestBody;
     const action = typeof body.action === 'string' ? body.action : 'list_notebooks';
-    const sessionRef = { id: null as string | null, counter: 0 };
+    const requestRef = { counter: 0 };
 
     if (action === 'list_notebooks') {
       const data = await callMcpTool<{ notebooks?: NotebookLmNotebookSummary[] }>(
         accessToken,
         'list_notebooks',
         {},
-        sessionRef
+        requestRef
       );
       const notebooks = Array.isArray(data.notebooks) ? data.notebooks : [];
       return NextResponse.json({ notebooks });
@@ -230,7 +185,7 @@ export async function POST(req: NextRequest) {
         accessToken,
         'list_sources',
         { parent: notebookName },
-        sessionRef
+        requestRef
       );
       return NextResponse.json({
         sources: Array.isArray(data.sources) ? data.sources : [],
@@ -259,7 +214,7 @@ export async function POST(req: NextRequest) {
             accessToken,
             'get_notebook',
             { name: requestedNotebookName },
-            sessionRef
+            requestRef
           );
           if (existing?.name) {
             targetNotebook = existing;
@@ -279,7 +234,7 @@ export async function POST(req: NextRequest) {
           accessToken,
           'list_notebooks',
           {},
-          sessionRef
+          requestRef
         );
         const notebooks = Array.isArray(listed.notebooks) ? listed.notebooks : [];
         targetNotebook =
@@ -297,7 +252,7 @@ export async function POST(req: NextRequest) {
               displayName: desiredTitle,
             },
           },
-          sessionRef
+          requestRef
         );
         targetNotebook = {
           name: created.name,
@@ -312,7 +267,7 @@ export async function POST(req: NextRequest) {
         accessToken,
         'list_sources',
         { parent: targetNotebook.name },
-        sessionRef
+        requestRef
       );
       const currentSources = Array.isArray(currentSourcesRes.sources)
         ? currentSourcesRes.sources
@@ -336,7 +291,7 @@ export async function POST(req: NextRequest) {
               },
             },
           },
-          sessionRef
+          requestRef
         );
         createdCount += 1;
       }
@@ -347,7 +302,7 @@ export async function POST(req: NextRequest) {
               accessToken,
               'list_sources',
               { parent: targetNotebook.name },
-              sessionRef
+              requestRef
             )
           : currentSourcesRes;
 
