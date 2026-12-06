@@ -67,7 +67,7 @@ interface RawDriveFile {
   appProperties?: Record<string, string>;
 }
 
-const DRIVE_FOLDER_FIELDS = 'files(id,name,mimeType,webViewLink,appProperties),nextPageToken';
+const DRIVE_FOLDER_FIELDS = 'files(id,name,mimeType,webViewLink,appProperties)';
 const DRIVE_FOLDER_IDENTITY_FIELDS = 'id,name,mimeType,webViewLink,appProperties';
 
 function getDriveFolderIdentityKey(ownerUid: string, bookId: string): string {
@@ -78,7 +78,6 @@ function getDriveFolderIdentityKey(ownerUid: string, bookId: string): string {
 
 async function findFolderByIdentity(
   accessToken: string,
-  folderName: string,
   identityKey: string
 ): Promise<RawDriveFile | null> {
   const identityUrl = new URL(DRIVE_API_BASE + '/files');
@@ -132,7 +131,7 @@ async function ensureDriveFolder(
   folderName: string,
   identityKey: string
 ): Promise<{ folder: RawDriveFile; created: boolean }> {
-  const existing = await findFolderByIdentity(accessToken, folderName, identityKey);
+  const existing = await findFolderByIdentity(accessToken, identityKey);
   if (existing) return { folder: existing, created: false };
 
   const folder = await createDriveFolder(accessToken, folderName, identityKey);
@@ -249,7 +248,7 @@ export async function POST(req: NextRequest) {
 
     if (action === 'list_folder') {
       const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
-      const folder = await findFolderByIdentity(accessToken, folderName, folderIdentityKey);
+      const folder = await findFolderByIdentity(accessToken, folderIdentityKey);
       if (!folder) {
         return NextResponse.json({ folder: null, files: [] });
       }
