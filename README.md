@@ -37,6 +37,8 @@ Il client Firebase richiede questi scope durante l'accesso Google. Google mostra
 
 Il login Firebase e i permessi Google sono due autorizzazioni distinte. Se l'utente accede a Firebase ma rifiuta i permessi Google, può iniziare il libro; Drive e NotebookLM restano disattivati finché non autorizza il collegamento.
 
+Dopo il primo onboarding, se gli scope Google sono stati concessi, il back office prepara automaticamente una cartella privata su Drive e un taccuino vuoto su Gemini Notebook. Questa preparazione non trasferisce il manoscritto, i ricordi o le fotografie. L'invio dei contenuti avviene solo dopo una conferma esplicita nella sezione di salvataggio.
+
 Il collegamento a Gemini Notebook usa il server MCP `https://notebook.googleapis.com/mcp` con protocollo `2026-07-28`. Le chiamate inviano `MCP-Protocol-Version`, `Mcp-Method` e, per `tools/call`, `Mcp-Name` e i metadati di versione richiesti dal server. Con il token OAuth dell'utente non viene inviato `x-goog-user-project`, che Google richiede per il flusso ADC.
 
 ## Identità, dati e autorizzazioni
