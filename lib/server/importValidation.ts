@@ -2,6 +2,7 @@ import type { PreparedImportFile } from '../fileImport';
 
 export const DEFAULT_ANALYZE_REQUEST_LIMIT_BYTES = 4_000_000;
 export const EXTENDED_ANALYZE_REQUEST_LIMIT_BYTES = 19 * 1024 * 1024;
+export const DEFAULT_MAX_IMPORT_PAYLOAD_BYTES = 2_500_000;
 export const MAX_IMPORT_FILE_BYTES = 14 * 1024 * 1024;
 export const MAX_IMPORT_FILES = 8;
 
@@ -11,8 +12,36 @@ export function getAnalyzeRequestLimitBytes(largeRequestBodyEnabled: boolean): n
     : DEFAULT_ANALYZE_REQUEST_LIMIT_BYTES;
 }
 
-export function validatePreparedImportFiles(files: unknown): files is PreparedImportFile[] {
-  if (!Array.isArray(files) || files.length === 0 || files.length > MAX_IMPORT_FILES) {
+export function getMaxImportPayloadBytes(largeRequestBodyEnabled: boolean): number {
+  return largeRequestBodyEnabled
+    ? MAX_IMPORT_FILE_BYTES
+    : DEFAULT_MAX_IMPORT_PAYLOAD_BYTES;
+}
+
+export function getPreparedImportPayloadBytes(file: PreparedImportFile): number {
+  if (file.kind === 'text') {
+    return typeof file.textContent === 'string'
+      ? Buffer.byteLength(file.textContent, 'utf8')
+      : Number.POSITIVE_INFINITY;
+  }
+
+  if (typeof file.base64Data !== 'string') return Number.POSITIVE_INFINITY;
+  const encoded = file.base64Data;
+  const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+  return Math.floor((encoded.length * 3) / 4) - padding;
+}
+
+export function validatePreparedImportFiles(
+  files: unknown,
+  maxPayloadBytes = DEFAULT_MAX_IMPORT_PAYLOAD_BYTES
+): files is PreparedImportFile[] {
+  if (
+    !Number.isSafeInteger(maxPayloadBytes) ||
+    maxPayloadBytes <= 0 ||
+    !Array.isArray(files) ||
+    files.length === 0 ||
+    files.length > MAX_IMPORT_FILES
+  ) {
     return false;
   }
 
@@ -39,7 +68,8 @@ export function validatePreparedImportFiles(files: unknown): files is PreparedIm
         (file.mimeType === 'application/json' ||
           file.mimeType === 'application/rtf' ||
           file.mimeType === 'application/x-rtf' ||
-          file.mimeType?.startsWith('text/'))
+          file.mimeType?.startsWith('text/')) &&
+        Buffer.byteLength(file.textContent, 'utf8') <= maxPayloadBytes
       );
     }
 
@@ -71,7 +101,7 @@ export function validatePreparedImportFiles(files: unknown): files is PreparedIm
     if (
       typeof file.base64Data !== 'string' ||
       file.base64Data.length === 0 ||
-      file.base64Data.length > Math.ceil((MAX_IMPORT_FILE_BYTES * 4) / 3) ||
+      file.base64Data.length > Math.ceil((maxPayloadBytes * 4) / 3) ||
       !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
         file.base64Data
       )
@@ -79,9 +109,6 @@ export function validatePreparedImportFiles(files: unknown): files is PreparedIm
       return false;
     }
 
-    const decodedBytes =
-      Math.floor((file.base64Data.length * 3) / 4) -
-      (file.base64Data.endsWith('==') ? 2 : file.base64Data.endsWith('=') ? 1 : 0);
-    return decodedBytes <= MAX_IMPORT_FILE_BYTES;
+    return getPreparedImportPayloadBytes(file as PreparedImportFile) <= maxPayloadBytes;
   });
 }
