@@ -11,9 +11,15 @@ import {
 export const NOTEBOOKLM_MCP_URL = 'https://notebook.googleapis.com/mcp';
 export const NOTEBOOKLM_MCP_PROTOCOL_VERSION = '2026-07-28';
 
-export function buildWriteAbookNotebookTitle(bookTitle: string): string {
-  const cleanTitle = bookTitle.trim().slice(0, 120) || 'Nuovo Libro';
-  return `Il Mio Libro · ${cleanTitle}`;
+export function buildWriteAbookNotebookTitle(
+  bookTitle: string,
+  identityMarker?: string
+): string {
+  const marker = identityMarker?.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+  const cleanTitle = bookTitle.trim().slice(0, marker ? 96 : 120) || 'Nuovo Libro';
+  return marker
+    ? `Il Mio Libro · ${cleanTitle} · WBK-${marker}`
+    : `Il Mio Libro · ${cleanTitle}`;
 }
 
 export function buildNotebookLmMcpRequestHeaders(
