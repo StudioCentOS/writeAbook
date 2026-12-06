@@ -4,11 +4,13 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   linkWithPopup,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
   type AuthError,
@@ -230,8 +232,38 @@ export async function sendPasswordResetForSync(identifier: string): Promise<void
   await sendPasswordResetEmail(auth, email);
 }
 
-export async function signInWithGoogleForSync(): Promise<User> {
-  const credential = await signInWithPopup(auth, googleProvider);
+export async function signInWithGoogleForSync(): Promise<User | null> {
+  try {
+    const credential = await signInWithPopup(auth, googleProvider);
+    const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
+    cachedGoogleAccessToken = oauthCred?.accessToken ?? null;
+    return credential.user;
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+/**
+ * Completes the Google OAuth redirect flow and restores its short-lived
+ * access token in memory for Drive and Gemini Notebook calls.
+ */
+export async function completeGoogleRedirectSignIn(): Promise<User | null> {
+  const credential = await getRedirectResult(auth);
+  if (!credential) return null;
+
   const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
   cachedGoogleAccessToken = oauthCred?.accessToken ?? null;
   return credential.user;
