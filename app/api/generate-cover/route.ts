@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { authenticateBookRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import {
   COVER_ART_STYLE_LABELS,
   COVER_THEME_META,
@@ -9,13 +10,12 @@ import {
   sanitizeCoverSvg,
   type CoverArtStyle,
   type CoverTheme,
-  type ProjectState,
 } from '@/lib/editorial';
 
 export const maxDuration = 60;
 
 interface GenerateCoverRequest {
-  projectState?: ProjectState;
+  bookId?: string;
   artStyle?: CoverArtStyle;
   coverTheme?: CoverTheme;
   refinementInstruction?: string;
@@ -77,13 +77,7 @@ function getArtStylePromptNotes(style: CoverArtStyle): string {
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as GenerateCoverRequest;
-    const state = body?.projectState;
-    if (!state) {
-      return NextResponse.json(
-        { error: 'Mancano i dati del libro per creare la copertina illustrata.' },
-        { status: 400 }
-      );
-    }
+    const { state } = await authenticateBookRequest(req, body.bookId);
 
     const reg = state.registry;
     const artStyle: CoverArtStyle = body.artStyle || 'incisione';
@@ -188,6 +182,8 @@ REQUISITI TECNICI OBBLIGATORI PER svgMarkup:
       svgMarkup: cleanSvg,
     });
   } catch (error) {
+    const securityResponse = securityErrorResponse(error);
+    if (securityResponse) return securityResponse;
     console.error('Errore API /api/generate-cover:', error);
     const message =
       error instanceof Error

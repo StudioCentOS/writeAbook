@@ -47,6 +47,7 @@ import {
 import {
   appendMessageToFirestore,
   auth,
+  fetchWithFirebaseIdToken,
   clearGoogleWorkspaceAccessToken,
   clearMessagesInFirestore,
   db,
@@ -587,7 +588,7 @@ export default function EditorialWorkspace() {
         if (runToken !== speakRunTokenRef.current) return;
         const chunk = chunks[i];
         try {
-          const res = await fetch('/api/speak', {
+          const res = await fetchWithFirebaseIdToken('/api/speak', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text: chunk, voiceName: 'Kore' }),
@@ -678,17 +679,15 @@ export default function EditorialWorkspace() {
   ): Promise<EditorialEngineOutput | null> => {
     const activeState = stateOverride ?? stateRef.current;
     try {
-      const res = await fetch('/api/editorial-engine', {
+      const res = await fetchWithFirebaseIdToken('/api/editorial-engine', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          bookId,
           mode,
           userMessage,
-          currentPhase: activeState.currentPhase,
           targetChapterId: options?.targetChapterId,
           selectedSourceIds: options?.selectedSourceIds,
-          messages: activeState.messages,
-          projectState: activeState,
         }),
       });
       const data = (await res.json()) as EditorialEngineOutput & { error?: string };
@@ -891,10 +890,10 @@ export default function EditorialWorkspace() {
     setIsGeneratingOverviewAudio(true);
     setOverviewAudioError(null);
     try {
-      const res = await fetch('/api/audio-overview', {
+      const res = await fetchWithFirebaseIdToken('/api/audio-overview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectState, focusChapterId }),
+        body: JSON.stringify({ bookId, focusChapterId }),
       });
       const data = (await res.json()) as {
         audioBase64?: string;
@@ -1035,11 +1034,11 @@ export default function EditorialWorkspace() {
     setIsGeneratingArtwork(true);
     setArtworkError(null);
     try {
-      const res = await fetch('/api/generate-cover', {
+      const res = await fetchWithFirebaseIdToken('/api/generate-cover', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectState: stateRef.current,
+          bookId,
           artStyle,
           refinementInstruction,
         }),
@@ -1123,11 +1122,11 @@ export default function EditorialWorkspace() {
     setIsGeneratingStudio(true);
     setStudioError(null);
     try {
-      const res = await fetch('/api/notebook-studio', {
+      const res = await fetchWithFirebaseIdToken('/api/notebook-studio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectState: stateRef.current,
+          bookId,
           includeWebResearch,
         }),
       });
@@ -1444,10 +1443,10 @@ export default function EditorialWorkspace() {
     setIsCheckingTone(true);
     setToneCheckError(null);
     try {
-      const res = await fetch('/api/tone-check', {
+      const res = await fetchWithFirebaseIdToken('/api/tone-check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectState }),
+        body: JSON.stringify({ bookId }),
       });
       const data = (await res.json()) as ToneCheckResult & { error?: string };
       if (!res.ok || data.error) {
@@ -1545,7 +1544,7 @@ export default function EditorialWorkspace() {
         setNotebookLmError('Accedi al tuo account per collegare Google NotebookLM.');
         return false;
       }
-      const res = await fetch('/api/notebooklm-mcp', {
+      const res = await fetchWithFirebaseIdToken('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1621,7 +1620,7 @@ export default function EditorialWorkspace() {
       if (!firebaseIdToken) {
         throw new Error('Accedi al tuo account per sincronizzare il libro con NotebookLM.');
       }
-      const res = await fetch('/api/notebooklm-mcp', {
+      const res = await fetchWithFirebaseIdToken('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1766,15 +1765,16 @@ export default function EditorialWorkspace() {
     setDriveError(null);
     setDriveFeedback(null);
     try {
+      if (!bookId) throw new Error('Apri un libro prima di collegare Google Drive.');
       const { accessToken } = await requestGoogleWorkspaceOAuthToken();
       setHasGoogleToken(true);
-      const res = await fetch('/api/google-drive', {
+      const res = await fetchWithFirebaseIdToken('/api/google-drive', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ action: 'list_folder' }),
+        body: JSON.stringify({ action: 'list_folder', bookId }),
       });
       const data = (await res.json()) as {
         folder?: { id: string; name: string; url: string } | null;
@@ -1824,6 +1824,7 @@ export default function EditorialWorkspace() {
       }
 
       const current = stateOverride ?? stateRef.current;
+      if (!bookId) throw new Error('Apri un libro prima di sincronizzare Google Drive.');
       const motif = manualCoverMotif ?? deriveCoverMotifFromState(current);
       const coverPngBase64 = await renderHighResBookCoverPngBase64({
         authorName: current.registry.authorName,
@@ -1835,7 +1836,7 @@ export default function EditorialWorkspace() {
         artworkDataUrl: resolveCoverArtworkDataUrl(coverAsset),
       });
 
-      const res = await fetch('/api/google-drive', {
+      const res = await fetchWithFirebaseIdToken('/api/google-drive', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1843,7 +1844,7 @@ export default function EditorialWorkspace() {
         },
         body: JSON.stringify({
           action: 'sync_book',
-          projectState: current,
+          bookId,
           coverPngBase64,
         }),
       });

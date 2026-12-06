@@ -66,6 +66,30 @@ const fallbackDbId =
   'ai-studio-laboratorioedito-d23b7383-5d01-4e5d-8f9a-fbe6bca19ed8';
 export const db = getFirestore(app, fallbackDbId);
 export const auth = getAuth(app);
+
+/**
+ * Calls first-party API routes with the current Firebase ID token.
+ * Existing headers, including a separate Google OAuth Authorization token,
+ * are preserved.
+ */
+export async function fetchWithFirebaseIdToken(
+  input: RequestInfo | URL,
+  init: RequestInit = {}
+): Promise<Response> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Accedi al tuo account per continuare.');
+  }
+
+  const idToken = await currentUser.getIdToken();
+  const headers = new Headers(init.headers);
+  headers.set('X-Firebase-ID-Token', idToken);
+
+  return fetch(input, {
+    ...init,
+    headers,
+  });
+}
 export const GOOGLE_WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/notebook',
   'https://www.googleapis.com/auth/drive.file',

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { authenticateFirebaseRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import {
   PROJECT_FORMAT_LABELS,
   getDisplayAuthorName,
@@ -84,6 +85,7 @@ const BLUEPRINT_SCHEMA = {
 
 export async function POST(req: NextRequest) {
   try {
+    await authenticateFirebaseRequest(req);
     const input = (await req.json()) as OnboardingWizardInput;
     if (!input || !input.projectFormat) {
       return NextResponse.json(
@@ -150,6 +152,8 @@ REGOLE TASSATIVE:
     const parsed = JSON.parse(rawText) as OnboardingBlueprintResult;
     return NextResponse.json(parsed);
   } catch (error) {
+    const securityResponse = securityErrorResponse(error);
+    if (securityResponse) return securityResponse;
     console.error('Errore API /api/onboarding-blueprint:', error);
     const message =
       error instanceof Error

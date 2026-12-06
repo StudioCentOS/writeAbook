@@ -65,7 +65,6 @@ export const maxDuration = 60;
 interface BookAgentRequestBody {
   instruction?: string;
   bookId?: string;
-  allowExternalSync?: boolean;
   linkedNotebookName?: string;
 }
 
@@ -519,7 +518,7 @@ export async function POST(req: NextRequest) {
 
     const authorDisplay = getDisplayAuthorName(state.registry.authorName);
     const bookDisplay = getDisplayBookTitle(state.registry.bookWorkingTitle);
-    const allowExternalSync = Boolean(body.allowExternalSync);
+    const allowExternalSync = false;
 
     const executedSteps: AgentExecutedToolStep[] = [];
     const stagedProposals: AgentStagedProposals = {

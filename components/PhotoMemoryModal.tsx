@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { fetchWithFirebaseIdToken } from '@/lib/firebase';
 import {
   AlertCircle,
   BookOpen,
@@ -108,7 +109,7 @@ export default function PhotoMemoryModal({
     try {
       const { dataUrl, base64, mimeType } = await compressImageToJpegBase64(file);
       setPreviewUrl(dataUrl);
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseIdToken('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

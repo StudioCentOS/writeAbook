@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { authenticateBookRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import {
   BOOK_CHAPTER_STATUS_LABELS,
   INTERVIEW_PHASES,
@@ -31,6 +32,14 @@ interface EditorialEngineRequest {
   selectedSourceIds?: string[];
   messages?: ChatMessage[];
   projectState?: ProjectState;
+}
+
+interface EditorialEngineRequestBody {
+  bookId?: string;
+  mode?: string;
+  userMessage?: string;
+  targetChapterId?: string;
+  selectedSourceIds?: string[];
 }
 
 function buildSystemInstruction(authorDisplay: string, bookDisplay: string): string {
@@ -390,15 +399,39 @@ COMPITO DI QUESTO TURNO:
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as EditorialEngineRequest;
-
-    if (!body?.userMessage || !body.userMessage.trim()) {
+    const incoming = (await req.json()) as EditorialEngineRequestBody;
+    const validModes: EngineMode[] = [
+      'conversation',
+      'phase_summary',
+      'revise_chapter',
+      'expand_chapter',
+      'build_chapter_from_sources',
+      'propose_covers',
+      'build_full_book',
+    ];
+    if (typeof incoming?.mode !== 'string' || !validModes.includes(incoming.mode as EngineMode)) {
+      return NextResponse.json({ error: 'Modalità editoriale non valida.' }, { status: 400 });
+    }
+    if (typeof incoming.userMessage !== 'string' || !incoming.userMessage.trim() || incoming.userMessage.length > 12_000) {
       return NextResponse.json(
         { error: 'Scrivi o racconta qualcosa prima di inviare.' },
         { status: 400 }
       );
     }
 
+    const { state } = await authenticateBookRequest(req, incoming.bookId);
+    const body: EditorialEngineRequest = {
+      mode: incoming.mode as EngineMode,
+      userMessage: incoming.userMessage,
+      currentPhase: state.currentPhase,
+      targetChapterId:
+        typeof incoming.targetChapterId === 'string' ? incoming.targetChapterId.slice(0, 128) : undefined,
+      selectedSourceIds: Array.isArray(incoming.selectedSourceIds)
+        ? incoming.selectedSourceIds.filter((value): value is string => typeof value === 'string').slice(0, 100)
+        : undefined,
+      messages: state.messages,
+      projectState: state,
+    };
     const ai = getGeminiClient();
     const authorDisplay = getDisplayAuthorName(body.projectState?.registry?.authorName);
     const bookDisplay = getDisplayBookTitle(body.projectState?.registry?.bookWorkingTitle);
@@ -432,6 +465,8 @@ export async function POST(req: NextRequest) {
     const parsed = JSON.parse(rawText);
     return NextResponse.json(parsed);
   } catch (error) {
+    const securityResponse = securityErrorResponse(error);
+    if (securityResponse) return securityResponse;
     console.error('Errore API /api/editorial-engine:', error);
     const message =
       error instanceof Error

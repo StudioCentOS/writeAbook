@@ -39,6 +39,10 @@ Access is checked against the book owner UID or a verified collaborator email. U
 
 The client still renders the working copy and submits the book ID. It cannot replace the server's canonical project snapshot by changing a request body.
 
+The same book-scoped authentication boundary is applied to `/api/editorial-engine`, `/api/notebook-studio`, `/api/audio-overview`, `/api/generate-cover`, `/api/tone-check`, `/api/analyze-files` and `/api/google-drive`. These handlers accept a book ID and load canonical book data server-side. The Google Drive route requires both the Firebase identity header and the Google OAuth bearer token. User-level Gemini routes for TTS, transcription, photo/file tools and onboarding require a valid Firebase session even when they do not need a book ID.
+
+The Firebase client helper `fetchWithFirebaseIdToken` attaches `X-Firebase-ID-Token` while preserving other request headers. NotebookLM and Drive continue to carry the Google OAuth bearer token separately in `Authorization`.
+
 ### MCP write policy
 
 The \`add_voice_note\` MCP tool returns a validated proposal. It does not write a source document to Firestore. A durable write must be a separate, authenticated operation with an explicit user approval record, ownership check, optimistic revision check and audit event.

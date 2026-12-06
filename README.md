@@ -1,28 +1,69 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# writeAbook
 
-# Run and deploy your AI Studio app
+writeAbook è un laboratorio editoriale assistito che accompagna l'autore dall'idea al manoscritto e alla preparazione dei file per Amazon Kindle Direct Publishing (KDP). L'autore può raccontare a voce, importare documenti e fotografie, rivedere le proposte e approvare i contenuti. La parte tecnica resta nel back office.
 
-This contains everything you need to run your app locally.
+## Stack applicativo
 
-View your app in AI Studio: https://ai.studio/apps/d23b7383-5d01-4e5d-8f9a-fbe6bca19ed8
+- Next.js App Router, React e TypeScript.
+- Firebase Authentication e Cloud Firestore per identità, permessi e dati canonici.
+- Gemini per intervista, trascrizione, analisi e proposte editoriali.
+- Gemini Notebook tramite OAuth Google per ricerca e studio su copie delle fonti.
+- Export editoriale e pipeline KDP con revisione umana.
 
-## Run Locally
+## Regola sui dati e sull'identità
 
-**Prerequisites:**  Node.js
+Firestore è la fonte canonica del libro. Le route server verificano il Firebase ID token, controllano il proprietario o il collaboratore e leggono lo stato aggiornato da Firestore tramite `bookId`. Il browser non può sostituire i capitoli e i ricordi canonici inviando un `projectState` contraffatto.
 
+I token hanno ruoli separati:
+- `X-Firebase-ID-Token`: identifica l'utente WriteAbook.
+- `Authorization: Bearer <google-oauth-token>`: autorizza l'accesso a Drive o Gemini Notebook dove richiesto.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Un token Google non sostituisce l'identità Firebase.
 
-## Agent runtime e sicurezza
+## Sviluppo locale
 
-Le route dell’agente, del server MCP e della sincronizzazione NotebookLM verificano l’identità Firebase e leggono il progetto canonico da Firestore tramite `bookId`. Il token Firebase identifica l’utente dell’app; il token Google autorizza separatamente l’accesso ai servizi Google.
+Prerequisiti: Node.js 22 e Bun.
 
-Le skill editoriali attive vengono selezionate in base alla richiesta. L’MCP espone il registro con `list_editorial_skills`.
+```bash
+bun install --frozen-lockfile
+cp .env.example .env.local
+npm run dev
+```
 
-Architettura, controlli di sicurezza, confini di MCPFS e Obscura, e preflight di pubblicazione sono descritti in [docs/architecture/agent-runtime-integration.md](docs/architecture/agent-runtime-integration.md). MCPFS e Obscura non vengono avviati dall’applicazione web: richiedono worker Linux isolati e verifiche di accettazione prima dell’uso in produzione.
+Configurare `GEMINI_API_KEY` in `.env.local`. Firebase usa la configurazione del progetto presente nel repository; il server verifica i token tramite Firebase Authentication e le regole Firestore restano attive sulle letture.
+
+## Verifiche
+
+```bash
+bun install --frozen-lockfile
+npx tsc --noEmit
+npm run lint
+npm test
+npm run build
+```
+
+La CI esegue typecheck, lint, test e build prima di ogni merge. Le regole Firestore vengono distribuite solo sul branch principale e quando è configurato `FIREBASE_SERVICE_ACCOUNT`.
+
+## Skill editoriali
+
+Le skill applicative vengono selezionate in modo deterministico in base alla richiesta dell'autore e inserite nel contesto dell'agente. Il server MCP espone `list_editorial_skills` per ispezionare il registro disponibile.
+
+Le procedure operative e le policy sono versionate in `.agents/skills/`:
+- `author-interview-loop`: intervista iniziale per definire il libro, il pubblico e la voce dell'autore.
+- `editorial-evidence-guard`: provenienza delle informazioni e protezione dai fatti inventati.
+- `gemini-notebook-sync`: sincronizzazione controllata e riconciliazione delle fonti.
+- `kdp-production-preflight`: controlli sui file e metadati prima della pubblicazione.
+- `mcpfs-resource-operator`: accesso sperimentale alle risorse MCP.
+- `obscura-browser-operator`: QA browser isolato e navigazione autorizzata.
+
+I file skill documentano procedure e limiti. Non installano da soli plugin o servizi esterni.
+
+## Architettura runtime
+
+Vedi [docs/architecture/agent-runtime-integration.md](docs/architecture/agent-runtime-integration.md) per i confini di fiducia e il piano di adozione di Rust Agent Runtime, MCPFS, Obscura, Gemini Notebook e KDP.
+
+MCPFS upstream si dichiara un developer demo non production-ready. Obscura è un motore browser alternativo, non una sostituzione automatica di Chromium. Entrambi restano fuori dalle route Next.js e non vengono dichiarati disponibili finché worker isolati e test di accettazione non esistono.
+
+## Pubblicazione
+
+writeAbook prepara il manoscritto, i metadati e i file per il controllo editoriale. La pubblicazione finale su Amazon KDP resta un'azione esplicita dell'autore o di un operatore autorizzato nel portale KDP. Il sistema non deve dichiarare un caricamento o una pubblicazione completati senza una conferma verificabile.
