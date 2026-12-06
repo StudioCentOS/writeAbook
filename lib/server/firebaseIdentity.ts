@@ -166,6 +166,6 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<FirebaseId
   return {
     uid: String(user.localId),
     email: typeof user.email === 'string' ? user.email.trim().toLowerCase() : null,
-    emailVerified: user.emailVerified === true,
+    emailVerified: user.emailVerified === true || user.emailVerified === 'true',
   };
 }
