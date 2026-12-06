@@ -2182,11 +2182,11 @@ export default function EditorialWorkspace() {
     setLinkedDriveFolder(null);
     setDriveFeedback(null);
     setDriveError(null);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && firebaseUser) {
       try {
-        window.localStorage.removeItem(MOTIF_STORAGE_KEY);
-        window.localStorage.removeItem(NOTEBOOKLM_LINK_KEY);
-        window.localStorage.removeItem(GDRIVE_LINK_KEY);
+        window.localStorage.removeItem(`${MOTIF_STORAGE_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${NOTEBOOKLM_LINK_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${GDRIVE_LINK_KEY}:${firebaseUser.uid}`);
       } catch {
         // Ignora
       }
@@ -2205,6 +2205,14 @@ export default function EditorialWorkspace() {
     }
   };
 
+  const hasAuthoredContentForGoogleArchive = Boolean(
+    projectState.registry.bookConcept.trim() ||
+    projectState.registry.bookMeaning.trim() ||
+    projectState.ideas.length > 0 ||
+    projectState.chapters.some((chapter) => chapter.content.trim()) ||
+    projectState.messages.some((message) => message.role === 'user')
+  );
+
   useEffect(() => {
     if (
       !firebaseUser ||
@@ -2212,6 +2220,7 @@ export default function EditorialWorkspace() {
       !isBookOwner ||
       !isBookDataReady ||
       !projectState.registry.onboardingCompleted ||
+      !hasAuthoredContentForGoogleArchive ||
       !hasGoogleToken
     ) {
       return;
@@ -2341,6 +2350,7 @@ export default function EditorialWorkspace() {
     isBookDataReady,
     projectState.registry.onboardingCompleted,
     projectState.registry.bookWorkingTitle,
+    hasAuthoredContentForGoogleArchive,
     hasGoogleToken,
   ]);
 
