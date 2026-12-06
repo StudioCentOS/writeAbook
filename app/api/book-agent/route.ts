@@ -53,6 +53,10 @@ import {
   BookAccessError,
   loadBookProjectState,
 } from '@/lib/server/firestoreBookReader';
+import {
+  formatEditorialSkillsForPrompt,
+  resolveEditorialSkills,
+} from '@/lib/server/editorialSkills';
 
 export const runtime = 'nodejs';
 
@@ -513,9 +517,14 @@ export async function POST(req: NextRequest) {
     };
     let notebookLmSyncResult: BookAgentResponse['notebookLmSyncResult'] | undefined;
     const collectedWebSources: StudioWebSource[] = [];
+    const activeSkills = resolveEditorialSkills(instruction);
+    const skillsInstruction = formatEditorialSkillsForPrompt(activeSkills);
 
     const systemInstruction = `Sei l'Agente Regista Interno del "Laboratorio Editoriale" per il libro "${bookDisplay}" (autore: ${authorDisplay}).
-Hai a disposizione strumenti veri (skill di ispezione, riordino fonti e stesura letteraria dei capitoli, verifica storica con Ricerca Google, controllo stile e qualità, preparazione copertina e Amazon KDP, Google NotebookLM MCP e Google Drive).
+Hai a disposizione strumenti reali di ispezione del libro, proposta editoriale, ricerca storica, controllo qualità, preparazione KDP, Google NotebookLM MCP e Google Drive.
+
+SKILL ATTIVE PER QUESTA RICHIESTA:
+${skillsInstruction}
 
 COME DEVI LAVORARE:
 1. Chiama PRIMA \`inspect_book_blueprint\` per vedere esattamente cosa esiste già nel libro, quanti ricordi ci sono e quali capitoli sono "approvata" (IMMODIFICABILI).
