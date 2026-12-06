@@ -507,14 +507,13 @@ export default function EditorialWorkspace() {
 
     const onSnapErr = (err: Error) => {
       setSyncError(formatFirestoreSyncErrorItalian(err));
-      setIsBookDataReady(true);
     };
 
     const unsubBook = onSnapshot(
       doc(db, 'books', bookId),
       (snap) => {
         if (!snap.exists()) {
-          setIsBookDataReady(true);
+          setSyncError('Il libro non è disponibile in Firestore. Aggiorna la pagina o accedi di nuovo.');
           return;
         }
         latestBookDoc = snap.data() as BookProjectDocData;
