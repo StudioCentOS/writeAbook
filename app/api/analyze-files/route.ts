@@ -148,7 +148,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const configuredLimit = getAnalyzeRequestLimitBytes();
+    const configuredLimit = getAnalyzeRequestLimitBytes(
+      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1'
+    );
     const declaredLength = Number(req.headers.get('content-length') ?? 0);
     if (declaredLength > configuredLimit) {
       return NextResponse.json(
