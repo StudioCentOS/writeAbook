@@ -199,8 +199,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as NotebookMcpRequestBody;
-    const action = body?.action || 'list_notebooks';
+    const rawBody = (await req.json()) as unknown;
+    if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      return NextResponse.json({ error: 'Corpo della richiesta non valido.' }, { status: 400 });
+    }
+    const body = rawBody as NotebookMcpRequestBody;
+    const action = typeof body.action === 'string' ? body.action : 'list_notebooks';
     const sessionRef = { id: null as string | null, counter: 0 };
 
     if (action === 'list_notebooks') {
@@ -215,7 +219,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'list_sources') {
-      const notebookName = body.notebookName?.trim();
+      const notebookName = typeof body.notebookName === 'string' ? body.notebookName.trim() : '';
       if (!notebookName) {
         return NextResponse.json(
           { error: 'Specifica il taccuino NotebookLM da consultare.' },
@@ -234,7 +238,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'sync_book') {
-      const bookId = body.bookId?.trim();
+      const bookId = typeof body.bookId === 'string' ? body.bookId.trim() : '';
       if (!bookId) {
         return NextResponse.json(
           { error: 'Seleziona il libro da sincronizzare con NotebookLM.' },
@@ -246,7 +250,8 @@ export async function POST(req: NextRequest) {
       const desiredTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
 
       let targetNotebook: NotebookLmNotebookSummary | null = null;
-      const requestedNotebookName = body.notebookName?.trim();
+      const requestedNotebookName =
+        typeof body.notebookName === 'string' ? body.notebookName.trim() : '';
 
       if (requestedNotebookName) {
         try {
