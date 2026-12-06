@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { auth } from '@/lib/firebase';
 import {
   AlertCircle,
   BookCheck,
@@ -115,9 +116,15 @@ export default function BookAgentPanel({
     setApplySuccessMessage(null);
 
     try {
+      const firebaseUser = auth.currentUser;
+      if (!firebaseUser) {
+        throw new Error('Accedi al tuo account per usare l’agente del libro.');
+      }
+      const firebaseIdToken = await firebaseUser.getIdToken();
       const token = googleAccessTokenProvider();
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'X-Firebase-ID-Token': firebaseIdToken,
       };
       if (token) {
         headers.Authorization = `Bearer ${token}`;
@@ -128,7 +135,7 @@ export default function BookAgentPanel({
         headers,
         body: JSON.stringify({
           instruction: clean,
-          projectState,
+          bookId: projectState.id,
           allowExternalSync: !requireConfirmBeforeSync,
           linkedNotebookName,
         }),
