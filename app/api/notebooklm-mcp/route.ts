@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+
+export const runtime = 'nodejs';
 import firebaseConfig from '@/firebase-applet-config.json';
 import { getDisplayBookTitle } from '@/lib/editorial';
 import {
