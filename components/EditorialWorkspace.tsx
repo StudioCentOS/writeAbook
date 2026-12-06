@@ -1538,12 +1538,12 @@ export default function EditorialWorkspace() {
     }
   };
 
-  const fetchNotebookListWithToken = async (token: string) => {
+  const fetchNotebookListWithToken = async (token: string): Promise<boolean> => {
     try {
       const firebaseIdToken = await auth.currentUser?.getIdToken();
       if (!firebaseIdToken) {
         setNotebookLmError('Accedi al tuo account per collegare Google NotebookLM.');
-        return;
+        return false;
       }
       const res = await fetch('/api/notebooklm-mcp', {
         method: 'POST',
@@ -1567,11 +1567,13 @@ export default function EditorialWorkspace() {
         setNotebookLmError(
           data.error || 'Non riesco a leggere i taccuini su Google NotebookLM.'
         );
-        return;
+        return false;
       }
       setNotebookList(data.notebooks ?? []);
+      return true;
     } catch {
       setNotebookLmError('Connessione assente durante la lettura di Google NotebookLM.');
+      return false;
     }
   };
 
@@ -1582,10 +1584,12 @@ export default function EditorialWorkspace() {
     try {
       const { accessToken } = await requestGoogleWorkspaceOAuthToken();
       setHasGoogleToken(true);
-      await fetchNotebookListWithToken(accessToken);
-      setNotebookLmFeedback(
-        'Collegamento con Google NotebookLM pronto! Ora puoi inviare i tuoi ricordi e capitoli.'
-      );
+      const notebookListLoaded = await fetchNotebookListWithToken(accessToken);
+      if (notebookListLoaded) {
+        setNotebookLmFeedback(
+          'Collegamento con Google NotebookLM pronto! Ora puoi inviare i tuoi ricordi e capitoli.'
+        );
+      }
     } catch (err) {
       setNotebookLmError(
         err instanceof Error
