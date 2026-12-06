@@ -2206,63 +2206,143 @@ export default function EditorialWorkspace() {
   };
 
   useEffect(() => {
-    if (!firebaseUser || !bookId || !isBookOwner || !hasGoogleToken) return;
+    if (
+      !firebaseUser ||
+      !bookId ||
+      !isBookOwner ||
+      !isBookDataReady ||
+      !projectState.registry.onboardingCompleted ||
+      !hasGoogleToken
+    ) {
+      return;
+    }
 
     const accessToken = getGoogleWorkspaceAccessToken();
     if (!accessToken) return;
 
     let cancelled = false;
     void (async () => {
-      await fetchNotebookListWithToken(accessToken);
-      if (cancelled) return;
+      setIsSyncingDrive(true);
+      setIsSyncingNotebookLm(true);
+      setDriveError(null);
+      setNotebookLmError(null);
 
-      try {
-        const response = await fetchWithFirebaseIdToken('/api/google-drive', {
+      const [notebookResult, driveResult] = await Promise.allSettled([
+        fetchWithFirebaseIdToken('/api/notebooklm-mcp', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${accessToken}`,
           },
-          body: JSON.stringify({ action: 'list_folder', bookId }),
-        });
+          body: JSON.stringify({ action: 'ensure_notebook', bookId }),
+        }),
+        fetchWithFirebaseIdToken('/api/google-drive', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ action: 'ensure_folder', bookId }),
+        }),
+      ]);
+
+      if (cancelled) return;
+
+      if (notebookResult.status === 'fulfilled') {
+        const response = notebookResult.value;
+        const data = (await response.json()) as {
+          notebookName?: string;
+          displayName?: string;
+          notebookUrl?: string;
+          totalSourcesCount?: number;
+          error?: string;
+          needsAuth?: boolean;
+        };
+
+        if (response.ok && data.notebookName) {
+          const info: LinkedNotebookLmInfo = {
+            notebookName: data.notebookName,
+            displayName:
+              data.displayName ||
+              getDisplayBookTitle(projectState.registry.bookWorkingTitle),
+            notebookUrl: data.notebookUrl || 'https://notebooklm.google.com',
+            lastSyncedAt: new Date().toISOString(),
+            totalSourcesCount: data.totalSourcesCount ?? 0,
+          };
+          setLinkedNotebook(info);
+          setNotebookLmFeedback(
+            'Il taccuino personale è pronto. I capitoli e i ricordi verranno inviati solo quando confermi la sincronizzazione.'
+          );
+          await fetchNotebookListWithToken(accessToken);
+        } else {
+          if (response.status === 401 || data.needsAuth) {
+            clearGoogleWorkspaceAccessToken();
+            setHasGoogleToken(false);
+          }
+          setNotebookLmError(
+            data.error || 'Non riesco a preparare il taccuino Google NotebookLM.'
+          );
+        }
+      } else {
+        setNotebookLmError('Non riesco a raggiungere Google NotebookLM in questo momento.');
+      }
+
+      if (cancelled) return;
+
+      if (driveResult.status === 'fulfilled') {
+        const response = driveResult.value;
         const data = (await response.json()) as {
           folder?: { id: string; name: string; url: string } | null;
           error?: string;
           needsAuth?: boolean;
         };
-        if (cancelled) return;
 
-        if (!response.ok || data.error) {
+        if (response.ok && data.folder?.id) {
+          setLinkedDriveFolder((previous) => ({
+            ...(previous ?? { lastSyncedAt: new Date().toISOString() }),
+            folderId: data.folder!.id,
+            folderName: data.folder!.name,
+            folderUrl: data.folder!.url,
+          }));
+          setDriveFeedback(
+            'La cartella privata del libro è pronta su Google Drive. I file verranno salvati quando scegli di farlo.'
+          );
+        } else {
           if (response.status === 401 || data.needsAuth) {
             clearGoogleWorkspaceAccessToken();
             setHasGoogleToken(false);
           }
-          setDriveError(
-            data.error || 'Non riesco a verificare Google Drive in questo momento.'
-          );
-          return;
+          setDriveError(data.error || 'Non riesco a preparare la cartella Google Drive.');
         }
-
-        if (data.folder?.id) {
-          setDriveFeedback(
-            'Google Drive è autorizzato e abbiamo trovato la cartella del libro. La useremo al prossimo salvataggio.'
-          );
-        } else {
-          setDriveFeedback(
-            'Google Drive è autorizzato. La cartella del libro verrà creata al primo salvataggio confermato.'
-          );
-        }
-      } catch {
-        if (!cancelled) {
-          setDriveError('Non riesco a verificare Google Drive in questo momento.');
-        }
+      } else {
+        setDriveError('Non riesco a raggiungere Google Drive in questo momento.');
       }
-    })();
+    })()
+      .catch(() => {
+        if (!cancelled) {
+          setNotebookLmError('Preparazione dei servizi Google non completata. Riprova dalla sezione di salvataggio.');
+          setDriveError('Preparazione dei servizi Google non completata. Riprova dalla sezione di salvataggio.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsSyncingDrive(false);
+          setIsSyncingNotebookLm(false);
+        }
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [firebaseUser, bookId, isBookOwner, hasGoogleToken]);
+  }, [
+    firebaseUser,
+    bookId,
+    isBookOwner,
+    isBookDataReady,
+    projectState.registry.onboardingCompleted,
+    projectState.registry.bookWorkingTitle,
+    hasGoogleToken,
+  ]);
 
   const activeMotif =
     manualCoverMotif ??
