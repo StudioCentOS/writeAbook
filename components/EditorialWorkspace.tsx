@@ -1812,7 +1812,7 @@ export default function EditorialWorkspace() {
         },
         body: JSON.stringify({
           action: 'sync_book',
-          notebookName: selectedNotebookName ?? linkedNotebook?.notebookName,
+          notebookName: selectedNotebookName || undefined,
           bookId: activeProjectState.id,
         }),
       });
