@@ -279,8 +279,10 @@ export async function POST(req: NextRequest) {
       }
 
       const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
+      const identityMarker = getNotebookIdentityMarker(identity.uid, bookId);
       const desiredTitle = buildWriteAbookNotebookTitle(
-        getDisplayBookTitle(state.registry.bookWorkingTitle)
+        getDisplayBookTitle(state.registry.bookWorkingTitle),
+        identityMarker
       );
 
       let targetNotebook: NotebookLmNotebookSummary | null = null;
