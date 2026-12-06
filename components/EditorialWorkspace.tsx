@@ -17,6 +17,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { collection, doc, onSnapshot, orderBy, query } from 'firebase/firestore';
 import {
   applyEditorialEngineOutput,
+  applyOnboardingBlueprint,
   buildKdpPublishingMetadata,
   createInitialProjectState,
   createManualBookChapter,
@@ -41,13 +42,17 @@ import {
   type IdeaNote,
   type InterviewPhaseId,
   type NotebookStudioReport,
+  type OnboardingBlueprintResult,
+  type OnboardingWizardInput,
   type ProjectState,
   type ToneCheckResult,
 } from '@/lib/editorial';
 import {
   appendMessageToFirestore,
   auth,
+  fetchWithFirebaseIdToken,
   clearGoogleWorkspaceAccessToken,
+  completeGoogleRedirectSignIn,
   clearMessagesInFirestore,
   db,
   deleteChapterFromFirestore,
@@ -115,6 +120,7 @@ import LoginView from './LoginView';
 import OfflineIndicator from './OfflineIndicator';
 import PhotoMemoryModal, { type PhotoSavePayload } from './PhotoMemoryModal';
 import BrandSpikeMark from './BrandSpikeMark';
+import FirstBookOnboarding from './FirstBookOnboarding';
 
 type MainTab = 'talk' | 'ideas' | 'book' | 'save';
 
@@ -198,6 +204,9 @@ export default function EditorialWorkspace() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [bookId, setBookId] = useState<string | null>(null);
   const [isBookOwner, setIsBookOwner] = useState(false);
+  const [isBookDataReady, setIsBookDataReady] = useState(false);
+  const [isFirstBookOnboardingOpen, setIsFirstBookOnboardingOpen] = useState(false);
+  const [isSavingFirstBookOnboarding, setIsSavingFirstBookOnboarding] = useState(false);
   const [isSyncingAuth, setIsSyncingAuth] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -207,6 +216,7 @@ export default function EditorialWorkspace() {
   const [linkedNotebook, setLinkedNotebook] = useState<LinkedNotebookLmInfo | null>(null);
   const [notebookList, setNotebookList] = useState<NotebookLmNotebookSummary[]>([]);
   const [isSyncingNotebookLm, setIsSyncingNotebookLm] = useState(false);
+  const googleProvisionRunRef = useRef(0);
   const [notebookLmFeedback, setNotebookLmFeedback] = useState<string | null>(null);
   const [notebookLmError, setNotebookLmError] = useState<string | null>(null);
 
@@ -261,29 +271,6 @@ export default function EditorialWorkspace() {
 
     const timer = window.setTimeout(() => {
       try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw) as Partial<ProjectState>;
-          setProjectState(migrateProjectState(parsed));
-        }
-        const savedMotif = window.localStorage.getItem(MOTIF_STORAGE_KEY) as CoverMotif | null;
-        if (savedMotif) {
-          setManualCoverMotif(savedMotif);
-        }
-        const savedNotebookRaw = window.localStorage.getItem(NOTEBOOKLM_LINK_KEY);
-        if (savedNotebookRaw) {
-          const parsedNotebook = JSON.parse(savedNotebookRaw) as LinkedNotebookLmInfo;
-          if (parsedNotebook?.notebookName) {
-            setLinkedNotebook(parsedNotebook);
-          }
-        }
-        const savedDriveRaw = window.localStorage.getItem(GDRIVE_LINK_KEY);
-        if (savedDriveRaw) {
-          const parsedDrive = JSON.parse(savedDriveRaw) as LinkedGoogleDriveInfo;
-          if (parsedDrive?.folderId) {
-            setLinkedDriveFolder(parsedDrive);
-          }
-        }
         const savedAutoRead = window.localStorage.getItem(AUTO_READ_STORAGE_KEY);
         if (savedAutoRead === '0' || savedAutoRead === 'false') {
           setAutoReadReplies(false);
@@ -306,13 +293,16 @@ export default function EditorialWorkspace() {
   }, [stopCurrentAudio]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !firebaseUser) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+      window.localStorage.setItem(
+        `${STORAGE_KEY}:${firebaseUser.uid}`,
+        JSON.stringify(projectState)
+      );
     } catch {
       // Ignora errori quota localStorage
     }
-  }, [projectState, hydrated]);
+  }, [projectState, hydrated, firebaseUser]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -333,31 +323,40 @@ export default function EditorialWorkspace() {
   }, [largeTextMode, hydrated]);
 
   useEffect(() => {
-    if (!hydrated || !manualCoverMotif) return;
+    if (!hydrated || !firebaseUser || !manualCoverMotif) return;
     try {
-      window.localStorage.setItem(MOTIF_STORAGE_KEY, manualCoverMotif);
+      window.localStorage.setItem(
+        `${MOTIF_STORAGE_KEY}:${firebaseUser.uid}`,
+        manualCoverMotif
+      );
     } catch {
       // Ignora
     }
-  }, [manualCoverMotif, hydrated]);
+  }, [manualCoverMotif, hydrated, firebaseUser]);
 
   useEffect(() => {
-    if (!hydrated || !linkedNotebook) return;
+    if (!hydrated || !firebaseUser || !linkedNotebook) return;
     try {
-      window.localStorage.setItem(NOTEBOOKLM_LINK_KEY, JSON.stringify(linkedNotebook));
+      window.localStorage.setItem(
+        `${NOTEBOOKLM_LINK_KEY}:${firebaseUser.uid}`,
+        JSON.stringify(linkedNotebook)
+      );
     } catch {
       // Ignora
     }
-  }, [linkedNotebook, hydrated]);
+  }, [linkedNotebook, hydrated, firebaseUser]);
 
   useEffect(() => {
-    if (!hydrated || !linkedDriveFolder) return;
+    if (!hydrated || !firebaseUser || !linkedDriveFolder) return;
     try {
-      window.localStorage.setItem(GDRIVE_LINK_KEY, JSON.stringify(linkedDriveFolder));
+      window.localStorage.setItem(
+        `${GDRIVE_LINK_KEY}:${firebaseUser.uid}`,
+        JSON.stringify(linkedDriveFolder)
+      );
     } catch {
       // Ignora
     }
-  }, [linkedDriveFolder, hydrated]);
+  }, [linkedDriveFolder, hydrated, firebaseUser]);
 
   const activeAssetKey = bookId || projectState.id;
 
@@ -381,33 +380,100 @@ export default function EditorialWorkspace() {
   }, [hydrated, activeAssetKey]);
 
   useEffect(() => {
+    let cancelled = false;
+
+    void completeGoogleRedirectSignIn()
+      .then((user) => {
+        if (!cancelled && user) {
+          setHasGoogleToken(Boolean(getGoogleWorkspaceAccessToken()));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSyncError('Il collegamento con Google non è terminato. Riprova ad accedere.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
+      setBookId(null);
+      setIsBookDataReady(false);
+      setIsFirstBookOnboardingOpen(false);
+      setManualCoverMotif(null);
+      setLinkedNotebook(null);
+      setNotebookList([]);
+      setLinkedDriveFolder(null);
+      setNotebookLmFeedback(null);
+      setNotebookLmError(null);
+      setDriveFeedback(null);
+      setDriveError(null);
       if (!user) {
         clearGoogleWorkspaceAccessToken();
         setHasGoogleToken(false);
         setNotebookList([]);
         setBookId(null);
         setIsBookOwner(false);
+        stateRef.current = createInitialProjectState();
+        setProjectState(stateRef.current);
+        setLinkedNotebook(null);
+        setLinkedDriveFolder(null);
         return;
       }
       setHasGoogleToken(Boolean(getGoogleWorkspaceAccessToken()));
 
-      const currentLocal = stateRef.current;
-      const seededLocal =
-        !currentLocal.registry.authorName?.trim() && user.displayName?.trim()
-          ? {
-              ...currentLocal,
-              registry: {
-                ...currentLocal.registry,
-                authorName: user.displayName.trim(),
-              },
-            }
-          : currentLocal;
-      if (seededLocal !== currentLocal) {
-        setProjectState(seededLocal);
+      let seededLocal = createInitialProjectState({
+        authorName: user.displayName?.trim() || '',
+      });
+      try {
+        const accountStateKey = `${STORAGE_KEY}:${user.uid}`;
+        const accountStateRaw = window.localStorage.getItem(accountStateKey);
+        if (accountStateRaw) {
+          const parsed = JSON.parse(accountStateRaw) as Partial<ProjectState>;
+          seededLocal = migrateProjectState(parsed);
+        }
+
+        const savedMotif = window.localStorage.getItem(
+          `${MOTIF_STORAGE_KEY}:${user.uid}`
+        ) as CoverMotif | null;
+        if (savedMotif) setManualCoverMotif(savedMotif);
+
+        const savedNotebookRaw = window.localStorage.getItem(
+          `${NOTEBOOKLM_LINK_KEY}:${user.uid}`
+        );
+        if (savedNotebookRaw) {
+          const parsedNotebook = JSON.parse(savedNotebookRaw) as LinkedNotebookLmInfo;
+          if (parsedNotebook?.notebookName) setLinkedNotebook(parsedNotebook);
+        }
+
+        const savedDriveRaw = window.localStorage.getItem(
+          `${GDRIVE_LINK_KEY}:${user.uid}`
+        );
+        if (savedDriveRaw) {
+          const parsedDrive = JSON.parse(savedDriveRaw) as LinkedGoogleDriveInfo;
+          if (parsedDrive?.folderId) setLinkedDriveFolder(parsedDrive);
+        }
+      } catch {
+        // Un progetto locale non valido non deve bloccare il login.
       }
+
+      if (!seededLocal.registry.authorName.trim() && user.displayName?.trim()) {
+        seededLocal = {
+          ...seededLocal,
+          registry: {
+            ...seededLocal.registry,
+            authorName: user.displayName.trim(),
+          },
+        };
+      }
+      stateRef.current = seededLocal;
+      setProjectState(seededLocal);
 
       try {
         setIsSyncingAuth(true);
@@ -428,6 +494,24 @@ export default function EditorialWorkspace() {
     });
     return () => unsub();
   }, []);
+
+  useEffect(() => {
+    if (
+      firebaseUser &&
+      bookId &&
+      isBookOwner &&
+      isBookDataReady &&
+      !projectState.registry.onboardingCompleted
+    ) {
+      setIsFirstBookOnboardingOpen(true);
+    }
+  }, [
+    firebaseUser,
+    bookId,
+    isBookOwner,
+    isBookDataReady,
+    projectState.registry.onboardingCompleted,
+  ]);
 
   // Real-time Firestore sync listeners
   useEffect(() => {
@@ -456,6 +540,12 @@ export default function EditorialWorkspace() {
       );
     };
 
+    const markBookDataReady = () => {
+      if (latestBookDoc && hasChaptersSnap && hasIdeasSnap && hasMessagesSnap) {
+        setIsBookDataReady(true);
+      }
+    };
+
     const onSnapErr = (err: Error) => {
       setSyncError(formatFirestoreSyncErrorItalian(err));
     };
@@ -463,9 +553,13 @@ export default function EditorialWorkspace() {
     const unsubBook = onSnapshot(
       doc(db, 'books', bookId),
       (snap) => {
-        if (!snap.exists()) return;
+        if (!snap.exists()) {
+          setSyncError('Il libro non è disponibile in Firestore. Aggiorna la pagina o accedi di nuovo.');
+          return;
+        }
         latestBookDoc = snap.data() as BookProjectDocData;
         applySnapshotMerge();
+        markBookDataReady();
       },
       onSnapErr
     );
@@ -493,6 +587,7 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
+        markBookDataReady();
       },
       onSnapErr
     );
@@ -513,6 +608,7 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
+        markBookDataReady();
       },
       onSnapErr
     );
@@ -533,6 +629,7 @@ export default function EditorialWorkspace() {
           };
         });
         applySnapshotMerge();
+        markBookDataReady();
       },
       onSnapErr
     );
@@ -587,7 +684,7 @@ export default function EditorialWorkspace() {
         if (runToken !== speakRunTokenRef.current) return;
         const chunk = chunks[i];
         try {
-          const res = await fetch('/api/speak', {
+          const res = await fetchWithFirebaseIdToken('/api/speak', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text: chunk, voiceName: 'Kore' }),
@@ -678,17 +775,15 @@ export default function EditorialWorkspace() {
   ): Promise<EditorialEngineOutput | null> => {
     const activeState = stateOverride ?? stateRef.current;
     try {
-      const res = await fetch('/api/editorial-engine', {
+      const res = await fetchWithFirebaseIdToken('/api/editorial-engine', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          bookId,
           mode,
           userMessage,
-          currentPhase: activeState.currentPhase,
           targetChapterId: options?.targetChapterId,
           selectedSourceIds: options?.selectedSourceIds,
-          messages: activeState.messages,
-          projectState: activeState,
         }),
       });
       const data = (await res.json()) as EditorialEngineOutput & { error?: string };
@@ -891,10 +986,10 @@ export default function EditorialWorkspace() {
     setIsGeneratingOverviewAudio(true);
     setOverviewAudioError(null);
     try {
-      const res = await fetch('/api/audio-overview', {
+      const res = await fetchWithFirebaseIdToken('/api/audio-overview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectState, focusChapterId }),
+        body: JSON.stringify({ bookId, focusChapterId }),
       });
       const data = (await res.json()) as {
         audioBase64?: string;
@@ -1035,11 +1130,11 @@ export default function EditorialWorkspace() {
     setIsGeneratingArtwork(true);
     setArtworkError(null);
     try {
-      const res = await fetch('/api/generate-cover', {
+      const res = await fetchWithFirebaseIdToken('/api/generate-cover', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectState: stateRef.current,
+          bookId,
           artStyle,
           refinementInstruction,
         }),
@@ -1123,11 +1218,11 @@ export default function EditorialWorkspace() {
     setIsGeneratingStudio(true);
     setStudioError(null);
     try {
-      const res = await fetch('/api/notebook-studio', {
+      const res = await fetchWithFirebaseIdToken('/api/notebook-studio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectState: stateRef.current,
+          bookId,
           includeWebResearch,
         }),
       });
@@ -1444,10 +1539,10 @@ export default function EditorialWorkspace() {
     setIsCheckingTone(true);
     setToneCheckError(null);
     try {
-      const res = await fetch('/api/tone-check', {
+      const res = await fetchWithFirebaseIdToken('/api/tone-check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectState }),
+        body: JSON.stringify({ bookId }),
       });
       const data = (await res.json()) as ToneCheckResult & { error?: string };
       if (!res.ok || data.error) {
@@ -1512,6 +1607,9 @@ export default function EditorialWorkspace() {
   const handleSignOut = async () => {
     stopCurrentAudio();
     await signOutFromSync();
+    setBookId(null);
+    setIsBookDataReady(false);
+    setIsFirstBookOnboardingOpen(false);
     setHasGoogleToken(false);
     setNotebookList([]);
     setLinkedNotebook(null);
@@ -1529,22 +1627,112 @@ export default function EditorialWorkspace() {
     setStudioError(null);
     setSelectedChapterId(null);
     setProjectState(createInitialProjectState());
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && firebaseUser) {
       try {
-        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(`${STORAGE_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${MOTIF_STORAGE_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${NOTEBOOKLM_LINK_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${GDRIVE_LINK_KEY}:${firebaseUser.uid}`);
       } catch {
         // Ignora
       }
     }
   };
 
-  const fetchNotebookListWithToken = async (token: string) => {
+  const handleCompleteFirstBookOnboarding = async (
+    input: OnboardingWizardInput,
+    blueprint?: OnboardingBlueprintResult
+  ) => {
+    if (!firebaseUser || !bookId || !isBookOwner) {
+      throw new Error('Il tuo account non ha ancora un libro personale pronto.');
+    }
+
+    setIsSavingFirstBookOnboarding(true);
+    setSyncError(null);
     try {
-      const res = await fetch('/api/notebooklm-mcp', {
+      const current = stateRef.current;
+      const nextState = applyOnboardingBlueprint(current, input, blueprint);
+      const currentChapterIds = new Set(current.chapters.map((chapter) => chapter.id));
+      const newChapters = nextState.chapters.filter(
+        (chapter) => !currentChapterIds.has(chapter.id)
+      );
+
+      await Promise.all(
+        newChapters.map((chapter) =>
+          upsertChapterToFirestore(bookId, firebaseUser, chapter)
+        )
+      );
+
+      const hasAuthorMessages = current.messages.some((message) => message.role === 'user');
+      if (!hasAuthorMessages) {
+        await deleteMessageFromFirestore(bookId, 'msg-welcome');
+        const welcomeMessage = nextState.messages[0];
+        if (welcomeMessage) {
+          await appendMessageToFirestore(bookId, firebaseUser, welcomeMessage);
+        }
+      } else {
+        const previousMessageIds = new Set(current.messages.map((message) => message.id));
+        const newMessages = nextState.messages.filter(
+          (message) => !previousMessageIds.has(message.id)
+        );
+        await Promise.all(
+          newMessages.map((message) =>
+            appendMessageToFirestore(bookId, firebaseUser, message)
+          )
+        );
+      }
+
+      // Mark setup complete only after the actual chapters and welcome message are saved.
+      await syncBookMetadataToFirestore(bookId, nextState, true);
+      stateRef.current = nextState;
+      setProjectState(nextState);
+      setIsFirstBookOnboardingOpen(false);
+      setSyncFeedback('Il tuo spazio è pronto. Puoi iniziare a raccontare il libro.');
+    } finally {
+      setIsSavingFirstBookOnboarding(false);
+    }
+  };
+
+  const handleSkipFirstBookOnboarding = async () => {
+    if (!firebaseUser || !bookId || !isBookOwner) {
+      throw new Error('Il tuo account non ha ancora un libro personale pronto.');
+    }
+
+    const current = stateRef.current;
+    const nextState: ProjectState = {
+      ...current,
+      registry: {
+        ...current.registry,
+        onboardingCompleted: true,
+        nextAction: 'Inizia a raccontare la tua idea o chiedi all’assistente la prima domanda.',
+      },
+      lastUpdatedAt: new Date().toISOString(),
+    };
+
+    setIsSavingFirstBookOnboarding(true);
+    try {
+      await syncBookMetadataToFirestore(bookId, nextState, true);
+      stateRef.current = nextState;
+      setProjectState(nextState);
+      setIsFirstBookOnboardingOpen(false);
+    } finally {
+      setIsSavingFirstBookOnboarding(false);
+    }
+  };
+
+  const fetchNotebookListWithToken = async (token: string): Promise<boolean> => {
+    try {
+      const firebaseIdToken = await auth.currentUser?.getIdToken();
+      if (!firebaseIdToken) {
+        setNotebookLmError('Accedi al tuo account per collegare Google NotebookLM.');
+        return false;
+      }
+      const res = await fetchWithFirebaseIdToken('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'X-Firebase-ID-Token': firebaseIdToken,
         },
         body: JSON.stringify({ action: 'list_notebooks' }),
       });
@@ -1561,11 +1749,13 @@ export default function EditorialWorkspace() {
         setNotebookLmError(
           data.error || 'Non riesco a leggere i taccuini su Google NotebookLM.'
         );
-        return;
+        return false;
       }
       setNotebookList(data.notebooks ?? []);
+      return true;
     } catch {
       setNotebookLmError('Connessione assente durante la lettura di Google NotebookLM.');
+      return false;
     }
   };
 
@@ -1576,10 +1766,12 @@ export default function EditorialWorkspace() {
     try {
       const { accessToken } = await requestGoogleWorkspaceOAuthToken();
       setHasGoogleToken(true);
-      await fetchNotebookListWithToken(accessToken);
-      setNotebookLmFeedback(
-        'Collegamento con Google NotebookLM pronto! Ora puoi inviare i tuoi ricordi e capitoli.'
-      );
+      const notebookListLoaded = await fetchNotebookListWithToken(accessToken);
+      if (notebookListLoaded) {
+        setNotebookLmFeedback(
+          'Collegamento con Google NotebookLM pronto! Ora puoi inviare i tuoi ricordi e capitoli.'
+        );
+      }
     } catch (err) {
       setNotebookLmError(
         err instanceof Error
@@ -1607,16 +1799,21 @@ export default function EditorialWorkspace() {
         setHasGoogleToken(true);
       }
 
-      const res = await fetch('/api/notebooklm-mcp', {
+      const firebaseIdToken = await auth.currentUser?.getIdToken();
+      if (!firebaseIdToken) {
+        throw new Error('Accedi al tuo account per sincronizzare il libro con NotebookLM.');
+      }
+      const res = await fetchWithFirebaseIdToken('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          'X-Firebase-ID-Token': firebaseIdToken,
         },
         body: JSON.stringify({
           action: 'sync_book',
-          notebookName: selectedNotebookName ?? linkedNotebook?.notebookName,
-          projectState: activeProjectState,
+          notebookName: selectedNotebookName || undefined,
+          bookId: activeProjectState.id,
         }),
       });
       const data = (await res.json()) as {
@@ -1751,15 +1948,16 @@ export default function EditorialWorkspace() {
     setDriveError(null);
     setDriveFeedback(null);
     try {
+      if (!bookId) throw new Error('Apri un libro prima di collegare Google Drive.');
       const { accessToken } = await requestGoogleWorkspaceOAuthToken();
       setHasGoogleToken(true);
-      const res = await fetch('/api/google-drive', {
+      const res = await fetchWithFirebaseIdToken('/api/google-drive', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ action: 'list_folder' }),
+        body: JSON.stringify({ action: 'list_folder', bookId }),
       });
       const data = (await res.json()) as {
         folder?: { id: string; name: string; url: string } | null;
@@ -1809,6 +2007,7 @@ export default function EditorialWorkspace() {
       }
 
       const current = stateOverride ?? stateRef.current;
+      if (!bookId) throw new Error('Apri un libro prima di sincronizzare Google Drive.');
       const motif = manualCoverMotif ?? deriveCoverMotifFromState(current);
       const coverPngBase64 = await renderHighResBookCoverPngBase64({
         authorName: current.registry.authorName,
@@ -1820,7 +2019,7 @@ export default function EditorialWorkspace() {
         artworkDataUrl: resolveCoverArtworkDataUrl(coverAsset),
       });
 
-      const res = await fetch('/api/google-drive', {
+      const res = await fetchWithFirebaseIdToken('/api/google-drive', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1828,7 +2027,7 @@ export default function EditorialWorkspace() {
         },
         body: JSON.stringify({
           action: 'sync_book',
-          projectState: current,
+          bookId,
           coverPngBase64,
         }),
       });
@@ -1984,11 +2183,11 @@ export default function EditorialWorkspace() {
     setLinkedDriveFolder(null);
     setDriveFeedback(null);
     setDriveError(null);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && firebaseUser) {
       try {
-        window.localStorage.removeItem(MOTIF_STORAGE_KEY);
-        window.localStorage.removeItem(NOTEBOOKLM_LINK_KEY);
-        window.localStorage.removeItem(GDRIVE_LINK_KEY);
+        window.localStorage.removeItem(`${MOTIF_STORAGE_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${NOTEBOOKLM_LINK_KEY}:${firebaseUser.uid}`);
+        window.localStorage.removeItem(`${GDRIVE_LINK_KEY}:${firebaseUser.uid}`);
       } catch {
         // Ignora
       }
@@ -2006,6 +2205,161 @@ export default function EditorialWorkspace() {
       void resetBookInFirestore(bookId, firebaseUser, fresh, isBookOwner);
     }
   };
+
+  const hasAuthoredContentForGoogleArchive = Boolean(
+    projectState.registry.bookConcept.trim() ||
+    projectState.registry.bookMeaning.trim() ||
+    projectState.ideas.length > 0 ||
+    projectState.chapters.some((chapter) => chapter.content.trim()) ||
+    projectState.messages.some((message) => message.role === 'user')
+  );
+
+  useEffect(() => {
+    if (
+      !firebaseUser ||
+      !bookId ||
+      !isBookOwner ||
+      !isBookDataReady ||
+      !projectState.registry.onboardingCompleted ||
+      !hasAuthoredContentForGoogleArchive ||
+      !hasGoogleToken
+    ) {
+      return;
+    }
+
+    const accessToken = getGoogleWorkspaceAccessToken();
+    if (!accessToken) return;
+
+    const runId = ++googleProvisionRunRef.current;
+    let cancelled = false;
+    void (async () => {
+      setIsSyncingDrive(true);
+      setIsSyncingNotebookLm(true);
+      setDriveError(null);
+      setNotebookLmError(null);
+
+      const [notebookResult, driveResult] = await Promise.allSettled([
+        fetchWithFirebaseIdToken('/api/notebooklm-mcp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ action: 'ensure_notebook', bookId }),
+        }),
+        fetchWithFirebaseIdToken('/api/google-drive', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ action: 'ensure_folder', bookId }),
+        }),
+      ]);
+
+      if (cancelled) return;
+
+      if (notebookResult.status === 'fulfilled') {
+        const response = notebookResult.value;
+        const data = (await response.json()) as {
+          notebookName?: string;
+          displayName?: string;
+          notebookUrl?: string;
+          totalSourcesCount?: number;
+          error?: string;
+          needsAuth?: boolean;
+        };
+
+        if (response.ok && data.notebookName) {
+          const info: LinkedNotebookLmInfo = {
+            notebookName: data.notebookName,
+            displayName:
+              data.displayName ||
+              getDisplayBookTitle(projectState.registry.bookWorkingTitle),
+            notebookUrl: data.notebookUrl || 'https://notebooklm.google.com',
+            lastSyncedAt: new Date().toISOString(),
+            totalSourcesCount: data.totalSourcesCount ?? 0,
+          };
+          setLinkedNotebook(info);
+          setNotebookLmFeedback(
+            'Il taccuino personale è pronto. I capitoli e i ricordi verranno inviati solo quando confermi la sincronizzazione.'
+          );
+          await fetchNotebookListWithToken(accessToken);
+        } else {
+          if (response.status === 401 || data.needsAuth) {
+            clearGoogleWorkspaceAccessToken();
+            setHasGoogleToken(false);
+          }
+          setNotebookLmError(
+            data.error || 'Non riesco a preparare il taccuino Google NotebookLM.'
+          );
+        }
+      } else {
+        setNotebookLmError('Non riesco a raggiungere Google NotebookLM in questo momento.');
+      }
+
+      if (cancelled) return;
+
+      if (driveResult.status === 'fulfilled') {
+        const response = driveResult.value;
+        const data = (await response.json()) as {
+          folder?: { id: string; name: string; url: string } | null;
+          error?: string;
+          needsAuth?: boolean;
+        };
+
+        if (response.ok && data.folder?.id) {
+          setLinkedDriveFolder((previous) => ({
+            ...(previous ?? { lastSyncedAt: new Date().toISOString() }),
+            folderId: data.folder!.id,
+            folderName: data.folder!.name,
+            folderUrl: data.folder!.url,
+          }));
+          setDriveFeedback(
+            'La cartella privata del libro è pronta su Google Drive. I file verranno salvati quando scegli di farlo.'
+          );
+        } else {
+          if (response.status === 401 || data.needsAuth) {
+            clearGoogleWorkspaceAccessToken();
+            setHasGoogleToken(false);
+          }
+          setDriveError(data.error || 'Non riesco a preparare la cartella Google Drive.');
+        }
+      } else {
+        setDriveError('Non riesco a raggiungere Google Drive in questo momento.');
+      }
+    })()
+      .catch(() => {
+        if (!cancelled) {
+          setNotebookLmError('Preparazione dei servizi Google non completata. Riprova dalla sezione di salvataggio.');
+          setDriveError('Preparazione dei servizi Google non completata. Riprova dalla sezione di salvataggio.');
+        }
+      })
+      .finally(() => {
+        if (googleProvisionRunRef.current === runId) {
+          setIsSyncingDrive(false);
+          setIsSyncingNotebookLm(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (googleProvisionRunRef.current === runId) {
+        googleProvisionRunRef.current += 1;
+        setIsSyncingDrive(false);
+        setIsSyncingNotebookLm(false);
+      }
+    };
+  }, [
+    firebaseUser,
+    bookId,
+    isBookOwner,
+    isBookDataReady,
+    projectState.registry.onboardingCompleted,
+    projectState.registry.bookWorkingTitle,
+    hasAuthoredContentForGoogleArchive,
+    hasGoogleToken,
+  ]);
 
   const activeMotif =
     manualCoverMotif ??
@@ -2041,6 +2395,16 @@ export default function EditorialWorkspace() {
 
   return (
     <div className="min-h-[100dvh] bg-[#FAF9F5] pb-[calc(72px+env(safe-area-inset-bottom))] text-[#141413] md:pb-12">
+      {isFirstBookOnboardingOpen && isBookDataReady && isBookOwner && bookId && (
+        <FirstBookOnboarding
+          initialState={projectState}
+          accountDisplayName={firebaseUser?.displayName}
+          googleWorkspaceAuthorized={hasGoogleToken}
+          isSubmitting={isSavingFirstBookOnboarding}
+          onComplete={handleCompleteFirstBookOnboarding}
+          onSkip={handleSkipFirstBookOnboarding}
+        />
+      )}
       {/* Barra superiore semplice e ariosa */}
       <header className="sticky top-0 z-30 shrink-0 border-b border-[#E6DFD8] bg-[#FAF9F5]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-[58px] max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[64px]">
@@ -2180,6 +2544,7 @@ export default function EditorialWorkspace() {
                 onDeleteMessage={(id) => void handleDeleteMessage(id)}
                 onClearMessages={() => void handleClearMessages()}
                 onBuildFullBook={handleBuildFullBook}
+                onOpenOnboarding={() => setIsFirstBookOnboardingOpen(true)}
                 onOpenChapter={(chId) => {
                   if (chId) setSelectedChapterId(chId);
                   setBookSubTab('chapters');

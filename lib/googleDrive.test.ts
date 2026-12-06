@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DRIVE_DEFAULT_FOLDER_NAME,
   buildDriveBookFilenames,
+  buildDriveFolderIdentityQuery,
   buildDriveFolderWebUrl,
   buildDriveMultipartPayload,
   escapeDriveQueryTerm,
@@ -12,6 +13,16 @@ import {
 
 test('escapeDriveQueryTerm escapes backslashes and single quotes safely', () => {
   assert.equal(escapeDriveQueryTerm("Il Libro d'Oro \\ Prova"), "Il Libro d\\'Oro \\\\ Prova");
+});
+
+test('Drive folder lookup is scoped to a private per-book identity', () => {
+  const identityQuery = buildDriveFolderIdentityQuery('0a1b2c3d');
+  assert.match(identityQuery, /appProperties has/);
+  assert.match(identityQuery, /writeAbookIdentity/);
+  assert.match(identityQuery, /0a1b2c3d/);
+  assert.match(identityQuery, /mimeType = 'application\\/vnd\\.google-apps\\.folder'/);
+
+
 });
 
 test('sanitizeDriveFilenamePart and buildDriveBookFilenames produce clean Drive and KDP filenames', () => {

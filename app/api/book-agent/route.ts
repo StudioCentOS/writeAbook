@@ -44,13 +44,27 @@ import {
   checkItalianTextWithLanguageTool,
   fetchWikipediaItalianSummary,
 } from '@/lib/freeEditorialTools';
+import {
+  FirebaseIdentityError,
+  readFirebaseIdToken,
+  verifyFirebaseIdToken,
+} from '@/lib/server/firebaseIdentity';
+import {
+  BookAccessError,
+  loadBookProjectState,
+} from '@/lib/server/firestoreBookReader';
+import {
+  formatEditorialSkillsForPrompt,
+  resolveEditorialSkills,
+} from '@/lib/server/editorialSkills';
+
+export const runtime = 'nodejs';
 
 export const maxDuration = 60;
 
 interface BookAgentRequestBody {
   instruction?: string;
-  projectState?: ProjectState;
-  allowExternalSync?: boolean;
+  bookId?: string;
   linkedNotebookName?: string;
 }
 
@@ -466,24 +480,45 @@ async function checkGoogleDriveFolder(accessToken: string) {
 
 export async function POST(req: NextRequest) {
   try {
+    const firebaseIdToken = readFirebaseIdToken(req.headers);
+    if (!firebaseIdToken) {
+      return NextResponse.json(
+        { error: 'Sessione dell’app non disponibile. Accedi di nuovo per continuare.' },
+        { status: 401 }
+      );
+    }
+    const identity = await verifyFirebaseIdToken(firebaseIdToken);
+
     const authHeader = req.headers.get('Authorization') || '';
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
     const googleAccessToken = match?.[1]?.trim() || null;
 
-    const body = (await req.json()) as BookAgentRequestBody;
-    const instruction = body.instruction?.trim();
-    const state = body.projectState;
+    const rawBody = (await req.json()) as unknown;
+    if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      return NextResponse.json({ error: 'Corpo della richiesta non valido.' }, { status: 400 });
+    }
+    const body = rawBody as BookAgentRequestBody;
+    const instruction = typeof body.instruction === 'string' ? body.instruction.trim() : '';
+    const bookId = typeof body.bookId === 'string' ? body.bookId.trim() : '';
 
-    if (!instruction || !state) {
+    if (!instruction || instruction.length > 6_000) {
       return NextResponse.json(
-        { error: 'Scrivi o dì a voce cosa vuoi che prepari l’Agente del Libro.' },
+        { error: 'Inserisci una richiesta valida, entro 6.000 caratteri.' },
+        { status: 400 }
+      );
+    }
+    if (!bookId) {
+      return NextResponse.json(
+        { error: 'Seleziona il libro su cui deve lavorare l’agente.' },
         { status: 400 }
       );
     }
 
+    const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
+
     const authorDisplay = getDisplayAuthorName(state.registry.authorName);
     const bookDisplay = getDisplayBookTitle(state.registry.bookWorkingTitle);
-    const allowExternalSync = Boolean(body.allowExternalSync);
+    const allowExternalSync = false;
 
     const executedSteps: AgentExecutedToolStep[] = [];
     const stagedProposals: AgentStagedProposals = {
@@ -493,9 +528,14 @@ export async function POST(req: NextRequest) {
     };
     let notebookLmSyncResult: BookAgentResponse['notebookLmSyncResult'] | undefined;
     const collectedWebSources: StudioWebSource[] = [];
+    const activeSkills = resolveEditorialSkills(instruction);
+    const skillsInstruction = formatEditorialSkillsForPrompt(activeSkills);
 
     const systemInstruction = `Sei l'Agente Regista Interno del "Laboratorio Editoriale" per il libro "${bookDisplay}" (autore: ${authorDisplay}).
-Hai a disposizione strumenti veri (skill di ispezione, riordino fonti e stesura letteraria dei capitoli, verifica storica con Ricerca Google, controllo stile e qualità, preparazione copertina e Amazon KDP, Google NotebookLM MCP e Google Drive).
+Hai a disposizione strumenti reali di ispezione del libro, proposta editoriale, ricerca storica, controllo qualità, preparazione KDP, Google NotebookLM MCP e Google Drive.
+
+SKILL ATTIVE PER QUESTA RICHIESTA:
+${skillsInstruction}
 
 COME DEVI LAVORARE:
 1. Chiama PRIMA \`inspect_book_blueprint\` per vedere esattamente cosa esiste già nel libro, quanti ricordi ci sono e quali capitoli sono "approvata" (IMMODIFICABILI).
@@ -798,7 +838,9 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
               notebookLmSyncResult = await syncBookViaMcp(
                 googleAccessToken,
                 state,
-                body.linkedNotebookName
+                typeof body.linkedNotebookName === 'string'
+                  ? body.linkedNotebookName.trim().slice(0, 256)
+                  : undefined
               );
               executedSteps.push({
                 id: `step_${executedSteps.length + 1}`,
@@ -1042,6 +1084,12 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
 
     return NextResponse.json(payload);
   } catch (error) {
+    if (error instanceof FirebaseIdentityError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (error instanceof BookAccessError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     console.error('Errore API /api/book-agent:', error);
     return NextResponse.json(
       {

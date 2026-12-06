@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { fetchWithFirebaseIdToken } from '@/lib/firebase';
 import {
   AlertCircle,
   ArrowDown,
@@ -301,7 +302,7 @@ export default function BookPreviewView({
     setProofreadError(null);
     setProofreadCleanMessage(null);
     try {
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseIdToken('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -409,7 +410,7 @@ export default function BookPreviewView({
     }
 
     try {
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseIdToken('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -445,7 +446,7 @@ export default function BookPreviewView({
     setIsSearchingWiki(true);
     setWikiError(null);
     try {
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseIdToken('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

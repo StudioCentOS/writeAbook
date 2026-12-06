@@ -1,21 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { authenticateBookRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import { extractDocxTextFromBuffer } from '@/lib/docxExtract';
 import {
   getDisplayAuthorName,
   getDisplayBookTitle,
-  type ProjectState,
 } from '@/lib/editorial';
 import type { AnalyzedImportResult, PreparedImportFile } from '@/lib/fileImport';
+import {
+  getAnalyzeRequestLimitBytes,
+  getMaxImportPayloadBytes,
+  MAX_IMPORT_FILE_BYTES,
+  MAX_IMPORT_FILES,
+  validatePreparedImportFiles,
+} from '@/lib/server/importValidation';
 
 export const maxDuration = 60;
 
 interface AnalyzeFilesRequestBody {
+  bookId?: string;
   files?: PreparedImportFile[];
   authorNote?: string;
   generateChapters?: boolean;
-  projectState?: ProjectState;
 }
 
 const RESPONSE_SCHEMA = {
@@ -128,14 +135,59 @@ const RESPONSE_SCHEMA = {
   ],
 };
 
+export async function GET() {
+  return NextResponse.json({
+    maxRequestBytes: getAnalyzeRequestLimitBytes(
+      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1'
+    ),
+    maxFileBytes: getMaxImportPayloadBytes(
+      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1'
+    ),
+    maxSourceFileBytes: MAX_IMPORT_FILE_BYTES,
+    maxFiles: MAX_IMPORT_FILES,
+  }, {
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as AnalyzeFilesRequestBody;
-    const files = Array.isArray(body?.files) ? body.files.slice(0, 8) : [];
-
-    if (files.length === 0) {
+    const largeRequestBodyEnabled =
+      process.env.VERCEL_SUPPORT_LARGE_REQUEST_BODY === '1';
+    const configuredLimit = getAnalyzeRequestLimitBytes(largeRequestBodyEnabled);
+    const maxImportPayloadBytes = getMaxImportPayloadBytes(largeRequestBodyEnabled);
+    const declaredLength = Number(req.headers.get('content-length') ?? 0);
+    if (declaredLength > configuredLimit) {
       return NextResponse.json(
-        { error: 'Scegli almeno una foto, un PDF o un file di testo da leggere.' },
+        { error: 'I file selezionati superano il limite di caricamento configurato. Riduci il numero o la dimensione dei file e riprova.' },
+        { status: 413 }
+      );
+    }
+
+    const rawBody = (await req.json()) as unknown;
+    if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      return NextResponse.json({ error: 'Corpo della richiesta non valido.' }, { status: 400 });
+    }
+    const body = rawBody as AnalyzeFilesRequestBody;
+    const serializedBodyBytes = Buffer.byteLength(JSON.stringify(body), 'utf8');
+    if (serializedBodyBytes > configuredLimit) {
+      return NextResponse.json(
+        { error: 'I file selezionati superano il limite di caricamento configurato. Riduci il numero o la dimensione dei file e riprova.' },
+        { status: 413 }
+      );
+    }
+
+    if (!validatePreparedImportFiles(body.files, maxImportPayloadBytes)) {
+      return NextResponse.json(
+        { error: 'I file caricati non sono validi. Sono ammessi al massimo 8 file, ciascuno entro 14 MB, nei formati foto, PDF, Word o testo.' },
+        { status: 400 }
+      );
+    }
+    const files = body.files;
+
+    if (typeof body.authorNote === 'string' && body.authorNote.length > 2_000) {
+      return NextResponse.json(
+        { error: 'La nota sui documenti è troppo lunga. Riducila a 2.000 caratteri.' },
         { status: 400 }
       );
     }
@@ -144,7 +196,7 @@ export async function POST(req: NextRequest) {
       { text: string } | { inlineData: { mimeType: string; data: string } }
     > = [];
 
-    const state = body.projectState;
+    const { state } = await authenticateBookRequest(req, body.bookId);
     const authorDisplay = state
       ? getDisplayAuthorName(state.registry.authorName)
       : 'Autore';
@@ -237,6 +289,8 @@ COMPITO:
     const parsed = JSON.parse(rawJson) as AnalyzedImportResult;
     return NextResponse.json(parsed);
   } catch (error) {
+    const securityResponse = securityErrorResponse(error);
+    if (securityResponse) return securityResponse;
     console.error('Errore API /api/analyze-files:', error);
     return NextResponse.json(
       {

@@ -27,6 +27,7 @@ import {
   type PreparedImportFile,
 } from '@/lib/fileImport';
 import { playSuccessChime } from '@/lib/voiceAudio';
+import { fetchWithFirebaseIdToken } from '@/lib/firebase';
 import MobileVoiceComposer from './MobileVoiceComposer';
 
 interface DocumentImportPanelProps {
@@ -76,6 +77,28 @@ export default function DocumentImportPanel({
     try {
       const nextPrepared: PreparedImportFile[] = [];
       const errors: string[] = [];
+      let maxImportPayloadBytes = 2_500_000;
+
+      try {
+        const limitsResponse = await fetch('/api/analyze-files', {
+          method: 'GET',
+          cache: 'no-store',
+        });
+        if (limitsResponse.ok) {
+          const limits = (await limitsResponse.json()) as {
+            maxFileBytes?: number;
+          };
+          if (
+            typeof limits.maxFileBytes === 'number' &&
+            Number.isFinite(limits.maxFileBytes) &&
+            limits.maxFileBytes > 0
+          ) {
+            maxImportPayloadBytes = limits.maxFileBytes;
+          }
+        }
+      } catch {
+        // Usa il limite conservativo se il controllo capacità non è raggiungibile.
+      }
 
       for (const file of Array.from(fileList)) {
         if (queuedFiles.length + nextPrepared.length >= 8) {
@@ -84,6 +107,23 @@ export default function DocumentImportPanel({
         }
         try {
           const item = await prepareFileForBookAnalysis(file);
+          const payloadBytes =
+            item.kind === 'text'
+              ? new TextEncoder().encode(item.textContent || '').byteLength
+              : Math.max(
+                  0,
+                  Math.floor(((item.base64Data || '').length * 3) / 4) -
+                    ((item.base64Data || '').endsWith('==')
+                      ? 2
+                      : (item.base64Data || '').endsWith('=')
+                        ? 1
+                        : 0)
+                );
+          if (payloadBytes > maxImportPayloadBytes) {
+            throw new Error(
+              `Il contenuto di «${file.name}» supera il limite attivo di ${(maxImportPayloadBytes / (1024 * 1024)).toFixed(1)} MB. Per documenti più grandi serve abilitare il caricamento esteso nel progetto.`
+            );
+          }
           nextPrepared.push(item);
         } catch (err) {
           errors.push(
@@ -115,26 +155,73 @@ export default function DocumentImportPanel({
     setImportSuccessMessage(null);
 
     try {
-      const res = await fetch('/api/analyze-files', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          files: queuedFiles,
-          authorNote: authorNote.trim(),
-          generateChapters,
-          projectState,
-        }),
-      });
-      const data = (await res.json()) as AnalyzedImportResult & { error?: string };
-      if (!res.ok || data.error || !data.summaryForUncle) {
+      const requestPayload = {
+        files: queuedFiles,
+        authorNote: authorNote.trim(),
+        generateChapters,
+        bookId: projectState.id,
+      };
+      const requestBody = JSON.stringify(requestPayload);
+      const requestBytes = new TextEncoder().encode(requestBody).byteLength;
+      let maxRequestBytes = 4_000_000;
+
+      try {
+        const limitsResponse = await fetch('/api/analyze-files', {
+          method: 'GET',
+          cache: 'no-store',
+        });
+        if (limitsResponse.ok) {
+          const limits = (await limitsResponse.json()) as {
+            maxRequestBytes?: number;
+          };
+          if (
+            typeof limits.maxRequestBytes === 'number' &&
+            Number.isFinite(limits.maxRequestBytes) &&
+            limits.maxRequestBytes > 0
+          ) {
+            maxRequestBytes = limits.maxRequestBytes;
+          }
+        }
+      } catch {
+        // Usa il limite conservativo se il controllo capacità non è raggiungibile.
+      }
+
+      if (requestBytes > maxRequestBytes) {
+        const maxMegabytes = (maxRequestBytes / (1024 * 1024)).toFixed(1);
         setFileError(
-          data.error || 'Non sono riuscito a leggere queste pagine. Riprova tra poco.'
+          `I file selezionati occupano ${(requestBytes / (1024 * 1024)).toFixed(1)} MB. Il limite configurato per questo caricamento è ${maxMegabytes} MB. Riduci il numero di file o dividili in più invii.`
         );
         return;
       }
 
+      const res = await fetchWithFirebaseIdToken('/api/analyze-files', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: requestBody,
+      });
+      const responseText = await res.text();
+      let data: (AnalyzedImportResult & { error?: string }) | null = null;
+      try {
+        data = JSON.parse(responseText) as AnalyzedImportResult & { error?: string };
+      } catch {
+        // Vercel può rispondere con una pagina di errore quando il gateway rifiuta il payload.
+      }
+
+      if (!res.ok || !data || data.error || !data.summaryForUncle) {
+        const fallbackError =
+          res.status === 413
+            ? 'Il server ha rifiutato i file perché la richiesta supera il limite configurato. Riduci il numero o la dimensione dei documenti.'
+            : 'Non sono riuscito a leggere queste pagine. Riprova tra poco.';
+        setFileError(data?.error || fallbackError);
+        return;
+      }
+
       setAnalysis(data);
-      setSelectedSourceIndices(data.extractedSources.map((_, idx) => idx));
+      setSelectedSourceIndices(
+        Array.isArray(data.extractedSources)
+          ? data.extractedSources.map((_, idx) => idx)
+          : []
+      );
       setShowReadTranscript(false);
       playSuccessChime();
 

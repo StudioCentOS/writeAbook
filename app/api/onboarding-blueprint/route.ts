@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { authenticateFirebaseRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import {
   PROJECT_FORMAT_LABELS,
   getDisplayAuthorName,
@@ -84,12 +85,78 @@ const BLUEPRINT_SCHEMA = {
 
 export async function POST(req: NextRequest) {
   try {
-    const input = (await req.json()) as OnboardingWizardInput;
-    if (!input || !input.projectFormat) {
-      return NextResponse.json(
-        { error: 'Mancano i dati di configurazione iniziale del libro.' },
-        { status: 400 }
-      );
+    await authenticateFirebaseRequest(req);
+    const rawInput = (await req.json()) as unknown;
+    if (!rawInput || typeof rawInput !== 'object' || Array.isArray(rawInput)) {
+      return NextResponse.json({ error: 'Dati di configurazione iniziale non validi.' }, { status: 400 });
+    }
+    const input = rawInput as OnboardingWizardInput;
+    const inputRecord = rawInput as Record<string, unknown>;
+    const projectFormats = ['libro_singolo', 'saga', 'multi_capitolo'] as const;
+    const coverThemes = ['lapis', 'avorio', 'bordeaux', 'bosco'] as const;
+    const coverMotifs = ['penna', 'onde', 'bussola', 'ulivo', 'casa', 'nessuno'] as const;
+    if (
+      typeof input.projectFormat !== 'string' ||
+      !projectFormats.includes(input.projectFormat as (typeof projectFormats)[number])
+    ) {
+      return NextResponse.json({ error: 'Scegli un formato libro valido.' }, { status: 400 });
+    }
+    if (
+      input.coverTheme !== undefined &&
+      !coverThemes.includes(input.coverTheme as (typeof coverThemes)[number])
+    ) {
+      return NextResponse.json({ error: 'Tema copertina non valido.' }, { status: 400 });
+    }
+    if (
+      input.coverMotif !== undefined &&
+      !coverMotifs.includes(input.coverMotif as (typeof coverMotifs)[number])
+    ) {
+      return NextResponse.json({ error: 'Simbolo copertina non valido.' }, { status: 400 });
+    }
+
+    const textFieldLimits: Record<string, number> = {
+      authorName: 120,
+      seriesName: 200,
+      bookWorkingTitle: 200,
+      bookSubtitle: 260,
+      bookConcept: 4_000,
+      bookMeaning: 3_000,
+      writingGoals: 2_000,
+      dailyWritingFrequency: 200,
+      informationTypes: 1_500,
+      writingStyle: 200,
+      writingStyleCustom: 1_000,
+      chapterTypesSummary: 1_500,
+      coverTagline: 400,
+    };
+    for (const [field, maxLength] of Object.entries(textFieldLimits)) {
+      const value = inputRecord[field];
+      if (
+        value !== undefined &&
+        value !== null &&
+        (typeof value !== 'string' || value.length > maxLength)
+      ) {
+        return NextResponse.json(
+          { error: 'Uno dei campi di configurazione è troppo lungo o non valido.' },
+          { status: 400 }
+        );
+      }
+    }
+    if (
+      input.plannedChapterCount !== undefined &&
+      (typeof input.plannedChapterCount !== 'number' ||
+        !Number.isFinite(input.plannedChapterCount))
+    ) {
+      return NextResponse.json({ error: 'Numero di capitoli non valido.' }, { status: 400 });
+    }
+    if (
+      input.volumeNumber !== undefined &&
+      (typeof input.volumeNumber !== 'number' ||
+        !Number.isInteger(input.volumeNumber) ||
+        input.volumeNumber < 1 ||
+        input.volumeNumber > 99)
+    ) {
+      return NextResponse.json({ error: 'Numero del volume non valido.' }, { status: 400 });
     }
 
     const ai = getGeminiClient();
@@ -114,7 +181,7 @@ DATI INSERITI DALL'AUTORE:
 - Significato profondo dell’opera: ${input.bookMeaning?.trim() || 'Da approfondire insieme'}
 - Obiettivi dell’autore: ${input.writingGoals?.trim() || 'Raccontare e dare forma compiuta al libro'}
 - Frequenza di scrittura scelta: ${input.dailyWritingFrequency?.trim() || 'Ritmo quotidiano flessibile'}
-- Tipi di informazioni presenti nel libro: ${input.informationTypes?.trim() || 'Ricordi ed esperienze reali'}
+- Tipi di informazioni presenti nel libro: ${input.informationTypes?.trim() || 'Contenuti da definire insieme all’autore'}
 - Stile di scrittura scelto: ${styleLabel || 'Semplice, caldo e naturale'}
 - Tipi di capitoli desiderati: ${input.chapterTypesSummary?.trim() || 'Capitoli equilibrati e scorrevoli'}
 - Numero capitoli previsti da impostare subito: ${clampedCount}
@@ -150,6 +217,8 @@ REGOLE TASSATIVE:
     const parsed = JSON.parse(rawText) as OnboardingBlueprintResult;
     return NextResponse.json(parsed);
   } catch (error) {
+    const securityResponse = securityErrorResponse(error);
+    if (securityResponse) return securityResponse;
     console.error('Errore API /api/onboarding-blueprint:', error);
     const message =
       error instanceof Error

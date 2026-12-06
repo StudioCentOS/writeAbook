@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { authenticateBookRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import {
   buildToneCheckInput,
   getDisplayAuthorName,
   getDisplayBookTitle,
-  type ProjectState,
   type ToneCheckResult,
 } from '@/lib/editorial';
 
@@ -39,15 +39,9 @@ const TONE_CHECK_SCHEMA = {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as { projectState?: ProjectState };
-    if (!body?.projectState) {
-      return NextResponse.json(
-        { error: 'Mancano i dati del Registro del progetto.' },
-        { status: 400 }
-      );
-    }
-
-    const prepared = buildToneCheckInput(body.projectState);
+    const body = (await req.json()) as { bookId?: string };
+    const { state } = await authenticateBookRequest(req, body.bookId);
+    const prepared = buildToneCheckInput(state);
     if (prepared.texts.length === 0) {
       return NextResponse.json(
         {
@@ -59,9 +53,9 @@ export async function POST(req: NextRequest) {
     }
 
     const ai = getGeminiClient();
-    const authorName = body.projectState.registry.authorName?.trim();
+    const authorName = state.registry.authorName?.trim();
     const displayAuthor = getDisplayAuthorName(authorName);
-    const displayTitle = getDisplayBookTitle(body.projectState.registry.bookWorkingTitle);
+    const displayTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
 
     const textsBlock = prepared.texts
       .map((t, idx) => `${idx + 1}. [${t.source}] ${t.title}\n"${t.excerpt}"`)
@@ -122,6 +116,8 @@ REGOLE:
 
     return NextResponse.json(result);
   } catch (error) {
+    const securityResponse = securityErrorResponse(error);
+    if (securityResponse) return securityResponse;
     console.error('Errore API /api/tone-check:', error);
     const message =
       error instanceof Error

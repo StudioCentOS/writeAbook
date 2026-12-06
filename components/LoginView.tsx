@@ -165,15 +165,57 @@ export default function LoginView({
         <div className="lg:col-span-6">
           <div className="mx-auto w-full max-w-md rounded-xl border border-[#E6DFD8] bg-white p-6 shadow-[0_2px_16px_rgba(20,20,19,0.04)] sm:p-8">
             <h2 className="font-serif text-[28px] font-normal leading-tight tracking-[-0.02em] text-[#141413]">
-              {mode === 'login' ? 'Accedi al tuo libro' : 'Crea il tuo account'}
+              Crea il tuo account o accedi
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-[#6C6A64]">
-              {mode === 'login'
-                ? 'Inserisci nome utente o email e password per ritrovare capitoli, ricordi e copertina su ogni dispositivo.'
-                : 'Registrati per iniziare il tuo libro a voce o da tastiera e salvarlo al sicuro nel cloud.'}
+              Il modo più semplice è usare Google. Al primo accesso creiamo automaticamente il tuo account Firebase e apriamo il tuo spazio privato. Non devi scegliere una password.
             </p>
 
-            {/* Selettore Accedi / Nuovo autore */}
+            <button
+              type="button"
+              onClick={() => void handleGoogleClick()}
+              disabled={busy}
+              className="flex min-h-[54px] w-full items-center justify-center gap-2.5 rounded-lg bg-[#181715] px-5 py-3 text-base font-semibold text-[#FAF9F5] shadow-sm transition-colors hover:bg-[#302E2A] disabled:opacity-60"
+            >
+              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              {busy ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Collegamento con Google...</span>
+                </>
+              ) : (
+                <span>Crea account o continua con Google</span>
+              )}
+            </button>
+
+            <div className="mt-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-4 py-3 text-sm leading-relaxed text-[#625B53]">
+              <strong className="font-semibold text-[#292524]">Cosa colleghiamo con Google</strong>
+              <p className="mt-1">Google ti chiederà il consenso per salvare i file creati da Il Mio Libro in Drive e per leggere e aggiornare i tuoi taccuini e le relative fonti su NotebookLM. Non chiediamo l’accesso completo a tutti i tuoi file Drive.</p>
+            </div>
+            <p className="mt-4 text-center text-xs font-medium uppercase tracking-wide text-[#8A8177]">
+              Oppure usa email e password
+            </p>
+
+
+
+            {/* Accesso alternativo con email */}
             <div
               role="tablist"
               aria-label="Modalità di accesso"
@@ -194,7 +236,7 @@ export default function LoginView({
                     : 'border-transparent text-[#6C6A64] hover:text-[#141413]'
                 }`}
               >
-                Accedi
+                Accedi via email
               </button>
               <button
                 type="button"
@@ -211,7 +253,7 @@ export default function LoginView({
                     : 'border-transparent text-[#6C6A64] hover:text-[#141413]'
                 }`}
               >
-                Nuovo autore
+                Registrati via email
               </button>
             </div>
 
@@ -357,48 +399,7 @@ export default function LoginView({
               </button>
             </form>
 
-            <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#E6DFD8]" />
-              <span className="text-xs font-medium uppercase tracking-wider text-[#8E8B82]">
-                oppure
-              </span>
-              <div className="h-px flex-1 bg-[#E6DFD8]" />
-            </div>
 
-            <button
-              type="button"
-              onClick={() => void handleGoogleClick()}
-              disabled={busy}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-5 py-2.5 text-sm font-medium text-[#141413] transition-colors hover:bg-[#EFE9DE] disabled:opacity-60 sm:text-[15px]"
-            >
-              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                />
-              </svg>
-              <span>Accedi con Google</span>
-            </button>
-
-            <div className="mt-4 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3.5 py-2.5 text-xs leading-relaxed text-[#6C6A64]">
-              <strong className="font-medium text-[#141413]">Per scrivere il tuo libro personale</strong>{' '}
-              puoi scegliere un nome utente semplice (es. <span className="font-mono text-[#141413]">tinamautone</span> o{' '}
-              <span className="font-mono text-[#141413]">luisamautone</span>) nella scheda «Nuovo autore».{' '}
-              <strong className="font-medium text-[#141413]">Per scrivere in più persone sullo stesso libro</strong>{' '}
-              usate invece «Accedi con Google».
-            </div>
           </div>
         </div>
       </div>

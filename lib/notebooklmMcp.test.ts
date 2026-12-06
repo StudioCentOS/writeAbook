@@ -2,12 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialProjectState } from './editorial';
 import {
+  attachNotebookLmMcpProtocolMetadata,
+  buildWriteAbookNotebookTitle,
+  buildNotebookLmMcpRequestHeaders,
   buildNotebookLmWebUrl,
   buildNotebookSourcePayloads,
   extractMcpToolPayload,
   formatNotebookLmItalianError,
   parseMcpStreamableResponse,
 } from './notebooklmMcp';
+
+test('NotebookLM titles include a stable per-book identity marker', () => {
+  const first = buildWriteAbookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718');
+  const second = buildWriteAbookNotebookTitle('Storie di famiglia', '1122334455667788');
+
+  assert.notEqual(first, second);
+  assert.match(first, /WBK-a1b2c3d4e5f60718$/);
+  assert.match(second, /WBK-1122334455667788$/);
+  assert.equal(
+    buildWriteAbookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718'),
+    first
+  );
+});
 
 test('parseMcpStreamableResponse parses plain JSON and SSE stream payloads cleanly', () => {
   const jsonEnv = parseMcpStreamableResponse(
@@ -101,5 +117,35 @@ test('buildNotebookLmWebUrl and formatNotebookLmItalianError produce friendly It
   assert.match(
     formatNotebookLmItalianError(403, 'API has not been used in project gen-lang'),
     /Google Cloud Console/i
+  );
+});
+
+
+test('Gemini Notebook MCP requests use the documented protocol version and method/tool headers', () => {
+  const headers = buildNotebookLmMcpRequestHeaders('tools/call', 'create_source');
+  assert.equal(headers['MCP-Protocol-Version'], '2026-07-28');
+  assert.equal(headers['Mcp-Method'], 'tools/call');
+  assert.equal(headers['Mcp-Name'], 'create_source');
+
+  const params = attachNotebookLmMcpProtocolMetadata({
+    name: 'create_source',
+    arguments: { parent: 'notebooks/abc' },
+  });
+  assert.equal(
+    (params._meta as Record<string, unknown>)['io.modelcontextprotocol/protocolVersion'],
+    '2026-07-28'
+  );
+  assert.equal(params.name, 'create_source');
+});
+
+
+test('app-managed NotebookLM names are distinct from a user notebook with the same book title', () => {
+  assert.equal(
+    buildWriteAbookNotebookTitle('La mia storia'),
+    'Il Mio Libro · La mia storia'
+  );
+  assert.equal(
+    buildWriteAbookNotebookTitle('   '),
+    'Il Mio Libro · Nuovo Libro'
   );
 });

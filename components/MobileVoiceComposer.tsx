@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { fetchWithFirebaseIdToken } from '@/lib/firebase';
 import {
   ArrowUp,
   Check,
@@ -215,7 +216,7 @@ export default function MobileVoiceComposer({
     setVoiceError(null);
     try {
       const audioBase64 = await blobToBase64(blob);
-      const res = await fetch('/api/transcribe', {
+      const res = await fetchWithFirebaseIdToken('/api/transcribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

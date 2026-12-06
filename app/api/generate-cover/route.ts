@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { authenticateBookRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import {
   COVER_ART_STYLE_LABELS,
   COVER_THEME_META,
@@ -9,13 +10,12 @@ import {
   sanitizeCoverSvg,
   type CoverArtStyle,
   type CoverTheme,
-  type ProjectState,
 } from '@/lib/editorial';
 
 export const maxDuration = 60;
 
 interface GenerateCoverRequest {
-  projectState?: ProjectState;
+  bookId?: string;
   artStyle?: CoverArtStyle;
   coverTheme?: CoverTheme;
   refinementInstruction?: string;
@@ -76,18 +76,41 @@ function getArtStylePromptNotes(style: CoverArtStyle): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as GenerateCoverRequest;
-    const state = body?.projectState;
-    if (!state) {
-      return NextResponse.json(
-        { error: 'Mancano i dati del libro per creare la copertina illustrata.' },
-        { status: 400 }
-      );
+    const rawBody = (await req.json()) as unknown;
+    if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      return NextResponse.json({ error: 'Corpo della richiesta non valido.' }, { status: 400 });
+    }
+    const body = rawBody as GenerateCoverRequest;
+    const allowedArtStyles = Object.keys(COVER_ART_STYLE_LABELS) as CoverArtStyle[];
+    if (
+      body.artStyle !== undefined &&
+      (typeof body.artStyle !== 'string' || !allowedArtStyles.includes(body.artStyle))
+    ) {
+      return NextResponse.json({ error: 'Stile della copertina non valido.' }, { status: 400 });
+    }
+    if (
+      body.coverTheme !== undefined &&
+      (typeof body.coverTheme !== 'string' ||
+        !Object.prototype.hasOwnProperty.call(COVER_THEME_META, body.coverTheme))
+    ) {
+      return NextResponse.json({ error: 'Tema cromatico della copertina non valido.' }, { status: 400 });
+    }
+    if (
+      (body.refinementInstruction !== undefined &&
+        (typeof body.refinementInstruction !== 'string' || body.refinementInstruction.length > 1_500)) ||
+      (body.previousArtDirection !== undefined &&
+        (typeof body.previousArtDirection !== 'string' || body.previousArtDirection.length > 2_000))
+    ) {
+      return NextResponse.json({ error: 'Le indicazioni per la copertina superano la lunghezza consentita.' }, { status: 400 });
     }
 
+    const { state } = await authenticateBookRequest(req, body.bookId);
     const reg = state.registry;
-    const artStyle: CoverArtStyle = body.artStyle || 'incisione';
-    const coverTheme: CoverTheme = body.coverTheme || reg.coverTheme || 'lapis';
+    const artStyle: CoverArtStyle = body.artStyle ?? 'incisione';
+    const registryTheme = Object.prototype.hasOwnProperty.call(COVER_THEME_META, reg.coverTheme)
+      ? reg.coverTheme
+      : 'lapis';
+    const coverTheme: CoverTheme = body.coverTheme ?? registryTheme;
     const themeMeta = COVER_THEME_META[coverTheme];
 
     const authorDisplay = getDisplayAuthorName(reg.authorName);
@@ -188,6 +211,8 @@ REQUISITI TECNICI OBBLIGATORI PER svgMarkup:
       svgMarkup: cleanSvg,
     });
   } catch (error) {
+    const securityResponse = securityErrorResponse(error);
+    if (securityResponse) return securityResponse;
     console.error('Errore API /api/generate-cover:', error);
     const message =
       error instanceof Error

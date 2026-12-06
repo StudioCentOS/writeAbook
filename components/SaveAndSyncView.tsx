@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookCheck,
@@ -150,6 +150,10 @@ export default function SaveAndSyncView({
   const [confirmDeleteIdeaId, setConfirmDeleteIdeaId] = useState<string | null>(null);
   const [selectedNotebookName, setSelectedNotebookName] = useState<string>('');
   const [confirmNotebookSyncOpen, setConfirmNotebookSyncOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedNotebookName('');
+  }, [projectState.id]);
   const [confirmDriveSyncOpen, setConfirmDriveSyncOpen] = useState(false);
 
   const reg = projectState.registry;
@@ -1106,9 +1110,7 @@ export default function SaveAndSyncView({
                           type="button"
                           onClick={() => {
                             setConfirmNotebookSyncOpen(false);
-                            void onSyncToNotebookLm(
-                              selectedNotebookName || linkedNotebook?.notebookName || undefined
-                            );
+                            void onSyncToNotebookLm(selectedNotebookName || undefined);
                           }}
                           disabled={isSyncingNotebookLm}
                           className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C]"

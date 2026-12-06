@@ -5,8 +5,20 @@ import {
   getDisplayAuthorName,
   getDisplayBookTitle,
   type IdeaNote,
-  type ProjectState,
 } from '@/lib/editorial';
+import {
+  FirebaseIdentityError,
+  readFirebaseIdToken,
+  verifyFirebaseIdToken,
+} from '@/lib/server/firebaseIdentity';
+import {
+  BookAccessError,
+  loadBookProjectState,
+} from '@/lib/server/firestoreBookReader';
+import { listEditorialSkills } from '@/lib/server/editorialSkills';
+import { buildBookResources, readBookResource } from '@/lib/server/bookMcpResources';
+
+export const runtime = 'nodejs';
 
 interface JsonRpcRequest {
   jsonrpc?: string;
@@ -18,64 +30,56 @@ interface JsonRpcRequest {
 const BOOK_MCP_TOOLS = [
   {
     name: 'get_book_overview',
-    description:
-      'Restituisce titolo, autore, scopo, obiettivi, statistiche di lettura e lista dei capitoli del libro passato nel contesto.',
+    description: 'Legge il riepilogo del libro autenticato. Richiede un Firebase ID token e bookId.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: {
-          type: 'object',
-          description: 'Stato esportato del libro corrente (opzionale).',
-        },
-      },
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
   {
     name: 'list_chapters',
-    description:
-      'Elenca tutti i capitoli del libro con numero, titolo, stato editoriale, riassunto e conteggio parole.',
+    description: 'Elenca i capitoli del libro autenticato. Richiede un Firebase ID token e bookId.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: { type: 'object' },
-      },
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
   {
     name: 'read_chapter',
-    description:
-      'Legge il testo completo di un singolo capitolo cercandolo per numero d’ordine (chapterNumber) o identificativo (chapterId).',
+    description: 'Legge un capitolo del libro autenticato tramite numero o identificativo.',
     inputSchema: {
       type: 'object',
       properties: {
-        chapterNumber: { type: 'integer' },
-        chapterId: { type: 'string' },
-        projectState: { type: 'object' },
+        bookId: { type: 'string', minLength: 1, maxLength: 128 },
+        chapterNumber: { type: 'integer', minimum: 1, maximum: 100 },
+        chapterId: { type: 'string', minLength: 1, maxLength: 128 },
       },
+      required: ['bookId'],
     },
   },
   {
     name: 'search_memories',
-    description:
-      'Cerca tra tutti gli appunti e ricordi del libro in base a una parola chiave o tema.',
+    description: 'Cerca ricordi e appunti del libro autenticato.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string' },
-        projectState: { type: 'object' },
+        bookId: { type: 'string', minLength: 1, maxLength: 128 },
+        query: { type: 'string', maxLength: 500 },
       },
-      required: ['query'],
+      required: ['bookId', 'query'],
     },
   },
   {
     name: 'add_voice_note',
-    description:
-      'Prepara e valida un nuovo appunto o ricordo vocale formattato per Il Mio Libro, pronto da importare o salvare nel progetto.',
+    description: 'Prepara una proposta di appunto. Non scrive direttamente nel libro: il salvataggio richiede la conferma del proprietario.',
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string' },
-        content: { type: 'string' },
+        bookId: { type: 'string', minLength: 1, maxLength: 128 },
+        title: { type: 'string', maxLength: 200 },
+        content: { type: 'string', maxLength: 15000 },
         category: {
           type: 'string',
           enum: ['ricordo', 'idea', 'episodio', 'persona', 'materiale', 'da_verificare'],
@@ -85,18 +89,25 @@ const BOOK_MCP_TOOLS = [
           enum: ['fatto_reale', 'ricordo_personale', 'opinione', 'ricostruzione', 'da_verificare'],
         },
       },
-      required: ['title', 'content'],
+      required: ['bookId', 'title', 'content'],
+    },
+  },
+  {
+    name: 'list_editorial_skills',
+    description: 'Elenca le skill editoriali effettivamente attive nel runtime di WriteAbook.',
+    inputSchema: {
+      type: 'object',
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
   {
     name: 'export_manuscript_markdown',
-    description:
-      'Esporta il manoscritto completo del libro in formato Markdown pulito e leggibile.',
+    description: 'Esporta in Markdown il manoscritto corrente del libro autenticato.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: { type: 'object' },
-      },
+      properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },
+      required: ['bookId'],
     },
   },
 ];
@@ -109,10 +120,30 @@ function jsonRpcSuccess(id: string | number | null | undefined, result: unknown)
   });
 }
 
+async function loadAuthenticatedMcpBookState(
+  request: NextRequest,
+  rawBookId: unknown
+) {
+  const firebaseIdToken = readFirebaseIdToken(request.headers, 'authorization');
+  if (!firebaseIdToken) {
+    throw new FirebaseIdentityError(
+      'Autenticazione richiesta: invia un Firebase ID token nell’header Authorization.',
+      401
+    );
+  }
+  if (typeof rawBookId !== 'string' || !rawBookId.trim() || rawBookId.length > 128) {
+    throw new BookAccessError('Identificativo del libro mancante o non valido.', 400);
+  }
+  const identity = await verifyFirebaseIdToken(firebaseIdToken);
+  const state = await loadBookProjectState(rawBookId.trim(), firebaseIdToken, identity);
+  return state;
+}
+
 function jsonRpcError(
   id: string | number | null | undefined,
   code: number,
-  message: string
+  message: string,
+  httpStatus = 400
 ) {
   return NextResponse.json(
     {
@@ -120,15 +151,16 @@ function jsonRpcError(
       id: id ?? null,
       error: { code, message },
     },
-    { status: 400 }
+    { status: httpStatus }
   );
 }
 
 export async function GET() {
   return NextResponse.json({
     name: 'il-mio-libro-mcp',
-    version: '1.1.0',
+    version: '1.2.0',
     protocolVersion: '2025-03-26',
+    capabilities: { tools: true, resources: true },
     transport: 'streamable-http',
     tools: BOOK_MCP_TOOLS.map((t) => ({ name: t.name, description: t.description })),
   });
@@ -141,15 +173,28 @@ export async function POST(req: NextRequest) {
     const method = rpc.method;
     const params = (rpc.params || {}) as Record<string, unknown>;
 
+    if (typeof method !== 'string' || !method) {
+      return jsonRpcError(rpc.id, -32600, 'Richiesta JSON-RPC non valida.');
+    }
+
+    if (method.startsWith('notifications/')) {
+      return new NextResponse(null, { status: 202 });
+    }
+
+    if (method === 'ping') {
+      return jsonRpcSuccess(rpc.id, {});
+    }
+
     if (method === 'initialize') {
       return jsonRpcSuccess(id, {
         protocolVersion: '2025-03-26',
         serverInfo: {
           name: 'il-mio-libro-mcp',
-          version: '1.1.0',
+          version: '1.2.0',
         },
         capabilities: {
           tools: { listChanged: false },
+          resources: { listChanged: false },
         },
       });
     }
@@ -158,9 +203,38 @@ export async function POST(req: NextRequest) {
       return jsonRpcSuccess(id, { tools: BOOK_MCP_TOOLS });
     }
 
+    if (method === 'resources/list') {
+      const bookId =
+        req.nextUrl.searchParams.get('bookId') ||
+        (typeof params.bookId === 'string' ? params.bookId : '');
+      const state = await loadAuthenticatedMcpBookState(req, bookId);
+      return jsonRpcSuccess(id, { resources: buildBookResources(state) });
+    }
+
+    if (method === 'resources/read') {
+      const bookId =
+        req.nextUrl.searchParams.get('bookId') ||
+        (typeof params.bookId === 'string' ? params.bookId : '');
+      const state = await loadAuthenticatedMcpBookState(req, bookId);
+      const uri = typeof params.uri === 'string' ? params.uri : '';
+      const content = readBookResource(state, uri);
+      if (content === null) {
+        return jsonRpcError(
+          id,
+          -32004,
+          'Risorsa non trovata o non appartenente al libro autorizzato.',
+          404
+        );
+      }
+      return jsonRpcSuccess(id, {
+        contents: [{ uri, mimeType: 'text/markdown', text: content }],
+      });
+    }
+
     if (method === 'tools/call') {
       const toolName = String(params.name || '');
       const args = (params.arguments || {}) as {
+        bookId?: string;
         query?: string;
         chapterNumber?: number;
         chapterId?: string;
@@ -168,9 +242,21 @@ export async function POST(req: NextRequest) {
         content?: string;
         category?: IdeaNote['category'];
         factType?: IdeaNote['factType'];
-        projectState?: ProjectState;
       };
-      const state = args.projectState;
+
+      const firebaseIdToken = readFirebaseIdToken(req.headers, 'authorization');
+      if (!firebaseIdToken) {
+        return jsonRpcError(
+          id,
+          -32001,
+          'Autenticazione richiesta: invia un Firebase ID token nell’header Authorization.',
+          401
+        );
+      }
+
+      const identity = await verifyFirebaseIdToken(firebaseIdToken);
+      const bookId = typeof args.bookId === 'string' ? args.bookId : '';
+      const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
 
       if (toolName === 'get_book_overview') {
         if (!state) {
@@ -178,7 +264,7 @@ export async function POST(req: NextRequest) {
             content: [
               {
                 type: 'text',
-                text: 'Server MCP Il Mio Libro pronto. Passa projectState negli argomenti per leggere i capitoli.',
+                text: 'Libro non disponibile nel contesto autenticato.',
               },
             ],
           });
@@ -235,8 +321,9 @@ export async function POST(req: NextRequest) {
 
       if (toolName === 'read_chapter') {
         const chapters = [...(state?.chapters || [])].sort((a, b) => a.order - b.order);
-        const found = args.chapterId
-          ? chapters.find((c) => c.id === args.chapterId)
+        const chapterId = typeof args.chapterId === 'string' ? args.chapterId : '';
+        const found = chapterId
+          ? chapters.find((c) => c.id === chapterId)
           : typeof args.chapterNumber === 'number'
             ? chapters.find((c) => c.order === args.chapterNumber)
             : chapters[0];
@@ -258,7 +345,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (toolName === 'search_memories') {
-        const q = (args.query || '').trim().toLowerCase();
+        const q = (typeof args.query === 'string' ? args.query : '').trim().toLowerCase();
         const ideas = state?.ideas || [];
         const matched = q
           ? ideas.filter(
@@ -278,10 +365,30 @@ export async function POST(req: NextRequest) {
       }
 
       if (toolName === 'add_voice_note') {
-        const cleanTitle = (args.title || '').trim().slice(0, 200);
-        const cleanContent = (args.content || '').trim().slice(0, 15000);
-        if (!cleanTitle || !cleanContent) {
-          return jsonRpcError(id, -32602, 'Titolo e contenuto sono obbligatori per add_voice_note.');
+        const cleanTitle = (typeof args.title === 'string' ? args.title : '').trim().slice(0, 200);
+        const cleanContent = (typeof args.content === 'string' ? args.content : '').trim().slice(0, 15000);
+        const allowedCategories: IdeaNote['category'][] = [
+          'ricordo',
+          'idea',
+          'episodio',
+          'persona',
+          'materiale',
+          'da_verificare',
+        ];
+        const allowedFactTypes: IdeaNote['factType'][] = [
+          'fatto_reale',
+          'ricordo_personale',
+          'opinione',
+          'ricostruzione',
+          'da_verificare',
+        ];
+        if (
+          !cleanTitle ||
+          !cleanContent ||
+          (args.category !== undefined && !allowedCategories.includes(args.category)) ||
+          (args.factType !== undefined && !allowedFactTypes.includes(args.factType))
+        ) {
+          return jsonRpcError(id, -32602, 'Titolo, contenuto, categoria o tipo di fatto non validi per add_voice_note.');
         }
         const note: IdeaNote = {
           id: `src_mcp_${Date.now()}`,
@@ -309,6 +416,17 @@ export async function POST(req: NextRequest) {
         });
       }
 
+      if (toolName === 'list_editorial_skills') {
+        return jsonRpcSuccess(id, {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify(listEditorialSkills(), null, 2),
+            },
+          ],
+        });
+      }
+
       if (toolName === 'export_manuscript_markdown') {
         const md = state
           ? buildProjectExportText(state, 'md')
@@ -323,6 +441,12 @@ export async function POST(req: NextRequest) {
 
     return jsonRpcError(id, -32601, `Metodo MCP non supportato: ${String(method)}`);
   } catch (error) {
+    if (error instanceof FirebaseIdentityError) {
+      return jsonRpcError(null, -32001, error.message, error.status);
+    }
+    if (error instanceof BookAccessError) {
+      return jsonRpcError(null, -32004, error.message, error.status);
+    }
     return jsonRpcError(
       null,
       -32700,

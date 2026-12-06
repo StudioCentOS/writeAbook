@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { fetchWithFirebaseIdToken } from '@/lib/firebase';
 import {
   ArrowLeft,
   ArrowRight,
@@ -183,7 +184,7 @@ export default function BookOnboardingWizard({
 
     let blueprint: OnboardingBlueprintResult | undefined;
     try {
-      const res = await fetch('/api/onboarding-blueprint', {
+      const res = await fetchWithFirebaseIdToken('/api/onboarding-blueprint', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

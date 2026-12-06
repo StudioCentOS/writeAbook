@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { auth } from '@/lib/firebase';
 import {
   AlertCircle,
   BookCheck,
@@ -96,7 +97,6 @@ export default function BookAgentPanel({
   onApplyAgentProposals,
 }: BookAgentPanelProps) {
   const [customInstruction, setCustomInstruction] = useState('');
-  const [requireConfirmBeforeSync, setRequireConfirmBeforeSync] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
   const [agentError, setAgentError] = useState<string | null>(null);
@@ -115,9 +115,15 @@ export default function BookAgentPanel({
     setApplySuccessMessage(null);
 
     try {
+      const firebaseUser = auth.currentUser;
+      if (!firebaseUser) {
+        throw new Error('Accedi al tuo account per usare l’agente del libro.');
+      }
+      const firebaseIdToken = await firebaseUser.getIdToken();
       const token = googleAccessTokenProvider();
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
+        'X-Firebase-ID-Token': firebaseIdToken,
       };
       if (token) {
         headers.Authorization = `Bearer ${token}`;
@@ -128,8 +134,7 @@ export default function BookAgentPanel({
         headers,
         body: JSON.stringify({
           instruction: clean,
-          projectState,
-          allowExternalSync: !requireConfirmBeforeSync,
+          bookId: projectState.id,
           linkedNotebookName,
         }),
       });
@@ -150,9 +155,11 @@ export default function BookAgentPanel({
       if (autoReadReplies) {
         onSpeakText(data.reply, 'book-agent-reply');
       }
-    } catch {
+    } catch (error) {
       setAgentError(
-        'Connessione assente mentre l’Agente del Libro stava lavorando. I tuoi testi restano al sicuro qui.'
+        error instanceof Error
+          ? error.message
+          : 'Connessione assente mentre l’Agente del Libro stava lavorando. I tuoi testi restano al sicuro qui.'
       );
     } finally {
       setIsRunning(false);
@@ -288,17 +295,9 @@ export default function BookAgentPanel({
           largeTextMode={largeTextMode}
         />
 
-        <label className="mt-3 flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5">
-          <input
-            type="checkbox"
-            checked={requireConfirmBeforeSync}
-            onChange={(e) => setRequireConfirmBeforeSync(e.target.checked)}
-            className="h-4 w-4 shrink-0 accent-[#CC785C]"
-          />
-          <span className="text-xs font-medium text-[#141413] sm:text-sm">
-            Chiedimi sempre conferma prima di salvare o inviare a Google
-          </span>
-        </label>
+        <p className="mt-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-2 text-xs leading-relaxed text-[#6C6A64] sm:text-sm">
+          Prima di inviare ricordi o capitoli a Google ti mostrerò cosa verrà sincronizzato e ti chiederò una conferma separata.
+        </p>
       </div>
 
       {isRunning && (

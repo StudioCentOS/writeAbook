@@ -9,7 +9,47 @@ import {
 } from './editorial';
 
 export const NOTEBOOKLM_MCP_URL = 'https://notebook.googleapis.com/mcp';
-export const NOTEBOOKLM_MCP_PROTOCOL_VERSION = '2025-03-26';
+export const NOTEBOOKLM_MCP_PROTOCOL_VERSION = '2026-07-28';
+
+export function buildWriteAbookNotebookTitle(
+  bookTitle: string,
+  identityMarker?: string
+): string {
+  const marker = identityMarker?.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24);
+  const cleanTitle = bookTitle.trim().slice(0, marker ? 96 : 120) || 'Nuovo Libro';
+  return marker
+    ? `Il Mio Libro · ${cleanTitle} · WBK-${marker}`
+    : `Il Mio Libro · ${cleanTitle}`;
+}
+
+export function buildNotebookLmMcpRequestHeaders(
+  method: string,
+  toolName?: string
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    'MCP-Protocol-Version': NOTEBOOKLM_MCP_PROTOCOL_VERSION,
+    'Mcp-Method': method,
+  };
+  if (toolName) headers['Mcp-Name'] = toolName;
+  return headers;
+}
+
+export function attachNotebookLmMcpProtocolMetadata(
+  params: Record<string, unknown>
+): Record<string, unknown> {
+  const currentMeta =
+    params._meta && typeof params._meta === 'object' && !Array.isArray(params._meta)
+      ? (params._meta as Record<string, unknown>)
+      : {};
+
+  return {
+    ...params,
+    _meta: {
+      ...currentMeta,
+      'io.modelcontextprotocol/protocolVersion': NOTEBOOKLM_MCP_PROTOCOL_VERSION,
+    },
+  };
+}
 
 export interface NotebookLmNotebookSummary {
   name: string;

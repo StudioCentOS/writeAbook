@@ -4,11 +4,14 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   createUserWithEmailAndPassword,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   linkWithPopup,
+  reauthenticateWithPopup,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   updateProfile,
   type AuthError,
@@ -66,6 +69,30 @@ const fallbackDbId =
   'ai-studio-laboratorioedito-d23b7383-5d01-4e5d-8f9a-fbe6bca19ed8';
 export const db = getFirestore(app, fallbackDbId);
 export const auth = getAuth(app);
+
+/**
+ * Calls first-party API routes with the current Firebase ID token.
+ * Existing headers, including a separate Google OAuth Authorization token,
+ * are preserved.
+ */
+export async function fetchWithFirebaseIdToken(
+  input: RequestInfo | URL,
+  init: RequestInit = {}
+): Promise<Response> {
+  const currentUser = auth.currentUser;
+  if (!currentUser) {
+    throw new Error('Accedi al tuo account per continuare.');
+  }
+
+  const idToken = await currentUser.getIdToken();
+  const headers = new Headers(init.headers);
+  headers.set('X-Firebase-ID-Token', idToken);
+
+  return fetch(input, {
+    ...init,
+    headers,
+  });
+}
 export const GOOGLE_WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/notebook',
   'https://www.googleapis.com/auth/drive.file',
@@ -206,8 +233,38 @@ export async function sendPasswordResetForSync(identifier: string): Promise<void
   await sendPasswordResetEmail(auth, email);
 }
 
-export async function signInWithGoogleForSync(): Promise<User> {
-  const credential = await signInWithPopup(auth, googleProvider);
+export async function signInWithGoogleForSync(): Promise<User | null> {
+  try {
+    const credential = await signInWithPopup(auth, googleProvider);
+    const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
+    cachedGoogleAccessToken = oauthCred?.accessToken ?? null;
+    return credential.user;
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
+
+    throw error;
+  }
+}
+
+/**
+ * Completes the Google OAuth redirect flow and restores its short-lived
+ * access token in memory for Drive and Gemini Notebook calls.
+ */
+export async function completeGoogleRedirectSignIn(): Promise<User | null> {
+  const credential = await getRedirectResult(auth);
+  if (!credential) return null;
+
   const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
   cachedGoogleAccessToken = oauthCred?.accessToken ?? null;
   return credential.user;
@@ -254,6 +311,18 @@ export async function requestGoogleWorkspaceOAuthToken(): Promise<{
       }
       throw err;
     }
+  }
+
+  if (currentUser && hasGoogleLinked) {
+    const credential = await reauthenticateWithPopup(currentUser, googleProvider);
+    const oauthCred = GoogleAuthProvider.credentialFromResult(credential);
+    if (!oauthCred?.accessToken) {
+      throw new Error(
+        'Google non ha restituito i permessi per Google Drive e NotebookLM. Riprova spuntando gli accessi richiesti.'
+      );
+    }
+    cachedGoogleAccessToken = oauthCred.accessToken;
+    return { user: credential.user, accessToken: oauthCred.accessToken };
   }
 
   const credential = await signInWithPopup(auth, googleProvider);

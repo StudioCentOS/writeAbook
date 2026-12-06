@@ -510,21 +510,43 @@ test('applyOnboardingBlueprint configures style, meaning, goals, frequency, info
   assert.match(configured.messages[0].content, /Cronache della Collina/);
 });
 
-test('sanitizeCoverSvg strips scripts, event handlers, external hrefs, and ensures viewBox and xmlns', () => {
-  const dirty = `
-    Preamble
-    <svg onclick="alert(1)"><script>fetch('https://evil.test')</script><foreignObject><div>bad</div></foreignObject><image href="https://evil.test/x.png" /><path d="M0 0 L10 10" onload="evil()" /></svg>
-    Trailing
+test('sanitizeCoverSvg accepts safe vector markup and rejects elements or attributes outside its allowlist', () => {
+  const safe = `
+    <svg viewBox="0 0 800 1200" xmlns="http://www.w3.org/2000/svg" width="800" height="1200">
+      <defs>
+        <linearGradient id="ink" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fff" stop-opacity="1" />
+          <stop offset="100%" stop-color="#121212" stop-opacity="0.9" />
+        </linearGradient>
+      </defs>
+      <g id="cover" transform="translate(0, 0)">
+        <path d="M 0 0 L 100 100 Z" fill="url(#ink)" stroke="#121212" stroke-width="2" />
+      </g>
+    </svg>
   `;
-  const clean = sanitizeCoverSvg(dirty);
-  assert.ok(clean.startsWith('<svg '));
+  const clean = sanitizeCoverSvg(safe);
+  assert.ok(clean.startsWith('<svg'));
   assert.ok(clean.endsWith('</svg>'));
-  assert.ok(!/script/i.test(clean));
-  assert.ok(!/foreignObject/i.test(clean));
-  assert.ok(!/onclick|onload|javascript:/i.test(clean));
-  assert.ok(!/https:\/\/evil\.test/i.test(clean));
-  assert.match(clean, /viewBox="0 0 800 1200"/);
-  assert.match(clean, /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(clean, /linearGradient/);
+  assert.ok(clean.includes('fill="url(#ink)"'));
+
+  const unsafe = `
+    <svg onclick="alert(1)">
+      <script>fetch('https://evil.test')</script>
+      <foreignObject><div>bad</div></foreignObject>
+      <image href="https://evil.test/x.png" />
+      <path d="M0 0 L10 10" onload="evil()" />
+    </svg>
+  `;
+  assert.equal(sanitizeCoverSvg(unsafe), '');
+  assert.equal(
+    sanitizeCoverSvg('<svg><path style="fill:url(https://evil.test/a.svg)" /></svg>'),
+    ''
+  );
+  assert.equal(
+    sanitizeCoverSvg('<svg><use href="data:image/svg+xml;base64,PHN2Zz4=" /></svg>'),
+    ''
+  );
   assert.equal(sanitizeCoverSvg('not an svg at all'), '');
 });
 
@@ -549,4 +571,175 @@ test('svgMarkupToDataUrl and resolveCoverArtworkDataUrl prioritize safe uploaded
   });
   assert.equal(resolvedCustom, 'data:image/png;base64,iVBORw0KGgo=');
   assert.equal(resolveCoverArtworkDataUrl(null), null);
+});
+
+
+test('first-book onboarding creates a deterministic starter structure when the AI blueprint is unavailable', () => {
+  const state = createInitialProjectState({ id: 'book-onboarding-fallback' });
+  const input = {
+    authorName: 'Ada Rossi',
+    bookWorkingTitle: '',
+    projectFormat: 'libro_singolo' as const,
+    writingStyle: 'Caldo e colloquiale',
+    writingStyleCustom: '',
+    bookConcept: 'Voglio raccontare la storia della mia famiglia.',
+    bookMeaning: 'Lasciare i ricordi ai nipoti.',
+    writingGoals: 'Completare il libro.',
+    dailyWritingFrequency: 'Una volta alla settimana',
+    informationTypes: 'Ricordi personali',
+    chapterTypesSummary: 'Dall’infanzia a oggi.',
+    plannedChapterCount: 8,
+    coverTheme: 'lapis' as const,
+    coverMotif: 'penna' as const,
+    coverTagline: '',
+  };
+
+  const result = applyOnboardingBlueprint(state, input, undefined, {
+    nowIso: '2026-12-06T10:00:00.000Z',
+  });
+
+  assert.equal(result.registry.authorName, 'Ada Rossi');
+  assert.equal(result.registry.bookConcept, input.bookConcept);
+  assert.equal(result.registry.bookMeaning, input.bookMeaning);
+  assert.equal(result.registry.onboardingCompleted, true);
+  assert.equal(result.chapters.length, 8);
+  assert.equal(result.chapters[0].order, 1);
+  assert.equal(result.chapters[0].id, 'onboarding_chapter_1');
+  assert.equal(result.chapters[0].status, 'da_completare');
+  assert.equal(result.messages.length, 1);
+
+  const repeated = applyOnboardingBlueprint(state, input, undefined, {
+    nowIso: '2026-12-07T10:00:00.000Z',
+  });
+  assert.deepEqual(
+    repeated.chapters.map((chapter) => chapter.id),
+    result.chapters.map((chapter) => chapter.id)
+  );
+  assert.match(result.messages[0].content, /Ada Rossi/);
+  assert.equal(result.messages[0].id, 'msg-welcome');
+});
+
+test('first-book onboarding preserves existing approved chapters and author conversation', () => {
+  const state = createInitialProjectState({ id: 'book-onboarding-existing' });
+  const approvedChapter: BookChapter = {
+    id: 'chapter-approved',
+    order: 1,
+    title: 'Il primo ricordo',
+    summary: 'Testo già approvato.',
+    content: 'Questo testo deve restare identico.',
+    status: 'approvata',
+    missingDetails: [],
+    approvedAt: '2026-12-01T10:00:00.000Z',
+    createdAt: '2026-12-01T09:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+  };
+  state.chapters = [approvedChapter];
+  state.messages = [
+    ...state.messages,
+    {
+      id: 'author-message-1',
+      role: 'user',
+      content: 'Vorrei raccontare il giorno del mio matrimonio.',
+      createdAt: '2026-12-01T11:00:00.000Z',
+      phaseId: 1,
+    },
+  ];
+
+  const input = {
+    authorName: 'Ada Rossi',
+    bookWorkingTitle: 'La mia storia',
+    projectFormat: 'libro_singolo' as const,
+    writingStyle: 'Semplice e diretto',
+    writingStyleCustom: '',
+    bookConcept: 'La storia della mia famiglia.',
+    bookMeaning: 'Conservare i ricordi.',
+    writingGoals: 'Completare il libro.',
+    dailyWritingFrequency: 'Una volta alla settimana',
+    informationTypes: 'Ricordi personali',
+    chapterTypesSummary: 'Cronologia della famiglia.',
+    plannedChapterCount: 8,
+    coverTheme: 'avorio' as const,
+    coverMotif: 'casa' as const,
+    coverTagline: '',
+  };
+  const blueprint = {
+    suggestedTitle: 'La casa dei ricordi',
+    suggestedSubtitle: 'Storie di famiglia',
+    suggestedTagline: 'Una vita raccontata con parole semplici',
+    suggestedCoverTheme: 'avorio' as const,
+    suggestedCoverMotif: 'casa' as const,
+    refinedStyleGuidelines: 'Frasi semplici, voce personale e ritmo naturale.',
+    plannedStructureSummary: 'Racconto cronologico dei ricordi di famiglia.',
+    plannedChapters: [
+      { order: 1, title: 'Le origini', summary: 'La famiglia e i primi ricordi.' },
+      { order: 2, title: 'Una nuova casa', summary: 'I cambiamenti della vita.' },
+    ],
+    welcomeReply: 'Cominciamo dai ricordi che vuoi conservare.',
+    starterPrompts: ['Parliamo della tua famiglia.', 'Da quale ricordo vuoi iniziare?'],
+  };
+
+  const result = applyOnboardingBlueprint(state, input, blueprint, {
+    nowIso: '2026-12-06T12:00:00.000Z',
+  });
+
+  assert.equal(result.registry.bookWorkingTitle, 'La mia storia');
+  assert.equal(result.registry.bookSubtitle, 'Storie di famiglia');
+  assert.deepEqual(result.chapters, [approvedChapter]);
+  assert.equal(result.messages.length, 3);
+  assert.equal(result.messages[1].id, 'author-message-1');
+  assert.equal(result.messages[2].id, 'assistant-onboarding-welcome');
+  assert.equal(result.messages[2].content, blueprint.welcomeReply);
+  assert.equal(result.registry.onboardingCompleted, true);
+});
+
+
+test('first-book onboarding completes a partially persisted outline without duplicating existing starter chapters', () => {
+  const state = createInitialProjectState({ id: 'book-onboarding-retry' });
+  const firstChapter: BookChapter = {
+    id: 'onboarding_chapter_1',
+    order: 1,
+    title: 'Apertura',
+    summary: 'Sezione già salvata prima di una perdita di connessione.',
+    content: '',
+    status: 'da_completare',
+    missingDetails: [],
+    createdAt: '2026-12-06T09:00:00.000Z',
+    updatedAt: '2026-12-06T09:00:00.000Z',
+  };
+  state.chapters = [firstChapter];
+
+  const input = {
+    authorName: 'Ada Rossi',
+    bookWorkingTitle: 'La mia storia',
+    projectFormat: 'libro_singolo' as const,
+    writingStyle: 'Caldo e colloquiale',
+    writingStyleCustom: '',
+    bookConcept: 'La storia della mia famiglia.',
+    bookMeaning: 'Conservare i ricordi.',
+    writingGoals: 'Completare il libro.',
+    dailyWritingFrequency: 'Una volta alla settimana',
+    informationTypes: 'Ricordi personali',
+    chapterTypesSummary: 'Dall’infanzia a oggi.',
+    plannedChapterCount: 4,
+    coverTheme: 'lapis' as const,
+    coverMotif: 'penna' as const,
+    coverTagline: '',
+  };
+
+  const result = applyOnboardingBlueprint(state, input, undefined, {
+    nowIso: '2026-12-06T12:00:00.000Z',
+  });
+
+  assert.equal(result.chapters.length, 4);
+  assert.equal(result.chapters[0].id, 'onboarding_chapter_1');
+  assert.equal(result.chapters[0].summary, firstChapter.summary);
+  assert.deepEqual(
+    result.chapters.map((chapter) => chapter.id),
+    [
+      'onboarding_chapter_1',
+      'onboarding_chapter_2',
+      'onboarding_chapter_3',
+      'onboarding_chapter_4',
+    ]
+  );
 });
