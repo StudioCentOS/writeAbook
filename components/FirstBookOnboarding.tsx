@@ -387,12 +387,12 @@ export default function FirstBookOnboarding({
             Indietro
           </button>
 
-          {step < 3 ? (
+          {step === 2 ? (
             <button
               type="button"
               onClick={() => {
                 setError(null);
-                setStep((current) => Math.min(3, current + 1));
+                setStep(3);
               }}
               disabled={isBusy}
               className="inline-flex min-h-[50px] items-center gap-2 rounded-xl bg-[#2B4C7E] px-6 py-3 text-base font-semibold text-white disabled:opacity-50"
@@ -400,7 +400,7 @@ export default function FirstBookOnboarding({
               Continua
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </button>
-          ) : (
+          ) : step === 1 ? null : (
             <button
               type="button"
               onClick={() => void finish()}
