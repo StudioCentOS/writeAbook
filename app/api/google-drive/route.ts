@@ -23,7 +23,7 @@ import {
 export const maxDuration = 60;
 
 interface GoogleDriveRequestBody {
-  action?: 'list_folder' | 'sync_book';
+  action?: 'list_folder' | 'ensure_folder' | 'sync_book';
   bookId?: string;
   coverPngBase64?: string | null;
 }
@@ -223,6 +223,23 @@ export async function POST(req: NextRequest) {
           url: folder.webViewLink || buildDriveFolderWebUrl(folder.id),
         },
         files,
+      });
+    }
+
+    if (action === 'ensure_folder') {
+      const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
+      const existingFolder = await findFolderByName(accessToken, folderName);
+      const folder =
+        existingFolder ??
+        (await createDriveFolder(accessToken, folderName || DRIVE_DEFAULT_FOLDER_NAME));
+
+      return NextResponse.json({
+        folder: {
+          id: folder.id,
+          name: folder.name,
+          url: folder.webViewLink || buildDriveFolderWebUrl(folder.id),
+        },
+        created: !existingFolder,
       });
     }
 
