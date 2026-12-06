@@ -14,6 +14,7 @@ import {
 import type { BookChapter, IdeaNote } from '@/lib/editorial';
 import type { PhotoMemoryPromptResult } from '@/lib/freeEditorialTools';
 import MobileVoiceComposer from './MobileVoiceComposer';
+import { fetchWithFirebaseAuth } from '@/lib/firebase';
 
 export interface PhotoSavePayload {
   idea: Omit<IdeaNote, 'id' | 'createdAt'>;
@@ -108,7 +109,7 @@ export default function PhotoMemoryModal({
     try {
       const { dataUrl, base64, mimeType } = await compressImageToJpegBase64(file);
       setPreviewUrl(dataUrl);
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseAuth('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

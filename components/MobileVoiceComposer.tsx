@@ -16,6 +16,7 @@ import {
   playMicStopChime,
   playSuccessChime,
 } from '@/lib/voiceAudio';
+import { fetchWithFirebaseAuth } from '@/lib/firebase';
 
 interface MobileVoiceComposerProps {
   id?: string;
@@ -215,7 +216,7 @@ export default function MobileVoiceComposer({
     setVoiceError(null);
     try {
       const audioBase64 = await blobToBase64(blob);
-      const res = await fetch('/api/transcribe', {
+      const res = await fetchWithFirebaseAuth('/api/transcribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

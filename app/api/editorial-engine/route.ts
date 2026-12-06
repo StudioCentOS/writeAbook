@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { requireBookProject } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   BOOK_CHAPTER_STATUS_LABELS,
   INTERVIEW_PHASES,
@@ -25,6 +27,7 @@ type EngineMode =
 
 interface EditorialEngineRequest {
   mode: EngineMode;
+  bookId?: string;
   userMessage: string;
   currentPhase: InterviewPhaseId;
   targetChapterId?: string;
@@ -390,7 +393,14 @@ COMPITO DI QUESTO TURNO:
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as EditorialEngineRequest;
+    const incoming = (await req.json()) as Omit<EditorialEngineRequest, 'projectState'>;
+    const { state } = await requireBookProject(req, incoming);
+    const body: EditorialEngineRequest = {
+      ...incoming,
+      projectState: state,
+      messages: state.messages,
+      currentPhase: state.currentPhase,
+    };
 
     if (!body?.userMessage || !body.userMessage.trim()) {
       return NextResponse.json(
@@ -432,6 +442,10 @@ export async function POST(req: NextRequest) {
     const parsed = JSON.parse(rawText);
     return NextResponse.json(parsed);
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     console.error('Errore API /api/editorial-engine:', error);
     const message =
       error instanceof Error

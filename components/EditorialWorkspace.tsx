@@ -55,6 +55,7 @@ import {
   deleteSourceFromFirestore,
   findOrCreateBookForUser,
   formatFirestoreSyncErrorItalian,
+  fetchWithFirebaseAuth,
   getGoogleWorkspaceAccessToken,
   mapBookDocToProjectState,
   registerWithEmailForSync,
@@ -587,7 +588,7 @@ export default function EditorialWorkspace() {
         if (runToken !== speakRunTokenRef.current) return;
         const chunk = chunks[i];
         try {
-          const res = await fetch('/api/speak', {
+          const res = await fetchWithFirebaseAuth('/api/speak', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text: chunk, voiceName: 'Kore' }),
@@ -678,7 +679,7 @@ export default function EditorialWorkspace() {
   ): Promise<EditorialEngineOutput | null> => {
     const activeState = stateOverride ?? stateRef.current;
     try {
-      const res = await fetch('/api/editorial-engine', {
+      const res = await fetchWithFirebaseAuth('/api/editorial-engine', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -687,8 +688,7 @@ export default function EditorialWorkspace() {
           currentPhase: activeState.currentPhase,
           targetChapterId: options?.targetChapterId,
           selectedSourceIds: options?.selectedSourceIds,
-          messages: activeState.messages,
-          projectState: activeState,
+          bookId: activeState.id,
         }),
       });
       const data = (await res.json()) as EditorialEngineOutput & { error?: string };
@@ -891,10 +891,10 @@ export default function EditorialWorkspace() {
     setIsGeneratingOverviewAudio(true);
     setOverviewAudioError(null);
     try {
-      const res = await fetch('/api/audio-overview', {
+      const res = await fetchWithFirebaseAuth('/api/audio-overview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectState, focusChapterId }),
+        body: JSON.stringify({ bookId: projectState.id, focusChapterId }),
       });
       const data = (await res.json()) as {
         audioBase64?: string;
@@ -1035,11 +1035,11 @@ export default function EditorialWorkspace() {
     setIsGeneratingArtwork(true);
     setArtworkError(null);
     try {
-      const res = await fetch('/api/generate-cover', {
+      const res = await fetchWithFirebaseAuth('/api/generate-cover', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectState: stateRef.current,
+          bookId: stateRef.current.id,
           artStyle,
           refinementInstruction,
         }),
@@ -1123,11 +1123,11 @@ export default function EditorialWorkspace() {
     setIsGeneratingStudio(true);
     setStudioError(null);
     try {
-      const res = await fetch('/api/notebook-studio', {
+      const res = await fetchWithFirebaseAuth('/api/notebook-studio', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          projectState: stateRef.current,
+          bookId: stateRef.current.id,
           includeWebResearch,
         }),
       });
@@ -1444,10 +1444,10 @@ export default function EditorialWorkspace() {
     setIsCheckingTone(true);
     setToneCheckError(null);
     try {
-      const res = await fetch('/api/tone-check', {
+      const res = await fetchWithFirebaseAuth('/api/tone-check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectState }),
+        body: JSON.stringify({ bookId: projectState.id }),
       });
       const data = (await res.json()) as ToneCheckResult & { error?: string };
       if (!res.ok || data.error) {
@@ -1540,11 +1540,11 @@ export default function EditorialWorkspace() {
 
   const fetchNotebookListWithToken = async (token: string) => {
     try {
-      const res = await fetch('/api/notebooklm-mcp', {
+      const res = await fetchWithFirebaseAuth('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          'X-Google-Access-Token': token,
         },
         body: JSON.stringify({ action: 'list_notebooks' }),
       });
@@ -1607,16 +1607,16 @@ export default function EditorialWorkspace() {
         setHasGoogleToken(true);
       }
 
-      const res = await fetch('/api/notebooklm-mcp', {
+      const res = await fetchWithFirebaseAuth('/api/notebooklm-mcp', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          'X-Google-Access-Token': token,
         },
         body: JSON.stringify({
           action: 'sync_book',
           notebookName: selectedNotebookName ?? linkedNotebook?.notebookName,
-          projectState: activeProjectState,
+          bookId: activeProjectState.id,
         }),
       });
       const data = (await res.json()) as {
@@ -1753,13 +1753,13 @@ export default function EditorialWorkspace() {
     try {
       const { accessToken } = await requestGoogleWorkspaceOAuthToken();
       setHasGoogleToken(true);
-      const res = await fetch('/api/google-drive', {
+      const res = await fetchWithFirebaseAuth('/api/google-drive', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
+          'X-Google-Access-Token': accessToken,
         },
-        body: JSON.stringify({ action: 'list_folder' }),
+        body: JSON.stringify({ action: 'list_folder', bookId: stateRef.current.id }),
       });
       const data = (await res.json()) as {
         folder?: { id: string; name: string; url: string } | null;
@@ -1820,15 +1820,15 @@ export default function EditorialWorkspace() {
         artworkDataUrl: resolveCoverArtworkDataUrl(coverAsset),
       });
 
-      const res = await fetch('/api/google-drive', {
+      const res = await fetchWithFirebaseAuth('/api/google-drive', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          'X-Google-Access-Token': token,
         },
         body: JSON.stringify({
           action: 'sync_book',
-          projectState: current,
+          bookId: current.id,
           coverPngBase64,
         }),
       });

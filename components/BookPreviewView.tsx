@@ -57,6 +57,7 @@ import {
 import BookCoverStudio from './BookCoverStudio';
 import MemoryMapLeaflet from './MemoryMapLeaflet';
 import MobileVoiceComposer from './MobileVoiceComposer';
+import { fetchWithFirebaseAuth } from '@/lib/firebase';
 
 export interface AudioOverviewTurn {
   speaker: 'Marco' | 'Elena';
@@ -301,7 +302,7 @@ export default function BookPreviewView({
     setProofreadError(null);
     setProofreadCleanMessage(null);
     try {
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseAuth('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -409,7 +410,7 @@ export default function BookPreviewView({
     }
 
     try {
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseAuth('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -445,7 +446,7 @@ export default function BookPreviewView({
     setIsSearchingWiki(true);
     setWikiError(null);
     try {
-      const res = await fetch('/api/free-tools', {
+      const res = await fetchWithFirebaseAuth('/api/free-tools', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

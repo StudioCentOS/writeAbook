@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getGeminiClient, getTtsGeminiClient } from '@/lib/gemini';
+import { requireFirebaseUser } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 
 interface TranscribeRequestBody {
   audioBase64?: string;
@@ -11,6 +13,7 @@ const TRANSCRIBE_PROMPT =
 
 export async function POST(req: NextRequest) {
   try {
+    await requireFirebaseUser(req);
     const body = (await req.json()) as TranscribeRequestBody;
     const audioBase64 = body?.audioBase64?.trim();
     const mimeType = (body?.mimeType || 'audio/webm').split(';')[0].trim();
@@ -75,6 +78,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ text });
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
     console.error('Errore API /api/transcribe:', error);
     return NextResponse.json(
       {

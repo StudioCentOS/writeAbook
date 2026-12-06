@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getTtsGeminiClient } from '@/lib/gemini';
+import { requireFirebaseUser } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 
 interface SpeakRequestBody {
   text?: string;
@@ -18,6 +20,7 @@ function cleanTextForSpeech(raw: string): string {
 
 export async function POST(req: NextRequest) {
   try {
+    await requireFirebaseUser(req);
     const body = (await req.json()) as SpeakRequestBody;
     const cleaned = cleanTextForSpeech(body?.text ?? '');
 
@@ -66,6 +69,8 @@ export async function POST(req: NextRequest) {
       mimeType,
     });
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
     console.error('Errore API /api/speak:', error);
     return NextResponse.json(
       {

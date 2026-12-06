@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient, getTtsGeminiClient } from '@/lib/gemini';
+import { requireBookProject } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   BOOK_CHAPTER_STATUS_LABELS,
   getDisplayAuthorName,
   getDisplayBookTitle,
-  type ProjectState,
 } from '@/lib/editorial';
 
 export const maxDuration = 60;
 
 interface AudioOverviewRequest {
-  projectState?: ProjectState;
+  bookId?: string;
   focusChapterId?: string;
 }
 
@@ -61,8 +62,9 @@ function cleanDisplayTranscriptLine(text: string): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as AudioOverviewRequest;
-    const state = body?.projectState;
+    const incoming = (await req.json()) as AudioOverviewRequest;
+    const { state } = await requireBookProject(req, incoming);
+    const body: AudioOverviewRequest = incoming;
     if (!state) {
       return NextResponse.json(
         { error: 'Manca il contenuto del libro da raccontare.' },
@@ -249,6 +251,10 @@ ${focusInstruction}`;
       turns: displayTurns,
     });
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     console.error('Errore API /api/audio-overview:', error);
     return NextResponse.json(
       {

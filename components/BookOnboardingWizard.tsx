@@ -33,6 +33,7 @@ import {
   type ProjectState,
 } from '@/lib/editorial';
 import MobileVoiceComposer from './MobileVoiceComposer';
+import { fetchWithFirebaseAuth } from '@/lib/firebase';
 
 interface BookOnboardingWizardProps {
   initialState: ProjectState;
@@ -183,7 +184,7 @@ export default function BookOnboardingWizard({
 
     let blueprint: OnboardingBlueprintResult | undefined;
     try {
-      const res = await fetch('/api/onboarding-blueprint', {
+      const res = await fetchWithFirebaseAuth('/api/onboarding-blueprint', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

@@ -5,8 +5,9 @@ import {
   getDisplayAuthorName,
   getDisplayBookTitle,
   type IdeaNote,
-  type ProjectState,
 } from '@/lib/editorial';
+import { requireFirebaseUser, loadBookProjectState } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 
 interface JsonRpcRequest {
   jsonrpc?: string;
@@ -22,12 +23,8 @@ const BOOK_MCP_TOOLS = [
       'Restituisce titolo, autore, scopo, obiettivi, statistiche di lettura e lista dei capitoli del libro passato nel contesto.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: {
-          type: 'object',
-          description: 'Stato esportato del libro corrente (opzionale).',
-        },
-      },
+      properties: { bookId: { type: 'string' } },
+      required: ['bookId'],
     },
   },
   {
@@ -36,9 +33,8 @@ const BOOK_MCP_TOOLS = [
       'Elenca tutti i capitoli del libro con numero, titolo, stato editoriale, riassunto e conteggio parole.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: { type: 'object' },
-      },
+      properties: { bookId: { type: 'string' } },
+      required: ['bookId'],
     },
   },
   {
@@ -48,10 +44,11 @@ const BOOK_MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        bookId: { type: 'string' },
         chapterNumber: { type: 'integer' },
         chapterId: { type: 'string' },
-        projectState: { type: 'object' },
       },
+      required: ['bookId'],
     },
   },
   {
@@ -61,10 +58,10 @@ const BOOK_MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        bookId: { type: 'string' },
         query: { type: 'string' },
-        projectState: { type: 'object' },
       },
-      required: ['query'],
+      required: ['bookId', 'query'],
     },
   },
   {
@@ -74,6 +71,7 @@ const BOOK_MCP_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        bookId: { type: 'string' },
         title: { type: 'string' },
         content: { type: 'string' },
         category: {
@@ -85,7 +83,7 @@ const BOOK_MCP_TOOLS = [
           enum: ['fatto_reale', 'ricordo_personale', 'opinione', 'ricostruzione', 'da_verificare'],
         },
       },
-      required: ['title', 'content'],
+      required: ['bookId', 'title', 'content'],
     },
   },
   {
@@ -94,9 +92,8 @@ const BOOK_MCP_TOOLS = [
       'Esporta il manoscritto completo del libro in formato Markdown pulito e leggibile.',
     inputSchema: {
       type: 'object',
-      properties: {
-        projectState: { type: 'object' },
-      },
+      properties: { bookId: { type: 'string' } },
+      required: ['bookId'],
     },
   },
 ];
@@ -136,6 +133,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const identity = await requireFirebaseUser(req);
     const rpc = (await req.json()) as JsonRpcRequest;
     const id = rpc.id;
     const method = rpc.method;
@@ -161,6 +159,7 @@ export async function POST(req: NextRequest) {
     if (method === 'tools/call') {
       const toolName = String(params.name || '');
       const args = (params.arguments || {}) as {
+        bookId?: string;
         query?: string;
         chapterNumber?: number;
         chapterId?: string;
@@ -168,21 +167,10 @@ export async function POST(req: NextRequest) {
         content?: string;
         category?: IdeaNote['category'];
         factType?: IdeaNote['factType'];
-        projectState?: ProjectState;
       };
-      const state = args.projectState;
+      const state = await loadBookProjectState(identity, args.bookId);
 
       if (toolName === 'get_book_overview') {
-        if (!state) {
-          return jsonRpcSuccess(id, {
-            content: [
-              {
-                type: 'text',
-                text: 'Server MCP Il Mio Libro pronto. Passa projectState negli argomenti per leggere i capitoli.',
-              },
-            ],
-          });
-        }
         const summary = getBookReadinessSummary(state);
         return jsonRpcSuccess(id, {
           content: [
@@ -211,7 +199,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (toolName === 'list_chapters') {
-        const chapters = [...(state?.chapters || [])].sort((a, b) => a.order - b.order);
+        const chapters = [...state.chapters].sort((a, b) => a.order - b.order);
         return jsonRpcSuccess(id, {
           content: [
             {
@@ -259,7 +247,7 @@ export async function POST(req: NextRequest) {
 
       if (toolName === 'search_memories') {
         const q = (args.query || '').trim().toLowerCase();
-        const ideas = state?.ideas || [];
+        const ideas = state.ideas || [];
         const matched = q
           ? ideas.filter(
               (item) =>
@@ -310,9 +298,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (toolName === 'export_manuscript_markdown') {
-        const md = state
-          ? buildProjectExportText(state, 'md')
-          : '# Il Mio Libro\n\nNessun stato fornito.';
+        const md = buildProjectExportText(state, 'md');
         return jsonRpcSuccess(id, {
           content: [{ type: 'text', text: md }],
         });
@@ -323,6 +309,13 @@ export async function POST(req: NextRequest) {
 
     return jsonRpcError(id, -32601, `Metodo MCP non supportato: ${String(method)}`);
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json(
+        { jsonrpc: '2.0', id: null, error: { code: -32001, message: securityFailure.message } },
+        { status: securityFailure.status }
+      );
+    }
     return jsonRpcError(
       null,
       -32700,

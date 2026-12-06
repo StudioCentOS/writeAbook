@@ -1,20 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { requireBookProject } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   BOOK_CHAPTER_STATUS_LABELS,
   FACT_TYPE_LABELS,
   getDisplayAuthorName,
   getDisplayBookTitle,
   type NotebookStudioReport,
-  type ProjectState,
   type StudioWebSource,
 } from '@/lib/editorial';
 
 export const maxDuration = 60;
 
 interface NotebookStudioRequest {
-  projectState?: ProjectState;
+  bookId?: string;
   includeWebResearch?: boolean;
 }
 
@@ -118,8 +119,9 @@ function extractWebSources(
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as NotebookStudioRequest;
-    const state = body?.projectState;
+    const incoming = (await req.json()) as NotebookStudioRequest;
+    const { state } = await requireBookProject(req, incoming);
+    const body: NotebookStudioRequest = incoming;
     if (!state) {
       return NextResponse.json(
         { error: 'Manca il progetto del libro da analizzare nello Studio.' },
@@ -268,6 +270,10 @@ REGOLE TASSATIVE:
 
     return NextResponse.json(report);
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     console.error('Errore API /api/notebook-studio:', error);
     const message =
       error instanceof Error

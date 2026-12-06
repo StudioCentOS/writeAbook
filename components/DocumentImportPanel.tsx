@@ -27,6 +27,7 @@ import {
   type PreparedImportFile,
 } from '@/lib/fileImport';
 import { playSuccessChime } from '@/lib/voiceAudio';
+import { fetchWithFirebaseAuth } from '@/lib/firebase';
 import MobileVoiceComposer from './MobileVoiceComposer';
 
 interface DocumentImportPanelProps {
@@ -115,14 +116,14 @@ export default function DocumentImportPanel({
     setImportSuccessMessage(null);
 
     try {
-      const res = await fetch('/api/analyze-files', {
+      const res = await fetchWithFirebaseAuth('/api/analyze-files', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           files: queuedFiles,
           authorNote: authorNote.trim(),
           generateChapters,
-          projectState,
+          bookId: projectState.id,
         }),
       });
       const data = (await res.json()) as AnalyzedImportResult & { error?: string };

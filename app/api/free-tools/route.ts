@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { requireFirebaseUser } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   checkItalianTextWithLanguageTool,
   fetchWikidataItalianInsights,
@@ -55,6 +57,7 @@ const PHOTO_INTERVIEW_SCHEMA = {
 
 export async function POST(req: NextRequest) {
   try {
+    await requireFirebaseUser(req);
     const body = (await req.json()) as FreeToolsBody;
     const action = body.action;
 
@@ -179,6 +182,8 @@ Descrivi con calore cosa vedi in 2 frasi semplici e proponi 3 domande facili per
       { status: 400 }
     );
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
     console.error('Free tools error:', error);
     return NextResponse.json(
       {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { requireBookProject } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   COVER_ART_STYLE_LABELS,
   COVER_THEME_META,
@@ -9,13 +11,12 @@ import {
   sanitizeCoverSvg,
   type CoverArtStyle,
   type CoverTheme,
-  type ProjectState,
 } from '@/lib/editorial';
 
 export const maxDuration = 60;
 
 interface GenerateCoverRequest {
-  projectState?: ProjectState;
+  bookId?: string;
   artStyle?: CoverArtStyle;
   coverTheme?: CoverTheme;
   refinementInstruction?: string;
@@ -76,8 +77,9 @@ function getArtStylePromptNotes(style: CoverArtStyle): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as GenerateCoverRequest;
-    const state = body?.projectState;
+    const incoming = (await req.json()) as GenerateCoverRequest;
+    const { state } = await requireBookProject(req, incoming);
+    const body: GenerateCoverRequest = incoming;
     if (!state) {
       return NextResponse.json(
         { error: 'Mancano i dati del libro per creare la copertina illustrata.' },
@@ -188,6 +190,10 @@ REQUISITI TECNICI OBBLIGATORI PER svgMarkup:
       svgMarkup: cleanSvg,
     });
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     console.error('Errore API /api/generate-cover:', error);
     const message =
       error instanceof Error

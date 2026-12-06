@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireFirebaseUser, loadBookProjectState } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   buildPrintableBookHtml,
   buildProjectExportText,
   getDisplayBookTitle,
-  type ProjectState,
 } from '@/lib/editorial';
 import {
   DRIVE_API_BASE,
@@ -25,7 +26,7 @@ export const maxDuration = 60;
 interface GoogleDriveRequestBody {
   action?: 'list_folder' | 'sync_book';
   bookTitle?: string;
-  projectState?: ProjectState;
+  bookId?: string;
   coverPngBase64?: string | null;
 }
 
@@ -190,29 +191,25 @@ async function exportGoogleDocAsPdfBuffer(
 }
 
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('Authorization') || '';
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  const accessToken = match?.[1]?.trim();
-
-  if (!accessToken) {
-    return NextResponse.json(
-      {
-        error:
-          'Serve il permesso Google per Google Drive: tocca «Collega Google Drive» per accedere.',
-        needsAuth: true,
-      },
-      { status: 401 }
-    );
-  }
-
   try {
+    const identity = await requireFirebaseUser(req);
+    const accessToken = req.headers.get('x-google-access-token')?.trim();
+    if (!accessToken) {
+      return NextResponse.json(
+        {
+          error:
+            'Serve il permesso Google per Google Drive: tocca «Collega Google Drive» per accedere.',
+          needsAuth: true,
+        },
+        { status: 401 }
+      );
+    }
     const body = (await req.json()) as GoogleDriveRequestBody;
     const action = body?.action || 'list_folder';
+    const bookState = await loadBookProjectState(identity, body.bookId);
 
     if (action === 'list_folder') {
-      const folderName = getDriveBookFolderName(
-        body.bookTitle || body.projectState?.registry.bookWorkingTitle
-      );
+      const folderName = getDriveBookFolderName(bookState.registry.bookWorkingTitle);
       const folder = await findFolderByName(accessToken, folderName);
       if (!folder) {
         return NextResponse.json({ folder: null, files: [] });
@@ -229,14 +226,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'sync_book') {
-      const state = body.projectState;
-      if (!state) {
-        return NextResponse.json(
-          { error: 'Manca il contenuto del libro da salvare su Google Drive.' },
-          { status: 400 }
-        );
-      }
-
+      const state = bookState;
       const bookTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
       const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
       let folder = await findFolderByName(accessToken, folderName);
@@ -321,6 +311,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: 'Azione non supportata.' }, { status: 400 });
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     if (error instanceof GoogleDriveHttpError) {
       return NextResponse.json(
         {

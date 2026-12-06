@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { requireBookProject } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   buildToneCheckInput,
   getDisplayAuthorName,
   getDisplayBookTitle,
-  type ProjectState,
   type ToneCheckResult,
 } from '@/lib/editorial';
 
@@ -39,8 +40,10 @@ const TONE_CHECK_SCHEMA = {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as { projectState?: ProjectState };
-    if (!body?.projectState) {
+    const incoming = (await req.json()) as { bookId?: string };
+    const { state } = await requireBookProject(req, incoming);
+    const body = { projectState: state };
+    if (!body.projectState) {
       return NextResponse.json(
         { error: 'Mancano i dati del Registro del progetto.' },
         { status: 400 }
@@ -122,6 +125,10 @@ REGOLE:
 
     return NextResponse.json(result);
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     console.error('Errore API /api/tone-check:', error);
     const message =
       error instanceof Error

@@ -7,6 +7,8 @@ import {
 } from '@google/genai';
 import firebaseConfig from '@/firebase-applet-config.json';
 import { getGeminiClient } from '@/lib/gemini';
+import { requireBookProject } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import {
   buildKdpPublishingMetadata,
   getBookReadinessSummary,
@@ -49,8 +51,7 @@ export const maxDuration = 60;
 
 interface BookAgentRequestBody {
   instruction?: string;
-  projectState?: ProjectState;
-  allowExternalSync?: boolean;
+  bookId?: string;
   linkedNotebookName?: string;
 }
 
@@ -466,13 +467,11 @@ async function checkGoogleDriveFolder(accessToken: string) {
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('Authorization') || '';
-    const match = authHeader.match(/^Bearer\s+(.+)$/i);
-    const googleAccessToken = match?.[1]?.trim() || null;
+    const googleAccessToken = req.headers.get('x-google-access-token')?.trim() || null;
 
     const body = (await req.json()) as BookAgentRequestBody;
     const instruction = body.instruction?.trim();
-    const state = body.projectState;
+    const { state } = await requireBookProject(req, body);
 
     if (!instruction || !state) {
       return NextResponse.json(
@@ -483,7 +482,7 @@ export async function POST(req: NextRequest) {
 
     const authorDisplay = getDisplayAuthorName(state.registry.authorName);
     const bookDisplay = getDisplayBookTitle(state.registry.bookWorkingTitle);
-    const allowExternalSync = Boolean(body.allowExternalSync);
+    const allowExternalSync = false;
 
     const executedSteps: AgentExecutedToolStep[] = [];
     const stagedProposals: AgentStagedProposals = {
@@ -1042,6 +1041,10 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
 
     return NextResponse.json(payload);
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     console.error('Errore API /api/book-agent:', error);
     return NextResponse.json(
       {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import firebaseConfig from '@/firebase-applet-config.json';
-import { getDisplayBookTitle, type ProjectState } from '@/lib/editorial';
+import { requireFirebaseUser, loadBookProjectState } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
+import { getDisplayBookTitle } from '@/lib/editorial';
 import {
   NOTEBOOKLM_MCP_PROTOCOL_VERSION,
   NOTEBOOKLM_MCP_URL,
@@ -18,7 +20,7 @@ export const maxDuration = 60;
 interface NotebookMcpRequestBody {
   action?: 'list_notebooks' | 'list_sources' | 'sync_book';
   notebookName?: string;
-  projectState?: ProjectState;
+  bookId?: string;
 }
 
 class NotebookMcpHttpError extends Error {
@@ -150,22 +152,19 @@ async function callMcpTool<T = Record<string, unknown>>(
 }
 
 export async function POST(req: NextRequest) {
-  const authHeader = req.headers.get('Authorization') || '';
-  const match = authHeader.match(/^Bearer\s+(.+)$/i);
-  const accessToken = match?.[1]?.trim();
-
-  if (!accessToken) {
-    return NextResponse.json(
-      {
-        error:
-          'Serve il permesso Google per NotebookLM: tocca «Collega Google NotebookLM» per accedere.',
-        needsAuth: true,
-      },
-      { status: 401 }
-    );
-  }
-
   try {
+    const identity = await requireFirebaseUser(req);
+    const accessToken = req.headers.get('x-google-access-token')?.trim();
+    if (!accessToken) {
+      return NextResponse.json(
+        {
+          error:
+            'Serve il permesso Google per NotebookLM: tocca «Collega Google NotebookLM» per accedere.',
+          needsAuth: true,
+        },
+        { status: 401 }
+      );
+    }
     const body = (await req.json()) as NotebookMcpRequestBody;
     const action = body?.action || 'list_notebooks';
     const sessionRef = { id: null as string | null, counter: 0 };
@@ -201,7 +200,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'sync_book') {
-      const state = body.projectState;
+      const state = await loadBookProjectState(identity, body.bookId);
       if (!state) {
         return NextResponse.json(
           { error: 'Manca il contenuto del libro da inviare a NotebookLM.' },
@@ -328,6 +327,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: 'Azione non supportata.' }, { status: 400 });
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     if (error instanceof NotebookMcpHttpError) {
       return NextResponse.json(
         {

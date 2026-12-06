@@ -1,21 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ThinkingLevel, Type } from '@google/genai';
 import { getGeminiClient } from '@/lib/gemini';
+import { requireBookProject } from '@/lib/firebaseServer';
+import { getSecurityFailure } from '@/lib/accessPolicy';
 import { extractDocxTextFromBuffer } from '@/lib/docxExtract';
 import {
   getDisplayAuthorName,
   getDisplayBookTitle,
-  type ProjectState,
 } from '@/lib/editorial';
 import type { AnalyzedImportResult, PreparedImportFile } from '@/lib/fileImport';
 
 export const maxDuration = 60;
 
 interface AnalyzeFilesRequestBody {
+  bookId?: string;
   files?: PreparedImportFile[];
   authorNote?: string;
   generateChapters?: boolean;
-  projectState?: ProjectState;
 }
 
 const RESPONSE_SCHEMA = {
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
       { text: string } | { inlineData: { mimeType: string; data: string } }
     > = [];
 
-    const state = body.projectState;
+    const { state } = await requireBookProject(req, body);
     const authorDisplay = state
       ? getDisplayAuthorName(state.registry.authorName)
       : 'Autore';
@@ -237,6 +238,10 @@ COMPITO:
     const parsed = JSON.parse(rawJson) as AnalyzedImportResult;
     return NextResponse.json(parsed);
   } catch (error) {
+    const securityFailure = getSecurityFailure(error);
+    if (securityFailure) {
+      return NextResponse.json({ error: securityFailure.message }, { status: securityFailure.status });
+    }
     console.error('Errore API /api/analyze-files:', error);
     return NextResponse.json(
       {
