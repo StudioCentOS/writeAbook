@@ -2382,6 +2382,7 @@ export default function EditorialWorkspace() {
         <FirstBookOnboarding
           initialState={projectState}
           accountDisplayName={firebaseUser?.displayName}
+          googleWorkspaceAuthorized={hasGoogleToken}
           isSubmitting={isSavingFirstBookOnboarding}
           onComplete={handleCompleteFirstBookOnboarding}
           onSkip={handleSkipFirstBookOnboarding}
