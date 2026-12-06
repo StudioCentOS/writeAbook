@@ -528,7 +528,7 @@ test('sanitizeCoverSvg accepts safe vector markup and rejects elements or attrib
   assert.ok(clean.startsWith('<svg'));
   assert.ok(clean.endsWith('</svg>'));
   assert.match(clean, /linearGradient/);
-  assert.match(clean, /fill="url\\(#ink\\)"/);
+  assert.ok(clean.includes('fill="url(#ink)"'));
 
   const unsafe = `
     <svg onclick="alert(1)">
