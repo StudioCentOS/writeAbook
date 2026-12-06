@@ -393,6 +393,13 @@ export default function EditorialWorkspace() {
       setBookId(null);
       setIsBookDataReady(false);
       setIsFirstBookOnboardingOpen(false);
+      setLinkedNotebook(null);
+      setNotebookList([]);
+      setLinkedDriveFolder(null);
+      setNotebookLmFeedback(null);
+      setNotebookLmError(null);
+      setDriveFeedback(null);
+      setDriveError(null);
       if (!user) {
         clearGoogleWorkspaceAccessToken();
         setHasGoogleToken(false);
@@ -2152,6 +2159,69 @@ export default function EditorialWorkspace() {
       void resetBookInFirestore(bookId, firebaseUser, fresh, isBookOwner);
     }
   };
+
+  useEffect(() => {
+    if (!firebaseUser || !bookId || !isBookOwner || !hasGoogleToken) return;
+
+    const accessToken = getGoogleWorkspaceAccessToken();
+    if (!accessToken) return;
+
+    let cancelled = false;
+    void (async () => {
+      await fetchNotebookListWithToken(accessToken);
+      if (cancelled) return;
+
+      try {
+        const response = await fetchWithFirebaseIdToken('/api/google-drive', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ action: 'list_folder', bookId }),
+        });
+        const data = (await response.json()) as {
+          folder?: { id: string; name: string; url: string } | null;
+          error?: string;
+          needsAuth?: boolean;
+        };
+        if (cancelled) return;
+
+        if (!response.ok || data.error) {
+          if (response.status === 401 || data.needsAuth) {
+            clearGoogleWorkspaceAccessToken();
+            setHasGoogleToken(false);
+          }
+          setDriveError(
+            data.error || 'Non riesco a verificare Google Drive in questo momento.'
+          );
+          return;
+        }
+
+        if (data.folder?.id) {
+          setLinkedDriveFolder({
+            folderId: data.folder.id,
+            folderName: data.folder.name,
+            folderUrl: data.folder.url,
+            lastSyncedAt: new Date().toISOString(),
+          });
+          setDriveFeedback('Google Drive è collegato. La cartella del libro è già disponibile.');
+        } else {
+          setDriveFeedback(
+            'Google Drive è autorizzato. La cartella del libro verrà creata al primo salvataggio confermato.'
+          );
+        }
+      } catch {
+        if (!cancelled) {
+          setDriveError('Non riesco a verificare Google Drive in questo momento.');
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [firebaseUser, bookId, isBookOwner, hasGoogleToken]);
 
   const activeMotif =
     manualCoverMotif ??
