@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import firebaseConfig from '@/firebase-applet-config.json';
 import { getDisplayBookTitle } from '@/lib/editorial';
 import {
   FirebaseIdentityError,
@@ -12,7 +11,6 @@ import {
   loadBookProjectState,
 } from '@/lib/server/firestoreBookReader';
 import {
-  NOTEBOOKLM_MCP_PROTOCOL_VERSION,
   NOTEBOOKLM_MCP_URL,
   attachNotebookLmMcpProtocolMetadata,
   buildNotebookLmMcpRequestHeaders,
@@ -60,7 +58,6 @@ async function callMcpTool<T = Record<string, unknown>>(
   });
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
-    'x-goog-user-project': firebaseConfig.projectId,
     'Content-Type': 'application/json',
     Accept: 'application/json',
     ...buildNotebookLmMcpRequestHeaders('tools/call', toolName),
