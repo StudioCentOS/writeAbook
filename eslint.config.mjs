@@ -10,6 +10,7 @@ export default defineConfig([
   {
     ignores: ['.next/**', 'dist/**', 'node_modules/**'],
   },
+  reactHooksPlugin.configs.flat.recommended,
   {
     files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     languageOptions: {
@@ -29,7 +30,6 @@ export default defineConfig([
     plugins: {
       '@next/next': nextPlugin,
       react: reactPlugin,
-      'react-hooks': reactHooksPlugin,
     },
     settings: {
       react: {
@@ -39,7 +39,6 @@ export default defineConfig([
     rules: {
       ...nextPlugin.configs.recommended.rules,
       ...reactPlugin.configs.recommended.rules,
-      ...reactHooksPlugin.configs.recommended.rules,
       'react/prop-types': 'off',
       'react/react-in-jsx-scope': 'off',
     },
