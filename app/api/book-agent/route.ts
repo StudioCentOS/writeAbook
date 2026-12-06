@@ -494,16 +494,28 @@ export async function POST(req: NextRequest) {
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
     const googleAccessToken = match?.[1]?.trim() || null;
 
-    const body = (await req.json()) as BookAgentRequestBody;
-    const instruction = body.instruction?.trim();
-    const state = await loadBookProjectState(body.bookId || '', firebaseIdToken, identity);
+    const rawBody = (await req.json()) as unknown;
+    if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+      return NextResponse.json({ error: 'Corpo della richiesta non valido.' }, { status: 400 });
+    }
+    const body = rawBody as BookAgentRequestBody;
+    const instruction = typeof body.instruction === 'string' ? body.instruction.trim() : '';
+    const bookId = typeof body.bookId === 'string' ? body.bookId.trim() : '';
 
-    if (!instruction) {
+    if (!instruction || instruction.length > 6_000) {
       return NextResponse.json(
-        { error: 'Scrivi o dì a voce cosa vuoi che prepari l’Agente del Libro.' },
+        { error: 'Inserisci una richiesta valida, entro 6.000 caratteri.' },
         { status: 400 }
       );
     }
+    if (!bookId) {
+      return NextResponse.json(
+        { error: 'Seleziona il libro su cui deve lavorare l’agente.' },
+        { status: 400 }
+      );
+    }
+
+    const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
 
     const authorDisplay = getDisplayAuthorName(state.registry.authorName);
     const bookDisplay = getDisplayBookTitle(state.registry.bookWorkingTitle);
@@ -827,7 +839,9 @@ Collegamento Google attivo: ${googleAccessToken ? 'SÌ' : 'NO'}`,
               notebookLmSyncResult = await syncBookViaMcp(
                 googleAccessToken,
                 state,
-                body.linkedNotebookName
+                typeof body.linkedNotebookName === 'string'
+                  ? body.linkedNotebookName.trim().slice(0, 256)
+                  : undefined
               );
               executedSteps.push({
                 id: `step_${executedSteps.length + 1}`,
