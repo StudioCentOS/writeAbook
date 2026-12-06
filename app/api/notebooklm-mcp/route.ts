@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import firebaseConfig from '@/firebase-applet-config.json';
-import { getDisplayBookTitle, type ProjectState } from '@/lib/editorial';
+import { getDisplayBookTitle } from '@/lib/editorial';
+import {
+  FirebaseIdentityError,
+  readFirebaseIdToken,
+  verifyFirebaseIdToken,
+  type FirebaseIdentity,
+} from '@/lib/server/firebaseIdentity';
+import {
+  BookAccessError,
+  loadBookProjectState,
+} from '@/lib/server/firestoreBookReader';
 import {
   NOTEBOOKLM_MCP_PROTOCOL_VERSION,
   NOTEBOOKLM_MCP_URL,
@@ -18,7 +28,7 @@ export const maxDuration = 60;
 interface NotebookMcpRequestBody {
   action?: 'list_notebooks' | 'list_sources' | 'sync_book';
   notebookName?: string;
-  projectState?: ProjectState;
+  bookId?: string;
 }
 
 class NotebookMcpHttpError extends Error {
@@ -150,6 +160,27 @@ async function callMcpTool<T = Record<string, unknown>>(
 }
 
 export async function POST(req: NextRequest) {
+  const firebaseIdToken = readFirebaseIdToken(req.headers);
+  if (!firebaseIdToken) {
+    return NextResponse.json(
+      { error: 'Sessione dell’app non disponibile. Accedi di nuovo per continuare.' },
+      { status: 401 }
+    );
+  }
+
+  let identity: FirebaseIdentity;
+  try {
+    identity = await verifyFirebaseIdToken(firebaseIdToken);
+  } catch (error) {
+    if (error instanceof FirebaseIdentityError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    return NextResponse.json(
+      { error: 'Verifica della sessione Firebase non disponibile.' },
+      { status: 503 }
+    );
+  }
+
   const authHeader = req.headers.get('Authorization') || '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   const accessToken = match?.[1]?.trim();
@@ -201,14 +232,15 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'sync_book') {
-      const state = body.projectState;
-      if (!state) {
+      const bookId = body.bookId?.trim();
+      if (!bookId) {
         return NextResponse.json(
-          { error: 'Manca il contenuto del libro da inviare a NotebookLM.' },
+          { error: 'Seleziona il libro da sincronizzare con NotebookLM.' },
           { status: 400 }
         );
       }
 
+      const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
       const desiredTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
 
       let targetNotebook: NotebookLmNotebookSummary | null = null;
@@ -328,6 +360,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: 'Azione non supportata.' }, { status: 400 });
   } catch (error) {
+    if (error instanceof FirebaseIdentityError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    if (error instanceof BookAccessError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
     if (error instanceof NotebookMcpHttpError) {
       return NextResponse.json(
         {
