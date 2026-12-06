@@ -35,6 +35,56 @@ const FORMAT_OPTIONS: ProjectFormat[] = [
   'saga',
 ];
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isOnboardingBlueprintResult(
+  value: unknown
+): value is OnboardingBlueprintResult {
+  if (!isRecord(value)) return false;
+
+  const optionalStrings = [
+    'suggestedTitle',
+    'suggestedSubtitle',
+    'suggestedTagline',
+  ];
+  if (
+    optionalStrings.some(
+      (key) => value[key] !== undefined && typeof value[key] !== 'string'
+    )
+  ) {
+    return false;
+  }
+
+  const allowedThemes = ['lapis', 'avorio', 'bordeaux', 'bosco'];
+  const allowedMotifs = ['penna', 'onde', 'bussola', 'ulivo', 'casa', 'nessuno'];
+  if (
+    (value.suggestedCoverTheme !== undefined &&
+      !allowedThemes.includes(String(value.suggestedCoverTheme))) ||
+    (value.suggestedCoverMotif !== undefined &&
+      !allowedMotifs.includes(String(value.suggestedCoverMotif)))
+  ) {
+    return false;
+  }
+
+  return (
+    typeof value.refinedStyleGuidelines === 'string' &&
+    typeof value.plannedStructureSummary === 'string' &&
+    Array.isArray(value.plannedChapters) &&
+    value.plannedChapters.every(
+      (chapter) =>
+        isRecord(chapter) &&
+        Number.isInteger(chapter.order) &&
+        typeof chapter.title === 'string' &&
+        typeof chapter.summary === 'string'
+    ) &&
+    typeof value.welcomeReply === 'string' &&
+    Array.isArray(value.starterPrompts) &&
+    value.starterPrompts.every((prompt) => typeof prompt === 'string')
+  );
+}
+
 export default function FirstBookOnboarding({
   initialState,
   accountDisplayName,
@@ -74,13 +124,13 @@ export default function FirstBookOnboarding({
       projectFormat,
       writingStyle,
       writingStyleCustom: '',
-      bookConcept: bookConcept.trim() || 'Da definire insieme durante la prima conversazione.',
+      bookConcept: bookConcept.trim(),
       bookMeaning: bookMeaning.trim(),
-      writingGoals: 'Raccontare, organizzare e completare il libro con il supporto dell’assistente.',
+      writingGoals: initialState.registry.writingGoals || 'Completare il libro passo dopo passo.',
       dailyWritingFrequency:
         initialState.registry.dailyWritingFrequency || '1 volta al giorno (10-15 min)',
-      informationTypes: initialState.registry.informationTypes || 'Ricordi personali ed esperienze reali',
-      chapterTypesSummary: 'Cronologici, dall’inizio fino a oggi. La struttura potrà cambiare insieme all’autore.',
+      informationTypes: initialState.registry.informationTypes || 'Contenuti da definire con l’autore',
+      chapterTypesSummary: 'Organizza i contenuti in modo semplice in base all’argomento del libro, senza inventare episodi.',
       plannedChapterCount: 8,
       coverTheme: initialState.registry.coverTheme || 'lapis',
       coverMotif: initialState.registry.coverMotif || 'penna',
@@ -95,7 +145,10 @@ export default function FirstBookOnboarding({
         body: JSON.stringify(input),
       });
       if (response.ok) {
-        blueprint = (await response.json()) as OnboardingBlueprintResult;
+        const candidate: unknown = await response.json();
+        if (isOnboardingBlueprintResult(candidate)) {
+          blueprint = candidate;
+        }
       }
     } catch {
       // Il setup locale resta valido: il libro viene salvato anche senza la proposta AI.
