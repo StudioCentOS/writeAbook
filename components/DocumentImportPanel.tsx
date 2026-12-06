@@ -160,16 +160,29 @@ export default function DocumentImportPanel({
         headers: { 'Content-Type': 'application/json' },
         body: requestBody,
       });
-      const data = (await res.json()) as AnalyzedImportResult & { error?: string };
-      if (!res.ok || data.error || !data.summaryForUncle) {
-        setFileError(
-          data.error || 'Non sono riuscito a leggere queste pagine. Riprova tra poco.'
-        );
+      const responseText = await res.text();
+      let data: (AnalyzedImportResult & { error?: string }) | null = null;
+      try {
+        data = JSON.parse(responseText) as AnalyzedImportResult & { error?: string };
+      } catch {
+        // Vercel può rispondere con una pagina di errore quando il gateway rifiuta il payload.
+      }
+
+      if (!res.ok || !data || data.error || !data.summaryForUncle) {
+        const fallbackError =
+          res.status === 413
+            ? 'Il server ha rifiutato i file perché la richiesta supera il limite configurato. Riduci il numero o la dimensione dei documenti.'
+            : 'Non sono riuscito a leggere queste pagine. Riprova tra poco.';
+        setFileError(data?.error || fallbackError);
         return;
       }
 
       setAnalysis(data);
-      setSelectedSourceIndices(data.extractedSources.map((_, idx) => idx));
+      setSelectedSourceIndices(
+        Array.isArray(data.extractedSources)
+          ? data.extractedSources.map((_, idx) => idx)
+          : []
+      );
       setShowReadTranscript(false);
       playSuccessChime();
 
