@@ -1563,40 +1563,279 @@ export const COVER_ART_STYLE_DESCRIPTIONS: Record<CoverArtStyle, string> = {
   minimale: 'Ampio respiro museale con un unico segno scultoreo centrale.',
 };
 
+const SAFE_SVG_ELEMENTS = new Set([
+  'svg',
+  'defs',
+  'g',
+  'rect',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'path',
+  'linearGradient',
+  'radialGradient',
+  'stop',
+  'clipPath',
+  'pattern',
+  'mask',
+]);
+
+const SAFE_SVG_ATTRIBUTES = new Set([
+  'xmlns',
+  'viewBox',
+  'width',
+  'height',
+  'preserveAspectRatio',
+  'id',
+  'x',
+  'y',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'd',
+  'points',
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-opacity',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-miterlimit',
+  'opacity',
+  'transform',
+  'offset',
+  'stop-color',
+  'stop-opacity',
+  'gradientUnits',
+  'gradientTransform',
+  'spreadMethod',
+  'clipPathUnits',
+  'clip-path',
+  'mask',
+  'maskUnits',
+  'maskContentUnits',
+  'patternUnits',
+  'patternContentUnits',
+  'patternTransform',
+  'shape-rendering',
+  'clip-rule',
+]);
+
+const SAFE_SVG_PAINT =
+  /^(?:none|currentColor|#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\\([0-9eE+,.%\\s-]+\\)|hsla?\\([0-9eE+,.%\\s-]+\\)|url\\(#[A-Za-z_][A-Za-z0-9_.-]{0,79}\\))$/i;
+const SAFE_SVG_NUMBER = /^-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?(?:px|%)?$/i;
+
+function isSafeSvgAttribute(name: string, value: string): boolean {
+  if (
+    !SAFE_SVG_ATTRIBUTES.has(name) ||
+    value.length > 20_000 ||
+    /[<>\\u0000-\\u001f]/.test(value)
+  ) {
+    return false;
+  }
+
+  if (name === 'xmlns') {
+    return value === 'http://www.w3.org/2000/svg';
+  }
+  if (name === 'id') {
+    return /^[A-Za-z_][A-Za-z0-9_.-]{0,79}$/.test(value);
+  }
+  if (name === 'viewBox') {
+    const values = value.trim().split(/[ ,]+/).map(Number);
+    return values.length === 4 && values.every(Number.isFinite) &&
+      values[2] > 0 && values[3] > 0;
+  }
+  if (name === 'd') {
+    return value.length <= 12_000 &&
+      /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\\s-]*$/.test(value);
+  }
+  if (name === 'points') {
+    return value.length <= 12_000 &&
+      /^[0-9eE+.,\\s-]*$/.test(value);
+  }
+  if (name === 'fill' || name === 'stroke') {
+    return SAFE_SVG_PAINT.test(value);
+  }
+  if (name === 'stop-color') {
+    return /^(?:#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\\([0-9eE+,.%\\s-]+\\)|hsla?\\([0-9eE+,.%\\s-]+\\))$/i.test(value);
+  }
+  if (name === 'clip-path' || name === 'mask') {
+    return /^url\\(#[A-Za-z_][A-Za-z0-9_.-]{0,79}\\)$/.test(value);
+  }
+  if (name === 'transform' || name === 'gradientTransform' || name === 'patternTransform') {
+    return /^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\\s*\\([0-9eE+,.\\s-]+\\)\\s*)+$/.test(value);
+  }
+  if (name === 'viewBox') {
+    return value.trim().split(/[ ,]+/).every((part) => part.length > 0 && Number.isFinite(Number(part)));
+  }
+  if (
+    name === 'preserveAspectRatio'
+  ) {
+    return /^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max)(?:\\s+(?:meet|slice))?)$/.test(value);
+  }
+  if (name === 'gradientUnits' || name === 'patternUnits' || name === 'patternContentUnits' ||
+      name === 'clipPathUnits' || name === 'maskUnits' || name === 'maskContentUnits') {
+    return value === 'userSpaceOnUse' || value === 'objectBoundingBox';
+  }
+  if (name === 'spreadMethod') {
+    return value === 'pad' || value === 'reflect' || value === 'repeat';
+  }
+  if (name === 'stroke-linecap') {
+    return value === 'butt' || value === 'round' || value === 'square';
+  }
+  if (name === 'stroke-linejoin') {
+    return value === 'miter' || value === 'round' || value === 'bevel';
+  }
+  if (name === 'fill-rule' || name === 'clip-rule') {
+    return value === 'nonzero' || value === 'evenodd';
+  }
+  if (name === 'shape-rendering') {
+    return ['auto', 'optimizeSpeed', 'crispEdges', 'geometricPrecision'].includes(value);
+  }
+  if (name === 'stroke-dasharray') {
+    return value === 'none' || value.split(/[ ,]+/).every((part) => part.length > 0 && SAFE_SVG_NUMBER.test(part));
+  }
+  if (
+    name === 'opacity' ||
+    name === 'fill-opacity' ||
+    name === 'stroke-opacity' ||
+    name === 'stop-opacity'
+  ) {
+    const numeric = Number(value.replace(/%$/, ''));
+    return Number.isFinite(numeric) && numeric >= 0 && numeric <= (value.endsWith('%') ? 100 : 1);
+  }
+  if (name === 'stroke-miterlimit') {
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric >= 1 && numeric <= 100;
+  }
+  if (name === 'offset') {
+    return SAFE_SVG_NUMBER.test(value);
+  }
+
+  return SAFE_SVG_NUMBER.test(value);
+}
+
+function parseSafeSvgAttributes(source: string): Set<string> | null {
+  const names = new Set<string>();
+  const attributePattern = /([A-Za-z_:][A-Za-z0-9:_.-]*)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = attributePattern.exec(source)) !== null) {
+    if (source.slice(cursor, match.index).trim()) return null;
+    const name = match[1];
+    const value = match[2] ?? match[3] ?? '';
+    if (names.has(name) || !isSafeSvgAttribute(name, value)) return null;
+    names.add(name);
+    cursor = attributePattern.lastIndex;
+  }
+
+  if (source.slice(cursor).trim()) return null;
+  return names;
+}
+
 export function sanitizeCoverSvg(rawSvg: string): string {
   const input = (rawSvg || '').trim();
-  if (!input) return '';
+  if (!input || input.length > 180_000) return '';
 
-  const startIdx = input.search(/<svg[\s>]/i);
-  const endIdx = input.search(/<\/svg>/i);
-  if (startIdx < 0 || endIdx < 0 || endIdx <= startIdx) {
+  const startIndex = input.search(/<svg[\\s>]/i);
+  const endIndex = input.toLowerCase().lastIndexOf('</svg>');
+  if (startIndex < 0 || endIndex <= startIndex) return '';
+
+  const candidate = input.slice(startIndex, endIndex + '</svg>'.length);
+  const tokenPattern = /<!--[\\s\\S]*?-->|<\\/?[A-Za-z][A-Za-z0-9:-]*\\b[^>]*>/g;
+  const stack: string[] = [];
+  let cursor = 0;
+  let rootSeen = false;
+  let rootClosed = false;
+  let rootAttributes = new Set<string>();
+  let sanitized = '';
+  let token: RegExpExecArray | null;
+
+  while ((token = tokenPattern.exec(candidate)) !== null) {
+    const textBetween = candidate.slice(cursor, token.index);
+    if (textBetween.trim()) return '';
+    sanitized += textBetween;
+    cursor = tokenPattern.lastIndex;
+
+    const markup = token[0];
+    if (markup.startsWith('<!--')) continue;
+
+    const parsedTag = markup.match(/^<\\s*(\\/?)\\s*([A-Za-z][A-Za-z0-9:-]*)\\b([\\s\\S]*?)\\s*(\\/?)>$/);
+    if (!parsedTag) return '';
+
+    const isClosing = parsedTag[1] === '/';
+    const name = parsedTag[2];
+    const attributeText = parsedTag[3];
+    const selfClosing = parsedTag[4] === '/';
+
+    if (!SAFE_SVG_ELEMENTS.has(name)) return '';
+    if (rootClosed) return '';
+
+    if (isClosing) {
+      if (selfClosing || attributeText.trim() || stack[stack.length - 1] !== name) {
+        return '';
+      }
+      stack.pop();
+      sanitized += `</${name}>`;
+      if (name === 'svg') rootClosed = true;
+      continue;
+    }
+
+    if (!rootSeen) {
+      if (name !== 'svg' || stack.length !== 0) return '';
+      rootSeen = true;
+      rootAttributes = parseSafeSvgAttributes(attributeText) ?? new Set();
+      if (rootAttributes.size === 0 && attributeText.trim()) return '';
+    } else if (stack.length === 0 || name === 'svg') {
+      return '';
+    }
+
+    const attributes = parseSafeSvgAttributes(attributeText);
+    if (!attributes) return '';
+    if (name === 'svg') rootAttributes = attributes;
+
+    sanitized += markup;
+    if (!selfClosing) {
+      stack.push(name);
+    } else if (name === 'svg') {
+      rootClosed = true;
+    }
+  }
+
+  if (
+    candidate.slice(cursor).trim() ||
+    !rootSeen ||
+    !rootClosed ||
+    stack.length !== 0
+  ) {
     return '';
   }
 
-  let svg = input.slice(startIdx, endIdx + '</svg>'.length);
-  svg = svg
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
-    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '')
-    .replace(/<object[\s\S]*?<\/object>/gi, '')
-    .replace(/<embed[^>]*>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(?:xlink:)?href\s*=\s*("https?:[^"]*"|'https?:[^']*')/gi, '')
-    .replace(/javascript\s*:/gi, '')
-    .replace(/vbscript\s*:/gi, '')
-    .replace(/data\s*:\s*text\/html/gi, '');
+  const rootEnd = sanitized.indexOf('>');
+  if (rootEnd < 0) return '';
+  let rootOpening = sanitized.slice(0, rootEnd + 1);
+  if (!rootAttributes.has('viewBox')) {
+    rootOpening = rootOpening.replace('<svg', '<svg viewBox="0 0 800 1200"');
+  }
+  if (!rootAttributes.has('xmlns')) {
+    rootOpening = rootOpening.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  sanitized = rootOpening + sanitized.slice(rootEnd + 1);
 
-  if (!/viewBox\s*=/i.test(svg)) {
-    svg = svg.replace(/<svg/i, '<svg viewBox="0 0 800 1200"');
-  }
-  if (!/xmlns\s*=/i.test(svg)) {
-    svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
-  }
-
-  if (svg.length > 180000) {
-    return '';
-  }
-  return svg;
+  return sanitized.length <= 180_000 ? sanitized : '';
 }
 
 export function deriveCoverMotifFromState(state: ProjectState): CoverMotif {
