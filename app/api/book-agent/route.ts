@@ -1,6 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-
-export const runtime = 'nodejs';
 import {
   ThinkingLevel,
   Type,
@@ -55,6 +53,8 @@ import {
   BookAccessError,
   loadBookProjectState,
 } from '@/lib/server/firestoreBookReader';
+
+export const runtime = 'nodejs';
 
 export const maxDuration = 60;
 
