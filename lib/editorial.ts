@@ -1634,14 +1634,14 @@ const SAFE_SVG_ATTRIBUTES = new Set([
 ]);
 
 const SAFE_SVG_PAINT =
-  /^(?:none|currentColor|#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\\([0-9eE+,.%\\s-]+\\)|hsla?\\([0-9eE+,.%\\s-]+\\)|url\\(#[A-Za-z_][A-Za-z0-9_.-]{0,79}\\))$/i;
-const SAFE_SVG_NUMBER = /^-?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?(?:px|%)?$/i;
+  /^(?:none|currentColor|#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\([0-9eE+,.%\s-]+\)|hsla?\([0-9eE+,.%\s-]+\)|url\(#[A-Za-z_][A-Za-z0-9_.-]{0,79}\))$/i;
+const SAFE_SVG_NUMBER = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?(?:px|%)?$/i;
 
 function isSafeSvgAttribute(name: string, value: string): boolean {
   if (
     !SAFE_SVG_ATTRIBUTES.has(name) ||
     value.length > 20_000 ||
-    /[<>\\u0000-\\u001f]/.test(value)
+    /[<>\u0000-\u001f]/.test(value)
   ) {
     return false;
   }
@@ -1659,34 +1659,35 @@ function isSafeSvgAttribute(name: string, value: string): boolean {
   }
   if (name === 'd') {
     return value.length <= 12_000 &&
-      /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\\s-]*$/.test(value);
+      /^[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]*$/.test(value);
   }
   if (name === 'points') {
     return value.length <= 12_000 &&
-      /^[0-9eE+.,\\s-]*$/.test(value);
+      /^[0-9eE+.,\s-]*$/.test(value);
   }
   if (name === 'fill' || name === 'stroke') {
     return SAFE_SVG_PAINT.test(value);
   }
   if (name === 'stop-color') {
-    return /^(?:#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\\([0-9eE+,.%\\s-]+\\)|hsla?\\([0-9eE+,.%\\s-]+\\))$/i.test(value);
+    return /^(?:#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\([0-9eE+,.%\s-]+\)|hsla?\([0-9eE+,.%\s-]+\))$/i.test(value);
   }
   if (name === 'clip-path' || name === 'mask') {
-    return /^url\\(#[A-Za-z_][A-Za-z0-9_.-]{0,79}\\)$/.test(value);
+    return /^url\(#[A-Za-z_][A-Za-z0-9_.-]{0,79}\)$/.test(value);
   }
   if (name === 'transform' || name === 'gradientTransform' || name === 'patternTransform') {
-    return /^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\\s*\\([0-9eE+,.\\s-]+\\)\\s*)+$/.test(value);
+    return /^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\s*\([0-9eE+,. \s-]+\)\s*)+$/.test(value);
   }
-  if (name === 'viewBox') {
-    return value.trim().split(/[ ,]+/).every((part) => part.length > 0 && Number.isFinite(Number(part)));
+  if (name === 'preserveAspectRatio') {
+    return /^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max)(?:\s+(?:meet|slice))?)$/.test(value);
   }
   if (
-    name === 'preserveAspectRatio'
+    name === 'gradientUnits' ||
+    name === 'patternUnits' ||
+    name === 'patternContentUnits' ||
+    name === 'clipPathUnits' ||
+    name === 'maskUnits' ||
+    name === 'maskContentUnits'
   ) {
-    return /^(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max)(?:\\s+(?:meet|slice))?)$/.test(value);
-  }
-  if (name === 'gradientUnits' || name === 'patternUnits' || name === 'patternContentUnits' ||
-      name === 'clipPathUnits' || name === 'maskUnits' || name === 'maskContentUnits') {
     return value === 'userSpaceOnUse' || value === 'objectBoundingBox';
   }
   if (name === 'spreadMethod') {
@@ -1705,7 +1706,8 @@ function isSafeSvgAttribute(name: string, value: string): boolean {
     return ['auto', 'optimizeSpeed', 'crispEdges', 'geometricPrecision'].includes(value);
   }
   if (name === 'stroke-dasharray') {
-    return value === 'none' || value.split(/[ ,]+/).every((part) => part.length > 0 && SAFE_SVG_NUMBER.test(part));
+    return value === 'none' ||
+      value.split(/[ ,]+/).every((part) => part.length > 0 && SAFE_SVG_NUMBER.test(part));
   }
   if (
     name === 'opacity' ||
@@ -1714,7 +1716,8 @@ function isSafeSvgAttribute(name: string, value: string): boolean {
     name === 'stop-opacity'
   ) {
     const numeric = Number(value.replace(/%$/, ''));
-    return Number.isFinite(numeric) && numeric >= 0 && numeric <= (value.endsWith('%') ? 100 : 1);
+    return Number.isFinite(numeric) && numeric >= 0 &&
+      numeric <= (value.endsWith('%') ? 100 : 1);
   }
   if (name === 'stroke-miterlimit') {
     const numeric = Number(value);
@@ -1727,40 +1730,49 @@ function isSafeSvgAttribute(name: string, value: string): boolean {
   return SAFE_SVG_NUMBER.test(value);
 }
 
-function parseSafeSvgAttributes(source: string): Set<string> | null {
-  const names = new Set<string>();
-  const attributePattern = /([A-Za-z_:][A-Za-z0-9:_.-]*)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g;
+function parseSafeSvgAttributes(source: string): Map<string, string> | null {
+  const attributes = new Map<string, string>();
+  const attributePattern = /([A-Za-z_:][A-Za-z0-9:_.-]*)\s*=\s*("([^"]*)"|'([^']*)')/g;
   let cursor = 0;
   let match: RegExpExecArray | null;
 
   while ((match = attributePattern.exec(source)) !== null) {
     if (source.slice(cursor, match.index).trim()) return null;
+
     const name = match[1];
-    const value = match[2] ?? match[3] ?? '';
-    if (names.has(name) || !isSafeSvgAttribute(name, value)) return null;
-    names.add(name);
+    const value = match[3] ?? match[4] ?? '';
+    if (attributes.has(name) || !isSafeSvgAttribute(name, value)) return null;
+
+    attributes.set(name, value);
     cursor = attributePattern.lastIndex;
   }
 
   if (source.slice(cursor).trim()) return null;
-  return names;
+  return attributes;
+}
+
+function serializeSafeSvgTag(name: string, attributes: Map<string, string>): string {
+  const serializedAttributes = Array.from(attributes.entries())
+    .map(([key, value]) => key + '="' + value + '"')
+    .join(' ');
+  return serializedAttributes ? '<' + name + ' ' + serializedAttributes : '<' + name;
 }
 
 export function sanitizeCoverSvg(rawSvg: string): string {
   const input = (rawSvg || '').trim();
   if (!input || input.length > 180_000) return '';
 
-  const startIndex = input.search(/<svg[\\s>]/i);
+  const startIndex = input.search(/<svg[\s>]/i);
   const endIndex = input.toLowerCase().lastIndexOf('</svg>');
   if (startIndex < 0 || endIndex <= startIndex) return '';
 
   const candidate = input.slice(startIndex, endIndex + '</svg>'.length);
-  const tokenPattern = /<!--[\\s\\S]*?-->|<\\/?[A-Za-z][A-Za-z0-9:-]*\\b[^>]*>/g;
+  const tokenPattern = /<!--[\s\S]*?-->|<\/?[A-Za-z][A-Za-z0-9:-]*\b[^>]*>/g;
   const stack: string[] = [];
   let cursor = 0;
   let rootSeen = false;
   let rootClosed = false;
-  let rootAttributes = new Set<string>();
+  let rootAttributes = new Map<string, string>();
   let sanitized = '';
   let token: RegExpExecArray | null;
 
@@ -1773,7 +1785,7 @@ export function sanitizeCoverSvg(rawSvg: string): string {
     const markup = token[0];
     if (markup.startsWith('<!--')) continue;
 
-    const parsedTag = markup.match(/^<\\s*(\\/?)\\s*([A-Za-z][A-Za-z0-9:-]*)\\b([\\s\\S]*?)\\s*(\\/?)>$/);
+    const parsedTag = markup.match(/^<\s*(\/?)\s*([A-Za-z][A-Za-z0-9:-]*)\b([\s\S]*?)\s*(\/?)>$/);
     if (!parsedTag) return '';
 
     const isClosing = parsedTag[1] === '/';
@@ -1781,37 +1793,35 @@ export function sanitizeCoverSvg(rawSvg: string): string {
     const attributeText = parsedTag[3];
     const selfClosing = parsedTag[4] === '/';
 
-    if (!SAFE_SVG_ELEMENTS.has(name)) return '';
-    if (rootClosed) return '';
+    if (!SAFE_SVG_ELEMENTS.has(name) || rootClosed) return '';
 
     if (isClosing) {
       if (selfClosing || attributeText.trim() || stack[stack.length - 1] !== name) {
         return '';
       }
       stack.pop();
-      sanitized += `</${name}>`;
+      sanitized += '</' + name + '>';
       if (name === 'svg') rootClosed = true;
       continue;
     }
 
     if (!rootSeen) {
-      if (name !== 'svg' || stack.length !== 0) return '';
+      if (name !== 'svg' || stack.length !== 0 || selfClosing) return '';
       rootSeen = true;
-      rootAttributes = parseSafeSvgAttributes(attributeText) ?? new Set();
-      if (rootAttributes.size === 0 && attributeText.trim()) return '';
     } else if (stack.length === 0 || name === 'svg') {
       return '';
     }
 
     const attributes = parseSafeSvgAttributes(attributeText);
     if (!attributes) return '';
-    if (name === 'svg') rootAttributes = attributes;
+    if (name === 'svg') rootAttributes = new Map(attributes);
 
-    sanitized += markup;
-    if (!selfClosing) {
+    sanitized += serializeSafeSvgTag(name, attributes);
+    if (selfClosing) {
+      sanitized += '/>';
+    } else {
+      sanitized += '>';
       stack.push(name);
-    } else if (name === 'svg') {
-      rootClosed = true;
     }
   }
 
@@ -1824,16 +1834,17 @@ export function sanitizeCoverSvg(rawSvg: string): string {
     return '';
   }
 
-  const rootEnd = sanitized.indexOf('>');
-  if (rootEnd < 0) return '';
-  let rootOpening = sanitized.slice(0, rootEnd + 1);
   if (!rootAttributes.has('viewBox')) {
-    rootOpening = rootOpening.replace('<svg', '<svg viewBox="0 0 800 1200"');
+    rootAttributes.set('viewBox', '0 0 800 1200');
   }
   if (!rootAttributes.has('xmlns')) {
-    rootOpening = rootOpening.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    rootAttributes.set('xmlns', 'http://www.w3.org/2000/svg');
   }
-  sanitized = rootOpening + sanitized.slice(rootEnd + 1);
+
+  const rootEnd = sanitized.indexOf('>');
+  if (rootEnd < 0) return '';
+  const rebuiltRoot = serializeSafeSvgTag('svg', rootAttributes) + '>';
+  sanitized = rebuiltRoot + sanitized.slice(rootEnd + 1);
 
   return sanitized.length <= 180_000 ? sanitized : '';
 }
