@@ -193,7 +193,8 @@ export async function POST(req: NextRequest) {
       }
 
       const identity = await verifyFirebaseIdToken(firebaseIdToken);
-      const state = await loadBookProjectState(args.bookId || '', firebaseIdToken, identity);
+      const bookId = typeof args.bookId === 'string' ? args.bookId : '';
+      const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
 
       if (toolName === 'get_book_overview') {
         if (!state) {
@@ -258,8 +259,9 @@ export async function POST(req: NextRequest) {
 
       if (toolName === 'read_chapter') {
         const chapters = [...(state?.chapters || [])].sort((a, b) => a.order - b.order);
-        const found = args.chapterId
-          ? chapters.find((c) => c.id === args.chapterId)
+        const chapterId = typeof args.chapterId === 'string' ? args.chapterId : '';
+        const found = chapterId
+          ? chapters.find((c) => c.id === chapterId)
           : typeof args.chapterNumber === 'number'
             ? chapters.find((c) => c.order === args.chapterNumber)
             : chapters[0];
@@ -281,7 +283,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (toolName === 'search_memories') {
-        const q = (args.query || '').trim().toLowerCase();
+        const q = (typeof args.query === 'string' ? args.query : '').trim().toLowerCase();
         const ideas = state?.ideas || [];
         const matched = q
           ? ideas.filter(
@@ -301,10 +303,30 @@ export async function POST(req: NextRequest) {
       }
 
       if (toolName === 'add_voice_note') {
-        const cleanTitle = (args.title || '').trim().slice(0, 200);
-        const cleanContent = (args.content || '').trim().slice(0, 15000);
-        if (!cleanTitle || !cleanContent) {
-          return jsonRpcError(id, -32602, 'Titolo e contenuto sono obbligatori per add_voice_note.');
+        const cleanTitle = (typeof args.title === 'string' ? args.title : '').trim().slice(0, 200);
+        const cleanContent = (typeof args.content === 'string' ? args.content : '').trim().slice(0, 15000);
+        const allowedCategories: IdeaNote['category'][] = [
+          'ricordo',
+          'idea',
+          'episodio',
+          'persona',
+          'materiale',
+          'da_verificare',
+        ];
+        const allowedFactTypes: IdeaNote['factType'][] = [
+          'fatto_reale',
+          'ricordo_personale',
+          'opinione',
+          'ricostruzione',
+          'da_verificare',
+        ];
+        if (
+          !cleanTitle ||
+          !cleanContent ||
+          (args.category !== undefined && !allowedCategories.includes(args.category)) ||
+          (args.factType !== undefined && !allowedFactTypes.includes(args.factType))
+        ) {
+          return jsonRpcError(id, -32602, 'Titolo, contenuto, categoria o tipo di fatto non validi per add_voice_note.');
         }
         const note: IdeaNote = {
           id: `src_mcp_${Date.now()}`,
