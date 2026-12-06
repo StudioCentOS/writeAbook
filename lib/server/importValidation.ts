@@ -18,18 +18,6 @@ export function getMaxImportPayloadBytes(largeRequestBodyEnabled: boolean): numb
     : DEFAULT_MAX_IMPORT_PAYLOAD_BYTES;
 }
 
-export function getPreparedImportPayloadBytes(file: PreparedImportFile): number {
-  if (file.kind === 'text') {
-    return typeof file.textContent === 'string'
-      ? Buffer.byteLength(file.textContent, 'utf8')
-      : Number.POSITIVE_INFINITY;
-  }
-
-  if (typeof file.base64Data !== 'string') return Number.POSITIVE_INFINITY;
-  const encoded = file.base64Data;
-  const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
-  return Math.floor((encoded.length * 3) / 4) - padding;
-}
 
 export function validatePreparedImportFiles(
   files: unknown,
@@ -109,6 +97,9 @@ export function validatePreparedImportFiles(
       return false;
     }
 
-    return getPreparedImportPayloadBytes(file as PreparedImportFile) <= maxPayloadBytes;
+    const encoded = file.base64Data as string;
+    const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+    const decodedBytes = Math.floor((encoded.length * 3) / 4) - padding;
+    return decodedBytes <= maxPayloadBytes;
   });
 }
