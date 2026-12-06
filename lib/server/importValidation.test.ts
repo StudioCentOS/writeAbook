@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_ANALYZE_REQUEST_LIMIT_BYTES,
   EXTENDED_ANALYZE_REQUEST_LIMIT_BYTES,
+  DEFAULT_MAX_IMPORT_PAYLOAD_BYTES,
   MAX_IMPORT_FILE_BYTES,
   MAX_IMPORT_FILES,
   getAnalyzeRequestLimitBytes,
+  getMaxImportPayloadBytes,
   validatePreparedImportFiles,
 } from './importValidation';
 
@@ -27,14 +29,40 @@ const validPdfFile = {
   base64Data: Buffer.from('%PDF').toString('base64'),
 };
 
-test('uses the conservative request limit unless the Vercel beta is enabled', () => {
+test('uses conservative request and file payload limits unless the Vercel beta is enabled', () => {
   assert.equal(getAnalyzeRequestLimitBytes(false), DEFAULT_ANALYZE_REQUEST_LIMIT_BYTES);
   assert.equal(getAnalyzeRequestLimitBytes(true), EXTENDED_ANALYZE_REQUEST_LIMIT_BYTES);
+  assert.equal(getMaxImportPayloadBytes(false), DEFAULT_MAX_IMPORT_PAYLOAD_BYTES);
+  assert.equal(getMaxImportPayloadBytes(true), MAX_IMPORT_FILE_BYTES);
 });
 
 test('accepts supported text and PDF import payloads', () => {
   assert.equal(validatePreparedImportFiles([validTextFile]), true);
   assert.equal(validatePreparedImportFiles([validPdfFile]), true);
+});
+
+
+test('uses decoded payload bytes rather than original image size for compressed images', () => {
+  const compressedImage = {
+    id: 'import-image-1',
+    fileName: 'foto.jpg',
+    mimeType: 'image/jpeg',
+    sizeBytes: MAX_IMPORT_FILE_BYTES,
+    kind: 'image' as const,
+    base64Data: Buffer.from('small compressed preview').toString('base64'),
+  };
+  assert.equal(validatePreparedImportFiles([compressedImage]), true);
+});
+
+test('rejects binary payloads above the default per-file upload limit and accepts the beta limit', () => {
+  const payload = Buffer.alloc(DEFAULT_MAX_IMPORT_PAYLOAD_BYTES + 32, 7).toString('base64');
+  const file = {
+    ...validPdfFile,
+    sizeBytes: DEFAULT_MAX_IMPORT_PAYLOAD_BYTES + 32,
+    base64Data: payload,
+  };
+  assert.equal(validatePreparedImportFiles([file]), false);
+  assert.equal(validatePreparedImportFiles([file], MAX_IMPORT_FILE_BYTES), true);
 });
 
 test('rejects empty or oversized file collections', () => {
