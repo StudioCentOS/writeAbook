@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateBookRequest, securityErrorResponse } from '@/lib/server/requestAuth';
 import {
@@ -9,8 +10,11 @@ import {
   DRIVE_API_BASE,
   DRIVE_DEFAULT_FOLDER_NAME,
   DRIVE_UPLOAD_API_BASE,
+  DRIVE_FOLDER_IDENTITY_PROPERTY,
   GOOGLE_DOC_MIME,
   GOOGLE_FOLDER_MIME,
+  buildDriveFolderIdentityQuery,
+  buildDriveFolderNameQuery,
   buildDriveBookFilenames,
   buildDriveFolderWebUrl,
   buildDriveMultipartPayload,
@@ -60,34 +64,118 @@ interface RawDriveFile {
   name: string;
   mimeType: string;
   webViewLink?: string;
+  appProperties?: Record<string, string>;
 }
 
-async function findFolderByName(
-  accessToken: string,
-  folderName: string
-): Promise<RawDriveFile | null> {
-  const q = `name = '${escapeDriveQueryTerm(folderName)}' and mimeType = '${GOOGLE_FOLDER_MIME}' and trashed = false`;
-  const url = `${DRIVE_API_BASE}/files?q=${encodeURIComponent(
-    q
-  )}&fields=${encodeURIComponent('files(id,name,mimeType,webViewLink)')}&pageSize=5`;
+const DRIVE_FOLDER_FIELDS = 'files(id,name,mimeType,webViewLink,appProperties),nextPageToken';
+const DRIVE_FOLDER_IDENTITY_FIELDS = 'id,name,mimeType,webViewLink,appProperties';
 
-  const res = await fetch(url, {
+function getDriveFolderIdentityKey(ownerUid: string, bookId: string): string {
+  return createHash('sha256')
+    .update(ownerUid + ':' + bookId, 'utf8')
+    .digest('hex');
+}
+
+async function findFolderByIdentity(
+  accessToken: string,
+  folderName: string,
+  identityKey: string
+): Promise<RawDriveFile | null> {
+  const identityUrl = new URL(DRIVE_API_BASE + '/files');
+  identityUrl.searchParams.set('q', buildDriveFolderIdentityQuery(identityKey));
+  identityUrl.searchParams.set('fields', DRIVE_FOLDER_FIELDS);
+  identityUrl.searchParams.set('pageSize', '2');
+
+  const identityResponse = await fetch(identityUrl.toString(), {
     headers: { Authorization: `Bearer ${accessToken}` },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!identityResponse.ok) throw await parseDriveError(identityResponse);
+
+  const identityResult = (await identityResponse.json()) as { files?: RawDriveFile[] };
+  const existingTaggedFolder = identityResult.files?.[0];
+  if (existingTaggedFolder) return existingTaggedFolder;
+
+  // Adopt one legacy folder without a WriteAbook identity marker. A folder already
+  // tagged for another book is never reused, even when its visible name is identical.
+  const legacyUrl = new URL(DRIVE_API_BASE + '/files');
+  legacyUrl.searchParams.set('q', buildDriveFolderNameQuery(folderName));
+  legacyUrl.searchParams.set('fields', DRIVE_FOLDER_FIELDS);
+  legacyUrl.searchParams.set('pageSize', '100');
+
+  let pageToken: string | null = null;
+  for (let page = 0; page < 10; page += 1) {
+    if (pageToken) {
+      legacyUrl.searchParams.set('pageToken', pageToken);
+    } else {
+      legacyUrl.searchParams.delete('pageToken');
+    }
+
+    const legacyResponse = await fetch(legacyUrl.toString(), {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!legacyResponse.ok) throw await parseDriveError(legacyResponse);
+
+    const legacyResult = (await legacyResponse.json()) as {
+      files?: RawDriveFile[];
+      nextPageToken?: string;
+    };
+    const legacyFolder = (legacyResult.files ?? []).find(
+      (folder) => !folder.appProperties?.[DRIVE_FOLDER_IDENTITY_PROPERTY]
+    );
+    if (legacyFolder) {
+      return tagDriveFolderWithIdentity(accessToken, legacyFolder, identityKey);
+    }
+
+    pageToken = legacyResult.nextPageToken ?? null;
+    if (!pageToken) return null;
+  }
+
+  throw new GoogleDriveHttpError(
+    502,
+    'La cartella Drive contiene troppi risultati per verificare in sicurezza il collegamento al libro.'
+  );
+}
+
+async function tagDriveFolderWithIdentity(
+  accessToken: string,
+  folder: RawDriveFile,
+  identityKey: string
+): Promise<RawDriveFile> {
+  const url = new URL(
+    DRIVE_API_BASE + '/files/' + encodeURIComponent(folder.id)
+  );
+  url.searchParams.set('fields', DRIVE_FOLDER_IDENTITY_FIELDS);
+  const res = await fetch(url.toString(), {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      appProperties: {
+        ...(folder.appProperties ?? {}),
+        [DRIVE_FOLDER_IDENTITY_PROPERTY]: identityKey,
+      },
+    }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw await parseDriveError(res);
-
-  const data = (await res.json()) as { files?: RawDriveFile[] };
-  return data.files?.[0] ?? null;
+  return (await res.json()) as RawDriveFile;
 }
 
 async function createDriveFolder(
   accessToken: string,
-  folderName: string
+  folderName: string,
+  identityKey: string
 ): Promise<RawDriveFile> {
-  const url = `${DRIVE_API_BASE}/files?fields=${encodeURIComponent(
-    'id,name,mimeType,webViewLink'
-  )}`;
-  const res = await fetch(url, {
+  const url = new URL(DRIVE_API_BASE + '/files');
+  url.searchParams.set('fields', DRIVE_FOLDER_IDENTITY_FIELDS);
+  const res = await fetch(url.toString(), {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -96,10 +184,27 @@ async function createDriveFolder(
     body: JSON.stringify({
       name: folderName,
       mimeType: GOOGLE_FOLDER_MIME,
+      appProperties: {
+        [DRIVE_FOLDER_IDENTITY_PROPERTY]: identityKey,
+      },
     }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw await parseDriveError(res);
   return (await res.json()) as RawDriveFile;
+}
+
+async function ensureDriveFolder(
+  accessToken: string,
+  folderName: string,
+  identityKey: string
+): Promise<{ folder: RawDriveFile; created: boolean }> {
+  const existing = await findFolderByIdentity(accessToken, folderName, identityKey);
+  if (existing) return { folder: existing, created: false };
+
+  const folder = await createDriveFolder(accessToken, folderName, identityKey);
+  return { folder, created: true };
 }
 
 async function listFilesInFolder(
@@ -191,7 +296,8 @@ async function exportGoogleDocAsPdfBuffer(
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as GoogleDriveRequestBody;
-    const { state } = await authenticateBookRequest(req, body.bookId);
+    const { state, identity, bookId } = await authenticateBookRequest(req, body.bookId);
+    const folderIdentityKey = getDriveFolderIdentityKey(identity.uid, bookId);
     const authHeader = req.headers.get('Authorization') || '';
     const match = authHeader.match(/^Bearer\s+(.+)$/i);
     const accessToken = match?.[1]?.trim();
@@ -211,7 +317,7 @@ export async function POST(req: NextRequest) {
 
     if (action === 'list_folder') {
       const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
-      const folder = await findFolderByName(accessToken, folderName);
+      const folder = await findFolderByIdentity(accessToken, folderName, folderIdentityKey);
       if (!folder) {
         return NextResponse.json({ folder: null, files: [] });
       }
@@ -228,28 +334,30 @@ export async function POST(req: NextRequest) {
 
     if (action === 'ensure_folder') {
       const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
-      const existingFolder = await findFolderByName(accessToken, folderName);
-      const folder =
-        existingFolder ??
-        (await createDriveFolder(accessToken, folderName || DRIVE_DEFAULT_FOLDER_NAME));
+      const result = await ensureDriveFolder(
+        accessToken,
+        folderName || DRIVE_DEFAULT_FOLDER_NAME,
+        folderIdentityKey
+      );
 
       return NextResponse.json({
         folder: {
-          id: folder.id,
-          name: folder.name,
-          url: folder.webViewLink || buildDriveFolderWebUrl(folder.id),
+          id: result.folder.id,
+          name: result.folder.name,
+          url: result.folder.webViewLink || buildDriveFolderWebUrl(result.folder.id),
         },
-        created: !existingFolder,
+        created: result.created,
       });
     }
 
     if (action === 'sync_book') {
       const bookTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
       const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
-      let folder = await findFolderByName(accessToken, folderName);
-      if (!folder) {
-        folder = await createDriveFolder(accessToken, folderName || DRIVE_DEFAULT_FOLDER_NAME);
-      }
+      const { folder } = await ensureDriveFolder(
+        accessToken,
+        folderName || DRIVE_DEFAULT_FOLDER_NAME,
+        folderIdentityKey
+      );
 
       const existingFiles = await listFilesInFolder(accessToken, folder.id);
       const filenames = buildDriveBookFilenames(bookTitle);
