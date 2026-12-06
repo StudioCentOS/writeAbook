@@ -15,6 +15,7 @@ import MobileVoiceComposer from './MobileVoiceComposer';
 interface FirstBookOnboardingProps {
   initialState: ProjectState;
   accountDisplayName?: string | null;
+  googleWorkspaceAuthorized?: boolean;
   isSubmitting: boolean;
   onComplete: (
     input: OnboardingWizardInput,
@@ -88,6 +89,7 @@ function isOnboardingBlueprintResult(
 export default function FirstBookOnboarding({
   initialState,
   accountDisplayName,
+  googleWorkspaceAuthorized = false,
   isSubmitting,
   onComplete,
   onSkip,
@@ -329,7 +331,7 @@ export default function FirstBookOnboarding({
                   Prepariamo il tuo spazio
                 </h1>
                 <p className="mt-2 text-base leading-relaxed text-[#625B53]">
-                  Abbiamo già preso il nome dal tuo account Google. Controllalo e, se vuoi, scegli un titolo.
+                  Abbiamo recuperato il tuo nome dall’account. Controllalo e, se vuoi, scegli un titolo.
                 </p>
               </div>
 
@@ -415,6 +417,19 @@ export default function FirstBookOnboarding({
                   Ci occupiamo noi della preparazione
                 </span>
                 Prepareremo la prima scaletta e la scheda del libro. Potrai correggere o cambiare ogni scelta.
+              </div>
+
+              <div className="rounded-xl border border-[#E2DACB] bg-white p-4 text-sm leading-relaxed text-[#625B53]">
+                <span className="font-semibold text-[#292524]">Il tuo archivio Google</span>
+                {googleWorkspaceAuthorized ? (
+                  <p className="mt-1">
+                    Dopo aver creato il libro, prepareremo una cartella privata su Google Drive e un taccuino vuoto su NotebookLM. I tuoi ricordi e i capitoli non verranno inviati: deciderai tu quando sincronizzarli.
+                  </p>
+                ) : (
+                  <p className="mt-1">
+                    Potrai collegare Google Drive e NotebookLM più avanti dalla sezione «Stampa e Salva». Il libro verrà comunque conservato nel tuo account.
+                  </p>
+                )}
               </div>
             </section>
           )}
