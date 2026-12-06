@@ -59,7 +59,7 @@ async function callMcpTool<T = Record<string, unknown>>(
   const headers: Record<string, string> = {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
-    Accept: 'application/json',
+    Accept: 'application/json, text/event-stream',
     ...buildNotebookLmMcpRequestHeaders('tools/call', toolName),
   };
 
