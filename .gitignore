@@ -7,3 +7,4 @@ coverage/
 !.env.example
 .aistudio/
 *.tsbuildinfo
+tools/kdp-builder/target/

@@ -128,6 +128,47 @@ const OPTIONAL_SKILLS: EditorialAgentSkill[] = [
       'Non effettuare il click finale di pubblicazione e non dichiarare il libro pubblicato.',
     ].join('\n'),
   },
+  {
+    id: 'anime-comic-episode-studio',
+    title: 'Studio Episodi Fumetto + Anime',
+    summary: 'Produce episodi dual-format per fumetto/manga e cartone animato da 10-12 minuti.',
+    instructions: [
+      'Blocca la bibbia visiva dei personaggi e delle ambientazioni senza loghi o marchi protetti da copyright.',
+      'Mantieni i prompt immagini puliti senza testo o balloon interni per consentire doppio output fumetto e video.',
+      'Struttura lo script con timecode completi (10-12 minuti), didascalie JSON per il lettering, movimenti camera e mappa di 3 Shorts derivati.',
+    ].join('\n'),
+  },
+  {
+    id: 'daily-automation-ops',
+    title: 'Operazioni e Automazioni Giornaliere',
+    summary: 'Verifica calendario editoriale, routine ricorrenti e pipeline Rust flow-runner.',
+    instructions: [
+      'Controlla lo stato di prontezza del calendario editoriale, dei file asset e delle scadenze imminenti.',
+      'Distingui sempre tra pianificazioni configurate e log di esecuzione reali.',
+      'Proponi le 2-3 priorità operative immediate per sbloccare la pubblicazione nelle prossime 72 ore.',
+    ].join('\n'),
+  },
+  {
+    id: 'new-series-blueprint-launcher',
+    title: 'Launcher Nuove Serie e Handoff',
+    summary: 'Crea bibbie di nuove serie e documenti Markdown di handoff per riavviare il loop in nuove sessioni.',
+    instructions: [
+      'Definisci titolo, logline, character lock ripetibili, location e formato dual-output prima di generare episodi.',
+      'Separa le regole permanenti della serie dallo stato corrente per mantenere il blueprint riutilizzabile.',
+      'Includi un prompt di bootstrap pronto al copia-incolla per ripartire da zero in qualsiasi nuova sessione.',
+    ].join('\n'),
+  },
+  {
+    id: 'kdp-publishing-and-growth',
+    title: 'Pubblicazione KDP e Crescita Organica',
+    summary: 'Prepara volumi fumetto, album da colorare, metadati SEO KDP e pipeline PDF 300 DPI in Rust.',
+    instructions: [
+      'Usa esclusivamente Rust (tools/kdp-builder, mai Python) per gli script locali di impaginazione PDF 300 DPI con bleed.',
+      'Prepara metadati SEO KDP (titolo, sottotitolo, 7 keyword backend, categorie, descrizione HTML e quarta di copertina) separando sempre la decisione finale di pubblicazione umana.',
+      'Collega ogni volume al funnel organico YouTube Shorts -> Episodio 10-12 min -> Amazon KDP -> QR code community.',
+      'Ricorda sempre la dichiarazione obbligatoria sui contenuti generati con AI nel portale Amazon KDP.',
+    ].join('\n'),
+  },
 ];
 
 const TRIGGERS: Record<string, RegExp> = {
@@ -139,7 +180,12 @@ const TRIGGERS: Record<string, RegExp> = {
   'kdp-production-preflight': /\b(kdp|amazon|pubblic|stampa|ebook|copertin|metadati|preflight|impagina)\b/i,
 
   'mcpfs-resource-operator': /\b(mcpfs|filesystem|mount|risorse mcp|mcp resource)\b/i,
-  'obscura-browser-operator': /\b(obscura|browser worker|browser automation|portale kdp|screenshot browser)\b/i,};
+  'obscura-browser-operator': /\b(obscura|browser worker|browser automation|portale kdp|screenshot browser)\b/i,
+  'anime-comic-episode-studio': /\b(fumett|manga|carton|anime|episodio|storyboard|onde granata|lollo|andy)\b/i,
+  'daily-automation-ops': /\b(schedul|automazion|flow-runner|cron|calendario editoriale|routine giornalier)\b/i,
+  'new-series-blueprint-launcher': /\b(nuova serie|blueprint|handoff|bibbia serie|nuova sessione)\b/i,
+  'kdp-publishing-and-growth': /\b(colorare|coloring|tankobon|keyword kdp|funnel|rust.*kdp|kdp.*rust|growth)\b/i,
+};
 
 export function resolveEditorialSkills(instruction: string): EditorialAgentSkill[] {
   const cleanInstruction = instruction.trim();
