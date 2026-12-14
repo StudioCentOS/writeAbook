@@ -15,6 +15,12 @@
       "secondi": 180
     },
     {
+      "nome": "json",
+      "quando": "\\.json$",
+      "comando": ["node", "-e", "for (const f of process.argv.slice(1)) JSON.parse(require('fs').readFileSync(f, 'utf8'));", "--", "{files}"],
+      "secondi": 60
+    },
+    {
       "nome": "rust-fmt",
       "quando": "\\.rs$",
       "comando": ["cargo", "fmt", "--manifest-path", "{copia}/tools/kdp-builder/Cargo.toml", "--check"],
