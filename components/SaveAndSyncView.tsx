@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   BookCheck,
@@ -150,10 +150,6 @@ export default function SaveAndSyncView({
   const [confirmDeleteIdeaId, setConfirmDeleteIdeaId] = useState<string | null>(null);
   const [selectedNotebookName, setSelectedNotebookName] = useState<string>('');
   const [confirmNotebookSyncOpen, setConfirmNotebookSyncOpen] = useState(false);
-
-  useEffect(() => {
-    setSelectedNotebookName('');
-  }, [projectState.id]);
   const [confirmDriveSyncOpen, setConfirmDriveSyncOpen] = useState(false);
 
   const reg = projectState.registry;
