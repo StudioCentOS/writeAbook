@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   BookCheck,
@@ -53,6 +53,10 @@ import {
   buildWritingReminderIcs,
 } from '@/lib/bookExportFormats';
 import { printHtmlDocumentSafely } from '@/lib/printBook';
+import {
+  buildComicPrintPackageBlob,
+  getComicPackageFileName,
+} from '@/lib/comicExport';
 import PWAInstallButton from './PWAInstallButton';
 
 export interface LinkedNotebookLmInfo {
@@ -140,7 +144,9 @@ export default function SaveAndSyncView({
   const [copiedKdpField, setCopiedKdpField] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
   const [printMessage, setPrintMessage] = useState<string | null>(null);
-  const [downloadingFormat, setDownloadingFormat] = useState<'docx' | 'epub' | 'zip' | null>(null);
+  const [downloadingFormat, setDownloadingFormat] = useState<
+    'docx' | 'epub' | 'zip' | 'comic' | null
+  >(null);
   const [reminderDays, setReminderDays] = useState<('TU' | 'FR' | 'MO' | 'WE' | 'TH' | 'SA' | 'SU')[]>([
     'TU',
     'FR',
@@ -150,10 +156,6 @@ export default function SaveAndSyncView({
   const [confirmDeleteIdeaId, setConfirmDeleteIdeaId] = useState<string | null>(null);
   const [selectedNotebookName, setSelectedNotebookName] = useState<string>('');
   const [confirmNotebookSyncOpen, setConfirmNotebookSyncOpen] = useState(false);
-
-  useEffect(() => {
-    setSelectedNotebookName('');
-  }, [projectState.id]);
   const [confirmDriveSyncOpen, setConfirmDriveSyncOpen] = useState(false);
 
   const reg = projectState.registry;
@@ -248,6 +250,32 @@ export default function SaveAndSyncView({
       setPrintMessage(
         `Non sono riuscito a creare il file .${format}. Puoi usare «Stampa o Salva PDF» qui sopra.`
       );
+    } finally {
+      setDownloadingFormat(null);
+    }
+  };
+
+  const handleDownloadComicPackage = async () => {
+    setDownloadingFormat('comic');
+    setPrintMessage(null);
+    try {
+      const blob = await buildComicPrintPackageBlob({ state: projectState });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = getComicPackageFileName(
+        reg.bookWorkingTitle,
+        reg.comicSpec.volumeNumber
+      );
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setPrintMessage(
+        'Pacchetto KDP pronto: manifest, immagini e LEGGIMI.txt. Aprilo con il costruttore Rust per il PDF.'
+      );
+    } catch {
+      setPrintMessage('Non sono riuscito a preparare il pacchetto di stampa del fumetto.');
     } finally {
       setDownloadingFormat(null);
     }
@@ -709,6 +737,27 @@ export default function SaveAndSyncView({
                   >
                     <FileUp className="h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
                     <span>Aggiungi foto di pagine o file</span>
+                  </button>
+                )}
+
+                {reg.workType === 'fumetto' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadComicPackage()}
+                    disabled={downloadingFormat !== null}
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#2B4C7E] px-4 py-2 text-sm font-medium text-white hover:bg-[#22385E] disabled:opacity-60 sm:col-span-2"
+                  >
+                    {downloadingFormat === 'comic' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Preparo il pacchetto KDP del fumetto...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>Scarica Pacchetto KDP Fumetto (.zip)</span>
+                      </>
+                    )}
                   </button>
                 )}
 

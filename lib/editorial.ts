@@ -1,3 +1,14 @@
+import {
+  DEFAULT_COMIC_SPEC,
+  estimateComicPrintPages,
+  getWorkType,
+  normalizeComicPages,
+  normalizeComicSpec,
+  type ComicPage,
+  type ComicSpec,
+  type WorkType,
+} from './comicModel';
+
 export type InterviewPhaseId = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type DraftStatus = 'bozza' | 'proposta' | 'revisione' | 'approvata';
@@ -182,6 +193,8 @@ export const WRITING_GOAL_OPTIONS = [
 ] as const;
 
 export interface ProjectRegistry {
+  workType: WorkType;
+  comicSpec: ComicSpec;
   authorName: string;
   bookWorkingTitle: string;
   bookSubtitle: string;
@@ -222,6 +235,7 @@ export interface ProjectState {
   ideas: IdeaNote[];
   drafts: DraftEntry[];
   chapters: BookChapter[];
+  pages: ComicPage[];
   registry: ProjectRegistry;
   lastUpdatedAt: string;
 }
@@ -490,7 +504,10 @@ export function createInitialProjectState(options?: {
     ideas: [],
     drafts: [],
     chapters: [],
+    pages: [],
     registry: {
+      workType: 'libro',
+      comicSpec: DEFAULT_COMIC_SPEC,
       authorName: (options?.authorName ?? '').trim(),
       bookWorkingTitle: (options?.bookWorkingTitle ?? 'Nuovo Libro').trim() || 'Nuovo Libro',
       bookSubtitle: '',
@@ -582,9 +599,12 @@ export function migrateProjectState(raw: Partial<ProjectState> | null | undefine
     ideas: Array.isArray(raw.ideas) ? raw.ideas : [],
     drafts: Array.isArray(raw.drafts) ? raw.drafts : [],
     chapters: Array.isArray(raw.chapters) ? raw.chapters : [],
+    pages: Array.isArray(raw.pages) ? normalizeComicPages(raw.pages) : [],
     registry: {
       ...base.registry,
       ...rawRegistry,
+      workType: getWorkType(rawRegistry.workType),
+      comicSpec: normalizeComicSpec(rawRegistry.comicSpec),
       authorName: rawAuthor,
       bookWorkingTitle:
         typeof rawRegistry.bookWorkingTitle === 'string' && rawRegistry.bookWorkingTitle.trim()
@@ -1995,12 +2015,22 @@ export function getBookReadinessSummary(state: ProjectState): BookReadinessSumma
     totalWords += getChapterWordCount(ch.content || '');
   }
 
+  const isComic = getWorkType(state.registry.workType) === 'fumetto';
+  const comicPageCount = isComic ? (state.pages?.length ?? 0) : 0;
+  const estimatedPrintPages = isComic
+    ? comicPageCount > 0
+      ? estimateComicPrintPages(comicPageCount)
+      : 0
+    : totalWords > 0
+      ? Math.max(1, Math.ceil(totalWords / 250))
+      : 0;
+
   return {
     totalChapters: chapters.length,
     approvedChapters,
     chaptersWithMissingDetails,
     totalWords,
-    estimatedPrintPages: totalWords > 0 ? Math.max(1, Math.ceil(totalWords / 250)) : 0,
+    estimatedPrintPages,
   };
 }
 
@@ -2020,11 +2050,21 @@ export function buildKdpPublishingMetadata(
 ): KdpPublishingMetadata {
   const reg = state.registry;
   const readiness = getBookReadinessSummary(state);
+  const isComic = getWorkType(reg.workType) === 'fumetto';
   const title = getDisplayBookTitle(reg.bookWorkingTitle);
   const subtitle = (reg.bookSubtitle || '').trim();
   const authorName = getDisplayAuthorName(reg.authorName);
 
   const descParts: string[] = [];
+  if (isComic) {
+    const seriesName = reg.seriesName.trim();
+    const volumeNumber = Math.max(1, Math.round(reg.comicSpec.volumeNumber));
+    descParts.push(
+      seriesName
+        ? `Serie «${seriesName}», volume ${volumeNumber}.`
+        : `Volume ${volumeNumber}.`
+    );
+  }
   if (reg.bookConcept?.trim()) {
     descParts.push(reg.bookConcept.trim());
   }
@@ -2037,7 +2077,10 @@ export function buildKdpPublishingMetadata(
   if (reg.targetReaders?.trim()) {
     descParts.push(`Pensato per: ${reg.targetReaders.trim()}.`);
   }
-  if (descParts.length === 0 && state.chapters.length > 0) {
+  if (
+    state.chapters.length > 0 &&
+    (!reg.bookConcept?.trim() && !reg.bookMeaning?.trim() && !reg.bookPromise?.trim())
+  ) {
     const firstSummaries = [...state.chapters]
       .sort((a, b) => a.order - b.order)
       .slice(0, 3)
@@ -2074,6 +2117,8 @@ export interface OnboardingWizardInput {
   seriesName?: string;
   volumeNumber?: number;
   projectFormat: ProjectFormat;
+  workType?: WorkType;
+  comicSpec?: Partial<ComicSpec>;
   writingStyle: string;
   writingStyleCustom?: string;
   bookConcept: string;
@@ -2235,6 +2280,10 @@ export function applyOnboardingBlueprint(
     chapters: nextChapters.sort((a, b) => a.order - b.order),
     registry: {
       ...state.registry,
+      workType: input.workType === 'fumetto' ? 'fumetto' : state.registry.workType,
+      comicSpec: input.comicSpec
+        ? normalizeComicSpec({ ...state.registry.comicSpec, ...input.comicSpec })
+        : state.registry.comicSpec,
       authorName: input.authorName.trim(),
       bookWorkingTitle: title,
       bookSubtitle: subtitle,

@@ -10,6 +10,11 @@ import {
   type ProjectFormat,
   type ProjectState,
 } from '@/lib/editorial';
+import {
+  DEFAULT_COMIC_SPEC,
+  WORK_TYPE_LABELS,
+  type WorkType,
+} from '@/lib/comicModel';
 import MobileVoiceComposer from './MobileVoiceComposer';
 
 interface FirstBookOnboardingProps {
@@ -109,6 +114,12 @@ export default function FirstBookOnboarding({
   const [projectFormat, setProjectFormat] = useState<ProjectFormat>(
     initialState.registry.projectFormat || 'libro_singolo'
   );
+  const [workType, setWorkType] = useState<WorkType>(
+    initialState.registry.workType === 'fumetto' ? 'fumetto' : 'libro'
+  );
+  const [comicPagesPerEpisode, setComicPagesPerEpisode] = useState<number>(
+    initialState.registry.comicSpec.pagesPerEpisode || DEFAULT_COMIC_SPEC.pagesPerEpisode
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -124,6 +135,14 @@ export default function FirstBookOnboarding({
       bookWorkingTitle: bookWorkingTitle.trim(),
       bookSubtitle: initialState.registry.bookSubtitle || '',
       projectFormat,
+      workType,
+      comicSpec: {
+        ...initialState.registry.comicSpec,
+        pagesPerEpisode: Math.max(
+          1,
+          Math.min(200, Math.round(comicPagesPerEpisode || DEFAULT_COMIC_SPEC.pagesPerEpisode))
+        ),
+      },
       writingStyle,
       writingStyleCustom: '',
       bookConcept: bookConcept.trim(),
@@ -231,10 +250,12 @@ export default function FirstBookOnboarding({
             <section className="space-y-5">
               <div>
                 <h1 id="first-book-onboarding-title" className="font-serif text-2xl font-bold sm:text-3xl">
-                  Di cosa vuoi parlare nel tuo libro?
+                  {workType === 'fumetto' ? 'Di che storia parla il tuo fumetto?' : 'Di cosa vuoi parlare nel tuo libro?'}
                 </h1>
                 <p className="mt-2 text-base leading-relaxed text-[#625B53]">
-                  Puoi raccontare a voce, senza preparare un testo. Anche poche frasi vanno bene.
+                  {workType === 'fumetto'
+                    ? 'Racconta la storia, i personaggi e come finisce. Anche poche frasi vanno bene.'
+                    : 'Puoi raccontare a voce, senza preparare un testo. Anche poche frasi vanno bene.'}
                 </p>
               </div>
 
@@ -327,6 +348,53 @@ export default function FirstBookOnboarding({
           {step === 3 && (
             <section className="space-y-5">
               <div>
+                <p className="mb-2 text-base font-semibold">Che cosa stai creando?</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['libro', 'fumetto'] as WorkType[]).map((option) => {
+                    const selected = workType === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setWorkType(option)}
+                        disabled={isBusy}
+                        className={`min-h-[52px] rounded-xl border px-4 py-3 text-left text-base font-semibold transition-colors ${
+                          selected
+                            ? 'border-[#2B4C7E] bg-[#2B4C7E] text-[#FCFBF7]'
+                            : 'border-[#E2DACB] bg-[#FAF8F3] text-[#3F3A34]'
+                        }`}
+                      >
+                        {WORK_TYPE_LABELS[option]}
+                      </button>
+                    );
+                  })}
+                </div>
+                {workType === 'fumetto' && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="first-book-pages-per-episode"
+                      className="block text-base font-semibold"
+                    >
+                      Quante tavole per episodio?
+                    </label>
+                    <input
+                      id="first-book-pages-per-episode"
+                      type="number"
+                      min={1}
+                      max={200}
+                      value={comicPagesPerEpisode}
+                      onChange={(event) =>
+                        setComicPagesPerEpisode(
+                          Math.max(1, Math.min(200, Number(event.target.value) || 1))
+                        )
+                      }
+                      disabled={isBusy}
+                      className="mt-1 min-h-[48px] w-32 rounded-xl border border-[#D8CFC0] bg-[#FAF8F3] px-4 py-2 text-base focus:border-[#2B4C7E] focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+              <div>
                 <h1 id="first-book-onboarding-title" className="font-serif text-2xl font-bold sm:text-3xl">
                   Prepariamo il tuo spazio
                 </h1>
@@ -352,7 +420,8 @@ export default function FirstBookOnboarding({
 
               <div className="space-y-2">
                 <label htmlFor="first-book-title" className="block text-base font-semibold">
-                  Titolo del libro <span className="font-normal text-[#756D63]">(facoltativo)</span>
+                  {workType === 'fumetto' ? 'Titolo del fumetto' : 'Titolo del libro'}{' '}
+                  <span className="font-normal text-[#756D63]">(facoltativo)</span>
                 </label>
                 <input
                   id="first-book-title"

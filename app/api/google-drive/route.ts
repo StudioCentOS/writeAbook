@@ -6,6 +6,8 @@ import {
   buildProjectExportText,
   getDisplayBookTitle,
 } from '@/lib/editorial';
+import { buildComicScriptHtml, buildComicScriptText } from '@/lib/comicScript';
+import { buildKdpComicManifest, serializeKdpComicManifest } from '@/lib/comicManifest';
 import {
   DRIVE_API_BASE,
   DRIVE_DEFAULT_FOLDER_NAME,
@@ -281,6 +283,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'sync_book') {
+      const isComic = state.registry.workType === 'fumetto';
       const bookTitle = getDisplayBookTitle(state.registry.bookWorkingTitle);
       const folderName = getDriveBookFolderName(state.registry.bookWorkingTitle);
       const { folder } = await ensureDriveFolder(
@@ -293,7 +296,9 @@ export async function POST(req: NextRequest) {
       const filenames = buildDriveBookFilenames(bookTitle);
 
       // 1. Upload/update native editable Google Doc converted from KDP HTML
-      const printableHtml = buildPrintableBookHtml(state);
+      const printableHtml = isComic
+        ? buildComicScriptHtml(state)
+        : buildPrintableBookHtml(state);
       const docFile = await upsertMultipartDriveFile({
         accessToken,
         folderId: folder.id,
@@ -304,21 +309,56 @@ export async function POST(req: NextRequest) {
         content: printableHtml,
       });
 
-      // 2. Export the Google Doc via Google Drive as real PDF and save PDF in folder
+      // 2. Export the Google Doc via Google Drive as real PDF and save PDF in folder.
+      // For comics the print PDF comes from the Rust builder and the exported package,
+      // so the Google Doc stays the editable script and no fake print PDF is created.
       let pdfFile: DriveSyncedFileSummary | undefined;
-      try {
-        const pdfBuffer = await exportGoogleDocAsPdfBuffer(accessToken, docFile.id);
-        pdfFile = await upsertMultipartDriveFile({
+      if (!isComic) {
+        try {
+          const pdfBuffer = await exportGoogleDocAsPdfBuffer(accessToken, docFile.id);
+          pdfFile = await upsertMultipartDriveFile({
+            accessToken,
+            folderId: folder.id,
+            existingFiles,
+            fileName: filenames.pdfName,
+            targetMimeType: 'application/pdf',
+            sourceContentType: 'application/pdf',
+            content: pdfBuffer,
+          });
+        } catch (pdfErr) {
+          console.warn('Avviso esportazione PDF da Google Doc:', pdfErr);
+        }
+      }
+
+      let manifestFile: DriveSyncedFileSummary | undefined;
+      if (isComic) {
+        const manifest = buildKdpComicManifest({
+          registry: {
+            workType: 'fumetto',
+            bookWorkingTitle: state.registry.bookWorkingTitle,
+            bookSubtitle: state.registry.bookSubtitle,
+            authorName: state.registry.authorName,
+            seriesName: state.registry.seriesName,
+            volumeNumber: state.registry.volumeNumber,
+            comicSpec: state.registry.comicSpec,
+          },
+          chapters: state.chapters.map((chapter) => ({
+            id: chapter.id,
+            order: chapter.order,
+            title: chapter.title,
+            summary: chapter.summary,
+          })),
+          pages: state.pages,
+        });
+        manifestFile = await upsertMultipartDriveFile({
           accessToken,
           folderId: folder.id,
           existingFiles,
-          fileName: filenames.pdfName,
-          targetMimeType: 'application/pdf',
-          sourceContentType: 'application/pdf',
-          content: pdfBuffer,
+          fileName: 'kdp-manifest.v1.json',
+          targetMimeType: 'application/json',
+          sourceContentType: 'application/json; charset=UTF-8',
+          content: serializeKdpComicManifest(manifest),
         });
-      } catch (pdfErr) {
-        console.warn('Avviso esportazione PDF da Google Doc:', pdfErr);
       }
 
       // 3. Upload/update 1600x2400 Cover PNG if provided
@@ -342,7 +382,9 @@ export async function POST(req: NextRequest) {
       }
 
       // 4. Upload/update complete plain text backup
-      const fullText = buildProjectExportText(state, 'txt');
+      const fullText = isComic
+        ? buildComicScriptText(state)
+        : buildProjectExportText(state, 'txt');
       const txtFile = await upsertMultipartDriveFile({
         accessToken,
         folderId: folder.id,
@@ -361,6 +403,7 @@ export async function POST(req: NextRequest) {
         pdfFile,
         coverFile,
         txtFile,
+        manifestFile,
       });
     }
 

@@ -7,6 +7,12 @@ import {
   type InterviewPhaseId,
   type ProjectState,
 } from '../editorial';
+import {
+  getWorkType,
+  normalizeComicPages,
+  normalizeComicSpec,
+  type ComicPage,
+} from '../comicModel';
 import type { FirebaseIdentity } from './firebaseIdentity';
 
 type FirestoreRestDocument = {
@@ -235,6 +241,20 @@ function mapChapter(id: string, raw: Record<string, unknown>, now: string): Book
   };
 }
 
+export function mapComicPageDocument(
+  id: string,
+  raw: Record<string, unknown>,
+  now: string
+): ComicPage | null {
+  const page = normalizeComicPages([{ ...raw, id }])[0];
+  if (!page) return null;
+  return {
+    ...page,
+    createdAt: asIsoDate(raw.createdAt, page.createdAt || now),
+    updatedAt: asIsoDate(raw.updatedAt, page.updatedAt || now),
+  };
+}
+
 function mapIdea(id: string, raw: Record<string, unknown>, now: string): IdeaNote {
   return {
     id,
@@ -295,10 +315,11 @@ export async function loadBookProjectState(
   }
 
   const parentPath = baseUrl + '/books/' + encodeURIComponent(bookId);
-  const [chapterDocs, sourceDocs, messageDocs] = await Promise.all([
+  const [chapterDocs, sourceDocs, messageDocs, pageDocs] = await Promise.all([
     listCollection(parentPath, 'chapters', idToken),
     listCollection(parentPath, 'sources', idToken),
     listCollection(parentPath, 'messages', idToken),
+    listCollection(parentPath, 'pages', idToken),
   ]);
 
   const now = new Date().toISOString();
@@ -322,6 +343,9 @@ export async function loadBookProjectState(
     chapters: chapterDocs
       .map((item) => mapChapter(item.id, item.data, now))
       .sort((a, b) => a.order - b.order),
+    pages: pageDocs
+      .map((item) => mapComicPageDocument(item.id, item.data, now))
+      .filter((item): item is ComicPage => item !== null),
     ideas: sourceDocs.map((item) => mapIdea(item.id, item.data, now)),
     messages: messageDocs
       .map((item) => mapMessage(item.id, item.data, now))
@@ -330,6 +354,8 @@ export async function loadBookProjectState(
     drafts: [],
     registry: {
       ...base.registry,
+      workType: getWorkType(metadata.workType),
+      comicSpec: normalizeComicSpec(metadata.comicSpec),
       authorName: asString(metadata.authorName),
       bookWorkingTitle: asString(metadata.bookWorkingTitle, 'Nuovo Libro'),
       bookSubtitle: asString(metadata.bookSubtitle),

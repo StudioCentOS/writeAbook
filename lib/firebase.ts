@@ -55,6 +55,13 @@ import {
   formatFirestoreSyncErrorItalian,
   normalizeLoginEmail,
 } from './authHelpers';
+import {
+  normalizeComicPages,
+  normalizeComicSpec,
+  type ComicPage,
+  type ComicSpec,
+  type WorkType,
+} from './comicModel';
 
 export {
   DEFAULT_LOGIN_EMAIL_DOMAIN,
@@ -387,6 +394,8 @@ export interface BookProjectDocData {
   ownerId: string;
   ownerEmail: string;
   collaboratorEmails: string[];
+  workType?: WorkType;
+  comicSpec?: ComicSpec;
   authorName: string;
   currentPhase: number;
   completedPhases: number[];
@@ -428,6 +437,8 @@ export function buildBookMetadataPayload(
 ): Record<string, unknown> {
   const reg = state.registry;
   const payload: Record<string, unknown> = {
+    workType: reg.workType === 'fumetto' ? 'fumetto' : 'libro',
+    comicSpec: normalizeComicSpec(reg.comicSpec),
     authorName: clampString(reg.authorName, 120),
     currentPhase: Math.max(1, Math.min(7, Number(state.currentPhase) || 1)),
     completedPhases: state.completedPhases
@@ -478,6 +489,114 @@ export function buildBookMetadataPayload(
   return payload;
 }
 
+function comicPageDocPayload(
+  bookId: string,
+  ownerId: string,
+  page: ComicPage
+): Record<string, unknown> {
+  const clamp = (value: unknown, min: number, max: number, fallback: number): number => {
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed)) return fallback;
+    return Math.min(max, Math.max(min, parsed));
+  };
+  const unit = (value: unknown): number => clamp(value, 0, 1, 0.5);
+
+  return {
+    bookId,
+    ownerId,
+    chapterId: clampString(page.chapterId, 128),
+    order: Math.round(clamp(page.order, 1, 500, 1)),
+    title: clampString(page.title, 200),
+    imageAssetId: clampString(page.imageAssetId, 128),
+    imageWidthPx: Math.round(clamp(page.imageWidthPx, 0, 30000, 0)),
+    imageHeightPx: Math.round(clamp(page.imageHeightPx, 0, 30000, 0)),
+    imageSha256: clampString(page.imageSha256, 64),
+    status: page.status,
+    balloons: page.balloons.slice(0, 40).map((balloon) => ({
+      id: clampString(balloon.id, 128),
+      speaker: clampString(balloon.speaker, 80),
+      text: clampString(balloon.text, 600),
+      x: unit(balloon.x),
+      y: unit(balloon.y),
+      width: clamp(balloon.width, 0.05, 0.9, 0.3),
+      height: clamp(balloon.height, 0.03, 0.6, 0.12),
+      style: balloon.style,
+      tail: balloon.tail,
+    })),
+    captions: page.captions.slice(0, 10).map((caption) => ({
+      id: clampString(caption.id, 128),
+      text: clampString(caption.text, 300),
+      position: caption.position,
+    })),
+    sfx: page.sfx.slice(0, 20).map((effect) => ({
+      id: clampString(effect.id, 128),
+      text: clampString(effect.text, 80),
+      x: unit(effect.x),
+      y: unit(effect.y),
+      rotation: clamp(effect.rotation, -45, 45, 0),
+    })),
+  };
+}
+
+export async function loadComicPagesFromFirestore(bookId: string): Promise<ComicPage[]> {
+  const path = `books/${bookId}/pages`;
+  try {
+    const snapshot = await getDocs(collection(db, 'books', bookId, 'pages'));
+    return normalizeComicPages(
+      snapshot.docs.map((entry) => ({ id: entry.id, ...entry.data() }))
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
+export async function upsertComicPageToFirestore(
+  bookId: string,
+  user: User,
+  page: ComicPage
+): Promise<void> {
+  const pageId = sanitizeFirestoreId(page.id, 'page');
+  const path = `books/${bookId}/pages/${pageId}`;
+  const ref = doc(db, 'books', bookId, 'pages', pageId);
+
+  try {
+    const snap = await getDoc(ref);
+    const payload = comicPageDocPayload(
+      bookId,
+      sanitizeFirestoreId(user.uid),
+      page
+    );
+    if (!snap.exists()) {
+      await setDoc(ref, {
+        ...payload,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+    await updateDoc(ref, {
+      ...payload,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteComicPageFromFirestore(
+  bookId: string,
+  pageId: string
+): Promise<void> {
+  const safePageId = sanitizeFirestoreId(pageId, 'page');
+  const path = `books/${bookId}/pages/${safePageId}`;
+  try {
+    await deleteDoc(doc(db, 'books', bookId, 'pages', safePageId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export interface FoundBookRecord {
   bookId: string;
   isOwner: boolean;
@@ -525,6 +644,15 @@ async function seedBookSubcollectionsBatch(
       content: clampString(idea.content || '-', 15000) || '-',
       category: idea.category,
       factType: idea.factType,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  for (const page of state.pages.slice(0, 100)) {
+    const pageId = sanitizeFirestoreId(page.id, 'page');
+    batch.set(doc(db, 'books', bookId, 'pages', pageId), {
+      ...comicPageDocPayload(bookId, safeOwnerId, page),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -613,7 +741,8 @@ export async function createBookInFirestore(
   const hasSubItems =
     stateToSave.chapters.length > 0 ||
     stateToSave.ideas.length > 0 ||
-    stateToSave.messages.length > 0;
+    stateToSave.messages.length > 0 ||
+    stateToSave.pages.length > 0;
   if (hasSubItems) {
     const subBatch = writeBatch(db);
     await seedBookSubcollectionsBatch(subBatch, targetBookId, user.uid, stateToSave);
@@ -638,10 +767,11 @@ export async function hydrateBookFromFirestore(
 ): Promise<ProjectState> {
   const base = fallbackState ?? createInitialProjectState({ id: bookId });
 
-  const [chSnap, srcSnap, msgSnap] = await Promise.all([
+  const [chSnap, srcSnap, msgSnap, pageSnap] = await Promise.all([
     getDocs(query(collection(db, 'books', bookId, 'chapters'), orderBy('order', 'asc'))),
     getDocs(query(collection(db, 'books', bookId, 'sources'), orderBy('createdAt', 'desc'))),
     getDocs(query(collection(db, 'books', bookId, 'messages'), orderBy('createdAt', 'asc'))),
+    getDocs(collection(db, 'books', bookId, 'pages')),
   ]);
 
   const chapters: BookChapter[] = chSnap.docs.map((d) => {
@@ -684,7 +814,11 @@ export async function hydrateBookFromFirestore(
     };
   });
 
-  return mapBookDocToProjectState(bookId, meta, chapters, ideas, messages, base);
+  const pages = normalizeComicPages(
+    pageSnap.docs.map((entry) => ({ id: entry.id, ...entry.data() }))
+  );
+
+  return mapBookDocToProjectState(bookId, meta, chapters, ideas, messages, base, pages);
 }
 
 export async function listBooksForUser(user: User): Promise<CloudBookEntry[]> {
@@ -798,10 +932,11 @@ export async function deleteBookInFirestore(bookId: string): Promise<void> {
   const safeBookId = sanitizeFirestoreId(bookId, 'book');
   const path = `books/${safeBookId}`;
   try {
-    const [chaptersSnap, sourcesSnap, messagesSnap] = await Promise.all([
+    const [chaptersSnap, sourcesSnap, messagesSnap, pagesSnap] = await Promise.all([
       getDocs(collection(db, 'books', safeBookId, 'chapters')),
       getDocs(collection(db, 'books', safeBookId, 'sources')),
       getDocs(collection(db, 'books', safeBookId, 'messages')),
+      getDocs(collection(db, 'books', safeBookId, 'pages')),
     ]);
 
     // Approved chapters must transition to revisione before deletion under Firestore rules
@@ -820,6 +955,7 @@ export async function deleteBookInFirestore(bookId: string): Promise<void> {
       ...chaptersSnap.docs.map((d) => d.ref),
       ...sourcesSnap.docs.map((d) => d.ref),
       ...messagesSnap.docs.map((d) => d.ref),
+      ...pagesSnap.docs.map((d) => d.ref),
     ];
 
     for (let i = 0; i < refsToDelete.length; i += 400) {
@@ -1015,10 +1151,11 @@ export async function resetBookInFirestore(
 ): Promise<void> {
   const path = `books/${bookId}`;
   try {
-    const [chaptersSnap, sourcesSnap, messagesSnap] = await Promise.all([
+    const [chaptersSnap, sourcesSnap, messagesSnap, pagesSnap] = await Promise.all([
       getDocs(collection(db, 'books', bookId, 'chapters')),
       getDocs(collection(db, 'books', bookId, 'sources')),
       getDocs(collection(db, 'books', bookId, 'messages')),
+      getDocs(collection(db, 'books', bookId, 'pages')),
     ]);
 
     for (const chDoc of chaptersSnap.docs) {
@@ -1036,6 +1173,7 @@ export async function resetBookInFirestore(
       ...chaptersSnap.docs.map((d) => d.ref),
       ...sourcesSnap.docs.map((d) => d.ref),
       ...messagesSnap.docs.map((d) => d.ref),
+      ...pagesSnap.docs.map((d) => d.ref),
     ];
 
     for (let i = 0; i < refsToDelete.length; i += 400) {
@@ -1087,7 +1225,8 @@ export function mapBookDocToProjectState(
   chapters: BookChapter[],
   ideas: IdeaNote[],
   messages: ChatMessage[],
-  prevLocalState: ProjectState
+  prevLocalState: ProjectState,
+  pages: ComicPage[] = prevLocalState.pages
 ): ProjectState {
   const validPhase =
     raw.currentPhase >= 1 && raw.currentPhase <= 7
@@ -1120,10 +1259,15 @@ export function mapBookDocToProjectState(
     currentPhase: validPhase,
     completedPhases,
     chapters: [...chapters].sort((a, b) => a.order - b.order),
+    pages,
     ideas,
     messages: mappedMessages,
     registry: {
       ...prevLocalState.registry,
+      workType: raw.workType === 'fumetto' ? 'fumetto' : prevLocalState.registry.workType,
+      comicSpec: raw.comicSpec
+        ? normalizeComicSpec(raw.comicSpec)
+        : prevLocalState.registry.comicSpec,
       authorName: raw.authorName ?? '',
       bookWorkingTitle: raw.bookWorkingTitle || prevLocalState.registry.bookWorkingTitle,
       bookSubtitle: raw.bookSubtitle || '',

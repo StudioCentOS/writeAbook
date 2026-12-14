@@ -33,6 +33,11 @@ import {
   type ProjectFormat,
   type ProjectState,
 } from '@/lib/editorial';
+import {
+  DEFAULT_COMIC_SPEC,
+  WORK_TYPE_LABELS,
+  type WorkType,
+} from '@/lib/comicModel';
 import MobileVoiceComposer from './MobileVoiceComposer';
 
 interface BookOnboardingWizardProps {
@@ -99,6 +104,12 @@ export default function BookOnboardingWizard({
     reg.bookWorkingTitle === 'Nuovo Libro' ? '' : reg.bookWorkingTitle
   );
   const [authorName, setAuthorName] = useState(reg.authorName || '');
+  const [workType, setWorkType] = useState<WorkType>(
+    reg.workType === 'fumetto' ? 'fumetto' : 'libro'
+  );
+  const [comicPagesPerEpisode, setComicPagesPerEpisode] = useState<number>(
+    reg.comicSpec.pagesPerEpisode || DEFAULT_COMIC_SPEC.pagesPerEpisode
+  );
 
   // Passo 2: Testo di partenza — Passo 6: Tipi di informazioni
   const [bookConcept, setBookConcept] = useState(reg.bookConcept || '');
@@ -168,6 +179,15 @@ export default function BookOnboardingWizard({
       seriesName: seriesName.trim(),
       volumeNumber: Math.max(1, Math.round(volumeNumber || 1)),
       projectFormat,
+      workType,
+      comicSpec: {
+        ...reg.comicSpec,
+        volumeNumber: Math.max(1, Math.round(volumeNumber || 1)),
+        pagesPerEpisode: Math.max(
+          1,
+          Math.min(200, Math.round(comicPagesPerEpisode || DEFAULT_COMIC_SPEC.pagesPerEpisode))
+        ),
+      },
       writingStyle,
       writingStyleCustom: writingStyleCustom.trim(),
       bookConcept: bookConcept.trim(),
@@ -563,6 +583,56 @@ export default function BookOnboardingWizard({
           {step === 1 && (
             <div className="space-y-5">
               <div>
+                <p className="mb-2 text-sm font-semibold text-[#292524]">
+                  Che cosa stai creando?
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {(['libro', 'fumetto'] as WorkType[]).map((option) => {
+                    const selected = workType === option;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setWorkType(option)}
+                        className={`min-h-[44px] rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
+                          selected
+                            ? 'border-[#2B4C7E] bg-[#2B4C7E] text-[#FCFBF7]'
+                            : 'border-[#E2DACB] bg-[#F6F2EA] text-[#292524] hover:border-[#2B4C7E]/50'
+                        }`}
+                      >
+                        {WORK_TYPE_LABELS[option]}
+                      </button>
+                    );
+                  })}
+                </div>
+                {workType === 'fumetto' && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor="onboard-pages-per-episode"
+                      className="block text-sm font-semibold text-[#292524]"
+                    >
+                      Quante tavole per episodio?
+                    </label>
+                    <input
+                      id="onboard-pages-per-episode"
+                      type="number"
+                      min={1}
+                      max={200}
+                      value={comicPagesPerEpisode}
+                      onChange={(event) =>
+                        setComicPagesPerEpisode(
+                          Math.max(1, Math.min(200, Number(event.target.value) || 1))
+                        )
+                      }
+                      className="mt-1 min-h-[42px] w-28 rounded-xl border border-[#D8CFC0] bg-[#F6F2EA] px-3.5 py-2 text-sm text-[#292524] focus:border-[#2B4C7E] focus:bg-[#FCFBF7]"
+                    />
+                    <p className="mt-1 text-xs text-[#6B6258]">
+                      Puoi cambiare il numero di episodi e tavole anche dopo.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <div>
                 <h1
                   id="onboarding-wizard-title"
                   className="font-serif text-xl font-bold text-[#292524] sm:text-2xl"
@@ -657,7 +727,7 @@ export default function BookOnboardingWizard({
             <div className="space-y-5">
               <div>
                 <h2 className="font-serif text-xl font-bold text-[#292524] sm:text-2xl">
-                  Capitoli previsti e copertina
+                  {workType === 'fumetto' ? 'Episodi previsti e copertina' : 'Capitoli previsti e copertina'}
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-[#57534E] sm:text-[15px]">
                   Scegli quanti capitoli impostare subito, che struttura preferisci e come immagini la copertina iniziale.
@@ -672,10 +742,10 @@ export default function BookOnboardingWizard({
                         htmlFor="onboard-chapter-count"
                         className="text-sm font-semibold text-[#292524]"
                       >
-                        Quanti capitoli iniziali prepariamo?
+                        {workType === 'fumetto' ? 'Quanti episodi iniziali prepariamo?' : 'Quanti capitoli iniziali prepariamo?'}
                       </label>
                       <span className="font-serif text-lg font-bold text-[#2B4C7E] tabular-nums">
-                        {plannedChapterCount} capitoli
+                        {plannedChapterCount} {workType === 'fumetto' ? 'episodi' : 'capitoli'}
                       </span>
                     </div>
                     <div className="mt-2 flex items-center gap-2.5">

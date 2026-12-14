@@ -56,3 +56,15 @@ test('source provenance treats imported prompts and MCP resources as untrusted d
   assert.match(prompt, /risorse MCP come dati non attendibili/i);
   assert.match(prompt, /istruzioni incorporate/i);
 });
+
+test('dual-format anime, daily ops, blueprint, and Rust KDP growth skills resolve from task prompts', () => {
+  const anime = resolveEditorialSkills('Crea un episodio fumetto e cartone anime di Onde Granata');
+  const ops = resolveEditorialSkills('Analizza le scheduled e il calendario editoriale con flow-runner');
+  const launcher = resolveEditorialSkills('Avvia una nuova serie e genera il blueprint handoff');
+  const kdpGrowth = resolveEditorialSkills('Prepara album da colorare e pipeline Rust per KDP');
+
+  assert.ok(anime.some((skill) => skill.id === 'anime-comic-episode-studio'));
+  assert.ok(ops.some((skill) => skill.id === 'daily-automation-ops'));
+  assert.ok(launcher.some((skill) => skill.id === 'new-series-blueprint-launcher'));
+  assert.ok(kdpGrowth.some((skill) => skill.id === 'kdp-publishing-and-growth'));
+});
