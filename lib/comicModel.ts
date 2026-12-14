@@ -305,10 +305,27 @@ export function resequenceComicPages(pages: ComicPage[], chapterId: string): Com
   );
 }
 
-export function getComicPagePrintFileName(chapterOrder: number, pageOrder: number): string {
+export type ComicImageExtension = 'png' | 'jpg' | 'webp';
+
+const COMIC_IMAGE_EXTENSIONS: readonly ComicImageExtension[] = ['png', 'jpg', 'webp'];
+
+export function normalizeComicImageExtension(value: unknown): ComicImageExtension {
+  if (typeof value !== 'string') return 'png';
+  const clean = value.trim().toLowerCase();
+  if (clean === 'jpeg') return 'jpg';
+  return (COMIC_IMAGE_EXTENSIONS as readonly string[]).includes(clean)
+    ? (clean as ComicImageExtension)
+    : 'png';
+}
+
+export function getComicPagePrintFileName(
+  chapterOrder: number,
+  pageOrder: number,
+  extension: ComicImageExtension = 'png'
+): string {
   const episode = String(Math.max(1, chapterOrder)).padStart(2, '0');
   const page = String(Math.max(1, pageOrder)).padStart(3, '0');
-  return `pages/ep${episode}-p${page}.png`;
+  return `pages/ep${episode}-p${page}.${normalizeComicImageExtension(extension)}`;
 }
 
 export function getComicPagePixelDpi(page: Pick<ComicPage, 'imageWidthPx' | 'imageHeightPx'>): number {

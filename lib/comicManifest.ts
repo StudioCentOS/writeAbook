@@ -3,8 +3,10 @@ import {
   estimateComicPrintPages,
   getComicPagePixelDpi,
   getComicPagePrintFileName,
+  normalizeComicImageExtension,
   normalizeComicPages,
   normalizeComicSpec,
+  type ComicImageExtension,
   type ComicPage,
   type ComicSpec,
 } from './comicModel';
@@ -38,6 +40,7 @@ export interface KdpManifestPage {
   pageOrder: number;
   title: string;
   image: string;
+  imageExtension: ComicImageExtension;
   imageWidthPx: number;
   imageHeightPx: number;
   imageSha256: string;
@@ -102,6 +105,7 @@ export interface BuildKdpComicManifestOptions {
   pages: ComicPage[];
   generatedAt?: string;
   language?: string;
+  imageExtensions?: Record<string, ComicImageExtension | string>;
 }
 
 const FALLBACK_TITLE = 'Nuovo Fumetto';
@@ -140,7 +144,10 @@ export function buildKdpComicManifest(
   const usedImages = new Map<string, string>();
   const manifestPages: KdpManifestPage[] = ordered.map(({ page, chapter }) => {
     const episodeOrder = chapter?.order ?? 9999;
-    const image = getComicPagePrintFileName(episodeOrder, page.order);
+    const imageExtension = normalizeComicImageExtension(
+      options.imageExtensions?.[page.id]
+    );
+    const image = getComicPagePrintFileName(episodeOrder, page.order, imageExtension);
     if (usedImages.has(image)) {
       warnings.push(
         `La tavola «${page.title || page.id}» ha lo stesso nome file di un'altra tavola (${image}).`
@@ -159,6 +166,7 @@ export function buildKdpComicManifest(
       pageOrder: page.order,
       title: page.title,
       image,
+      imageExtension,
       imageWidthPx: page.imageWidthPx,
       imageHeightPx: page.imageHeightPx,
       imageSha256: page.imageSha256,
