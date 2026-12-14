@@ -36,6 +36,17 @@ test('formatFirebaseAuthErrorItalian returns clear Italian guidance for common a
     formatFirebaseAuthErrorItalian({ code: 'auth/too-many-requests' }),
     /Troppi tentativi/i
   );
+  assert.match(
+    formatFirebaseAuthErrorItalian({ code: 'auth/unauthorized-domain' }),
+    /Domini autorizzati/i
+  );
+  assert.match(
+    formatFirebaseAuthErrorItalian({
+      code: '',
+      message: 'The current domain is not authorized for OAuth operations.',
+    }),
+    /Domini autorizzati/i
+  );
 });
 
 test('formatFirestoreSyncErrorItalian converts raw JSON FirestoreErrorInfo into readable Italian', () => {

@@ -15,6 +15,10 @@ export function formatFirebaseAuthErrorItalian(error: unknown): string {
       ? String((error as { code?: unknown }).code || '')
       : '';
   const msg = error instanceof Error ? error.message : String(error ?? '');
+  const rawMsg =
+    typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message?: unknown }).message ?? '')
+      : '';
 
   if (
     code === 'auth/invalid-credential' ||
@@ -50,6 +54,15 @@ export function formatFirebaseAuthErrorItalian(error: unknown): string {
   }
   if (code === 'auth/user-disabled') {
     return 'Questo account è stato temporaneamente disabilitato.';
+  }
+  if (
+    code === 'auth/unauthorized-domain' ||
+    msg.includes('unauthorized-domain') ||
+    rawMsg.includes('unauthorized-domain') ||
+    msg.includes('not authorized for OAuth operations') ||
+    rawMsg.includes('not authorized for OAuth operations')
+  ) {
+    return 'L’accesso con Google non è attivo su questo indirizzo web. Nella console Firebase, sezione Autenticazione → Impostazioni → Domini autorizzati, aggiungi il dominio del sito (per esempio writebook.studiocentos.com). L’accesso con email e password funziona subito.';
   }
   return 'Impossibile completare l’accesso in questo momento. Riprova tra qualche secondo.';
 }

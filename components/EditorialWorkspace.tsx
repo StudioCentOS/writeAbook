@@ -1688,8 +1688,14 @@ export default function EditorialWorkspace() {
       await signInWithGoogleForSync();
       setHasGoogleToken(Boolean(getGoogleWorkspaceAccessToken()));
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
       setSyncError(
-        'Accesso con Google annullato o non riuscito. Riprova tra qualche secondo.'
+        code === 'auth/unauthorized-domain'
+          ? 'L’accesso con Google non è attivo su questo dominio: aggiungilo ai domini autorizzati nella console Firebase. Con email e password puoi entrare subito.'
+          : 'Accesso con Google annullato o non riuscito. Riprova tra qualche secondo.'
       );
       setIsSyncingAuth(false);
       throw err;
