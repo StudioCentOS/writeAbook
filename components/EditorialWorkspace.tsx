@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
+  BookImage,
   BookOpen,
   Download,
   Lightbulb,
@@ -56,6 +57,7 @@ import {
   clearMessagesInFirestore,
   db,
   deleteChapterFromFirestore,
+  deleteComicPageFromFirestore,
   deleteMessageFromFirestore,
   deleteSourceFromFirestore,
   findOrCreateBookForUser,
@@ -73,6 +75,7 @@ import {
   testConnection,
   timestampToIso,
   upsertChapterToFirestore,
+  upsertComicPageToFirestore,
   upsertSourceToFirestore,
   type BookProjectDocData,
 } from '@/lib/firebase';
@@ -92,6 +95,8 @@ import {
 } from '@/lib/coverStorage';
 import { type LinkedGoogleDriveInfo } from '@/lib/googleDrive';
 import { type NotebookLmNotebookSummary } from '@/lib/notebooklmMcp';
+import type { ComicPage } from '@/lib/comicModel';
+import { normalizeComicPages } from '@/lib/comicModel';
 import {
   materializeImportedSources,
   mergeProposedChaptersFromImport,
@@ -121,8 +126,9 @@ import OfflineIndicator from './OfflineIndicator';
 import PhotoMemoryModal, { type PhotoSavePayload } from './PhotoMemoryModal';
 import BrandSpikeMark from './BrandSpikeMark';
 import FirstBookOnboarding from './FirstBookOnboarding';
+import ComicStudioView from './ComicStudioView';
 
-type MainTab = 'talk' | 'ideas' | 'book' | 'save';
+type MainTab = 'talk' | 'ideas' | 'book' | 'comic' | 'save';
 
 const STORAGE_KEY = 'enrico_caputo_laboratorio_editoriale_v1';
 const MOTIF_STORAGE_KEY = 'enrico_caputo_cover_motif_v1';
@@ -495,23 +501,13 @@ export default function EditorialWorkspace() {
     return () => unsub();
   }, []);
 
-  useEffect(() => {
-    if (
-      firebaseUser &&
-      bookId &&
-      isBookOwner &&
-      isBookDataReady &&
-      !projectState.registry.onboardingCompleted
-    ) {
-      setIsFirstBookOnboardingOpen(true);
-    }
-  }, [
-    firebaseUser,
-    bookId,
-    isBookOwner,
-    isBookDataReady,
-    projectState.registry.onboardingCompleted,
-  ]);
+  const shouldAutoOpenOnboarding =
+    Boolean(firebaseUser) &&
+    Boolean(bookId) &&
+    isBookOwner &&
+    isBookDataReady &&
+    !projectState.registry.onboardingCompleted;
+  const showFirstBookOnboarding = isFirstBookOnboardingOpen || shouldAutoOpenOnboarding;
 
   // Real-time Firestore sync listeners
   useEffect(() => {
@@ -521,9 +517,11 @@ export default function EditorialWorkspace() {
     let latestChapters: BookChapter[] = [];
     let latestIdeas: IdeaNote[] = [];
     let latestMessages: ChatMessage[] = [];
+    let latestPages: ComicPage[] = [];
     let hasChaptersSnap = false;
     let hasIdeasSnap = false;
     let hasMessagesSnap = false;
+    let hasPagesSnap = false;
 
     const applySnapshotMerge = () => {
       if (!latestBookDoc) return;
@@ -535,7 +533,8 @@ export default function EditorialWorkspace() {
           hasChaptersSnap ? latestChapters : prev.chapters,
           hasIdeasSnap ? latestIdeas : prev.ideas,
           hasMessagesSnap && latestMessages.length > 0 ? latestMessages : prev.messages,
-          prev
+          prev,
+          hasPagesSnap ? latestPages : prev.pages
         )
       );
     };
@@ -634,11 +633,25 @@ export default function EditorialWorkspace() {
       onSnapErr
     );
 
+    const unsubPages = onSnapshot(
+      collection(db, 'books', bookId, 'pages'),
+      (snap) => {
+        hasPagesSnap = true;
+        latestPages = normalizeComicPages(
+          snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        );
+        applySnapshotMerge();
+        markBookDataReady();
+      },
+      onSnapErr
+    );
+
     return () => {
       unsubBook();
       unsubChapters();
       unsubSources();
       unsubMessages();
+      unsubPages();
     };
   }, [firebaseUser, bookId]);
 
@@ -966,6 +979,85 @@ export default function EditorialWorkspace() {
     selectTab('book');
     await syncEngineChangesToCloud(projectState, merged, []);
   };
+
+  const comicSaveTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+  useEffect(() => {
+    const timers = comicSaveTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
+  const persistComicPage = useCallback(
+    (page: ComicPage) => {
+      if (!firebaseUser || !bookId) return;
+      const timers = comicSaveTimersRef.current;
+      const existing = timers.get(page.id);
+      if (existing) clearTimeout(existing);
+      timers.set(
+        page.id,
+        setTimeout(() => {
+          timers.delete(page.id);
+          void upsertComicPageToFirestore(bookId, firebaseUser, page).catch(() => {
+            setErrorMessage('Non sono riuscito a salvare la tavola. Controlla la connessione.');
+          });
+        }, 900)
+      );
+    },
+    [firebaseUser, bookId]
+  );
+
+  const handleSaveComicPage = useCallback(
+    (page: ComicPage) => {
+      setProjectState((prev) => {
+        const exists = prev.pages.some((item) => item.id === page.id);
+        return {
+          ...prev,
+          pages: exists
+            ? prev.pages.map((item) => (item.id === page.id ? page : item))
+            : [...prev.pages, page],
+        };
+      });
+      persistComicPage(page);
+    },
+    [persistComicPage]
+  );
+
+  const handleDeleteComicPage = useCallback(
+    (pageId: string) => {
+      const timer = comicSaveTimersRef.current.get(pageId);
+      if (timer) {
+        clearTimeout(timer);
+        comicSaveTimersRef.current.delete(pageId);
+      }
+      setProjectState((prev) => ({
+        ...prev,
+        pages: prev.pages.filter((page) => page.id !== pageId),
+      }));
+      if (firebaseUser && bookId) {
+        void deleteComicPageFromFirestore(bookId, pageId);
+      }
+    },
+    [firebaseUser, bookId]
+  );
+
+  const handleCreateComicEpisode = useCallback(
+    (title: string) => {
+      const { nextState, createdChapter } = createManualBookChapter(projectState, {
+        title,
+        content: '',
+      });
+      setProjectState(nextState);
+      if (firebaseUser && bookId) {
+        void upsertChapterToFirestore(bookId, firebaseUser, createdChapter).catch(() => {
+          setErrorMessage('Non sono riuscito a salvare l’episodio. Controlla la connessione.');
+        });
+      }
+    },
+    [projectState, firebaseUser, bookId]
+  );
 
   const handleCreateManualChapter = async (title: string, content: string) => {
     const { nextState, createdChapter } = createManualBookChapter(projectState, {
@@ -2395,7 +2487,7 @@ export default function EditorialWorkspace() {
 
   return (
     <div className="min-h-[100dvh] bg-[#FAF9F5] pb-[calc(72px+env(safe-area-inset-bottom))] text-[#141413] md:pb-12">
-      {isFirstBookOnboardingOpen && isBookDataReady && isBookOwner && bookId && (
+      {showFirstBookOnboarding && isBookDataReady && isBookOwner && bookId && (
         <FirstBookOnboarding
           initialState={projectState}
           accountDisplayName={firebaseUser?.displayName}
@@ -2456,6 +2548,19 @@ export default function EditorialWorkspace() {
             >
               Il Mio Libro {chaptersCount > 0 ? `(${chaptersCount})` : ''}
             </button>
+            {projectState.registry.workType === 'fumetto' && (
+              <button
+                type="button"
+                onClick={() => selectTab('comic')}
+                className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+                  activeTab === 'comic'
+                    ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                    : 'hover:text-[#141413]'
+                }`}
+              >
+                Studio fumetto {projectState.pages.length > 0 ? `(${projectState.pages.length})` : ''}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => selectTab('save')}
@@ -2688,6 +2793,24 @@ export default function EditorialWorkspace() {
             </motion.div>
           )}
 
+          {activeTab === 'comic' && projectState.registry.workType === 'fumetto' && (
+            <motion.div
+              key="comic"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.15 }}
+            >
+              <ComicStudioView
+                state={projectState}
+                ownerId={firebaseUser?.uid ?? ''}
+                onSavePage={handleSaveComicPage}
+                onDeletePage={handleDeleteComicPage}
+                onCreateEpisode={handleCreateComicEpisode}
+              />
+            </motion.div>
+          )}
+
           {activeTab === 'save' && (
             <motion.div
               key="save"
@@ -2698,6 +2821,7 @@ export default function EditorialWorkspace() {
               className="mx-auto max-w-4xl"
             >
               <SaveAndSyncView
+                key={projectState.id}
                 projectState={projectState}
                 coverDataUrl={resolveCoverArtworkDataUrl(coverAsset)}
                 userEmail={firebaseUser?.email ?? null}
@@ -2799,6 +2923,26 @@ export default function EditorialWorkspace() {
               Libro{chaptersCount > 0 ? ` (${chaptersCount})` : ''}
             </span>
           </button>
+
+          {projectState.registry.workType === 'fumetto' && (
+            <button
+              type="button"
+              onClick={() => selectTab('comic')}
+              className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+                activeTab === 'comic'
+                  ? 'bg-[#EFE9DE] text-[#141413]'
+                  : 'text-[#6C6A64]'
+              }`}
+            >
+              <BookImage
+                className={`h-5 w-5 shrink-0 ${activeTab === 'comic' ? 'text-[#CC785C]' : ''}`}
+                aria-hidden="true"
+              />
+              <span>
+                Tavole{projectState.pages.length > 0 ? ` (${projectState.pages.length})` : ''}
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

@@ -12,6 +12,10 @@ import {
   buildBookEpubBlob,
   buildMarkdownVaultZipBlob,
 } from '@/lib/bookExportFormats';
+import {
+  buildComicPrintPackageBlob,
+  getComicPackageFileName,
+} from '@/lib/comicExport';
 import { sanitizeDriveFilenamePart } from '@/lib/googleDrive';
 import { printHtmlDocumentSafely } from '@/lib/printBook';
 
@@ -31,7 +35,9 @@ export default function ExportModal({
   const [format, setFormat] = useState<'txt' | 'md'>('txt');
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
-  const [downloadingExt, setDownloadingExt] = useState<'docx' | 'epub' | 'zip' | null>(null);
+  const [downloadingExt, setDownloadingExt] = useState<
+    'docx' | 'epub' | 'zip' | 'comic' | null
+  >(null);
 
   if (!isOpen) return null;
 
@@ -94,6 +100,29 @@ export default function ExportModal({
       URL.revokeObjectURL(url);
     } catch {
       setCopyError(`Impossibile preparare il file .${ext} in questo momento.`);
+    } finally {
+      setDownloadingExt(null);
+    }
+  };
+
+  const handleDownloadComicPackage = async () => {
+    setDownloadingExt('comic');
+    setCopyError(null);
+    try {
+      const blob = await buildComicPrintPackageBlob({ state: projectState });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = getComicPackageFileName(
+        projectState.registry.bookWorkingTitle,
+        projectState.registry.comicSpec.volumeNumber
+      );
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      setCopyError('Impossibile preparare il pacchetto di stampa del fumetto.');
     } finally {
       setDownloadingExt(null);
     }
@@ -258,6 +287,22 @@ export default function ExportModal({
               )}
               <span>Backup Vault (.zip)</span>
             </button>
+
+            {projectState.registry.workType === 'fumetto' && (
+              <button
+                type="button"
+                onClick={() => void handleDownloadComicPackage()}
+                disabled={downloadingExt !== null}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2B4C7E] px-3.5 py-1.5 text-sm font-medium text-white whitespace-nowrap shrink-0 hover:bg-[#22385E] disabled:opacity-50"
+              >
+                {downloadingExt === 'comic' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Pacchetto KDP fumetto</span>
+              </button>
+            )}
           </div>
         </div>
 
