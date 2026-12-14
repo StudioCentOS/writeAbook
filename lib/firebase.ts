@@ -73,7 +73,7 @@ export {
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const fallbackDbId =
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
-  'ai-studio-laboratorioedito-d23b7383-5d01-4e5d-8f9a-fbe6bca19ed8';
+  '(default)';
 export const db = getFirestore(app, fallbackDbId);
 export const auth = getAuth(app);
 

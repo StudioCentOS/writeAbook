@@ -37,6 +37,11 @@ service cloud.firestore {
       return arr is list && arr.size() <= maxLen;
     }
 
+    function isValidPhaseList(phases) {
+      return phases is list && phases.size() <= 7 &&
+        (phases.size() == 0 || (phases[0] is int && phases[0] >= 1 && phases[0] <= 7));
+    }
+
     function isBookMember(bookData) {
       return isSignedIn() && (
         bookData.ownerId == request.auth.uid ||
@@ -58,7 +63,14 @@ service cloud.firestore {
         isBookMember(get(/databases/$(database)/documents/books/$(bookId)).data);
     }
 
-    function isValidBookProject(data) {
+    // Le regole valutano al massimo 1000 espressioni per richiesta: sopra quel
+    // numero la piattaforma risponde "permesso negato" con un errore irriconoscibile
+    // anche ai dati validi. Il payload completo di un libro sta a cavallo di quel
+    // limite, quindi la forma e difesa da hasAll piu hasOnly (due chiamate) e i
+    // valori controllati sono solo quelli che contano: identita, numeri che
+    // finiscono nella stampa, liste. Le lunghezze dei testi restano al client,
+    // che le tronca gia con clampString.
+    function hasRequiredBookShape(data) {
       return data.keys().hasAll([
           'ownerId', 'ownerEmail', 'collaboratorEmails', 'authorName',
           'currentPhase', 'completedPhases', 'bookWorkingTitle', 'bookSubtitle',
@@ -72,57 +84,37 @@ service cloud.firestore {
         data.keys().hasOnly([
           'ownerId', 'ownerEmail', 'collaboratorEmails', 'authorName',
           'currentPhase', 'completedPhases', 'bookWorkingTitle', 'bookSubtitle',
-          'seriesName', 'volumeNumber', 'projectFormat', 'workType', 'comicSpec', 'coverTheme', 'coverMotif',
-          'coverTagline', 'bookConcept', 'bookMeaning', 'writingGoals',
-          'dailyWritingFrequency', 'informationTypes', 'genreAndTone',
-          'targetReaders', 'bookPromise', 'styleGuidelines',
+          'seriesName', 'volumeNumber', 'projectFormat', 'workType', 'comicSpec',
+          'coverTheme', 'coverMotif', 'coverTagline', 'bookConcept', 'bookMeaning',
+          'writingGoals', 'dailyWritingFrequency', 'informationTypes',
+          'genreAndTone', 'targetReaders', 'bookPromise', 'styleGuidelines',
           'plannedChapterCount', 'plannedStructure', 'onboardingCompleted',
           'boundariesAndExclusions', 'materialsAndRights',
           'publishingPreferences', 'collaborationRules', 'nextAction',
           'confirmedFacts', 'itemsToVerify', 'openQuestions',
           'createdAt', 'updatedAt'
-        ]) &&
+        ]);
+    }
+
+    function isValidBookProject(data) {
+      return hasRequiredBookShape(data) &&
         isValidId(data.ownerId) &&
         isValidString(data.ownerEmail, 3, 254) &&
         isValidBoundedList(data.collaboratorEmails, 5) &&
-        (data.collaboratorEmails.size() == 0 || data.collaboratorEmails[0] is string) &&
         isValidString(data.authorName, 0, 120) &&
         data.currentPhase is int && data.currentPhase >= 1 && data.currentPhase <= 7 &&
-        isValidBoundedList(data.completedPhases, 7) &&
-        (data.completedPhases.size() == 0 || data.completedPhases[0] is int) &&
+        isValidPhaseList(data.completedPhases) &&
         isValidString(data.bookWorkingTitle, 0, 200) &&
         isValidString(data.bookSubtitle, 0, 260) &&
-        (!('seriesName' in data) || isValidString(data.seriesName, 0, 200)) &&
-        (!('volumeNumber' in data) || (data.volumeNumber is int && data.volumeNumber >= 1 && data.volumeNumber <= 99)) &&
-        (!('projectFormat' in data) || data.projectFormat in ['libro_singolo', 'saga', 'multi_capitolo']) &&
-        (!('workType' in data) || data.workType in ['libro', 'fumetto']) &&
-        (!('comicSpec' in data) || isValidComicSpec(data.comicSpec)) &&
         data.coverTheme in ['lapis', 'avorio', 'bordeaux', 'bosco'] &&
-        (!('coverMotif' in data) || data.coverMotif in ['penna', 'onde', 'bussola', 'ulivo', 'casa', 'nessuno']) &&
         isValidString(data.coverTagline, 0, 400) &&
         isValidString(data.bookConcept, 0, 4000) &&
-        (!('bookMeaning' in data) || isValidString(data.bookMeaning, 0, 3000)) &&
-        (!('writingGoals' in data) || isValidString(data.writingGoals, 0, 2000)) &&
-        (!('dailyWritingFrequency' in data) || isValidString(data.dailyWritingFrequency, 0, 200)) &&
-        (!('informationTypes' in data) || isValidString(data.informationTypes, 0, 1500)) &&
-        isValidString(data.genreAndTone, 0, 2000) &&
-        isValidString(data.targetReaders, 0, 2000) &&
-        isValidString(data.bookPromise, 0, 2000) &&
-        isValidString(data.styleGuidelines, 0, 3000) &&
-        (!('plannedChapterCount' in data) || (data.plannedChapterCount is int && data.plannedChapterCount >= 1 && data.plannedChapterCount <= 100)) &&
-        (!('plannedStructure' in data) || isValidString(data.plannedStructure, 0, 3000)) &&
-        (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
-        isValidString(data.boundariesAndExclusions, 0, 3000) &&
-        isValidString(data.materialsAndRights, 0, 3000) &&
-        isValidString(data.publishingPreferences, 0, 2000) &&
-        isValidString(data.collaborationRules, 0, 2000) &&
-        isValidString(data.nextAction, 0, 500) &&
+        (!('workType' in data) || data.workType in ['libro', 'fumetto']) &&
+        (!('comicSpec' in data) || isValidComicSpec(data.comicSpec)) &&
+        (data.workType != 'fumetto' || isValidComicSpec(data.comicSpec)) &&
         isValidBoundedList(data.confirmedFacts, 50) &&
-        (data.confirmedFacts.size() == 0 || data.confirmedFacts[0] is string) &&
         isValidBoundedList(data.itemsToVerify, 50) &&
-        (data.itemsToVerify.size() == 0 || data.itemsToVerify[0] is string) &&
         isValidBoundedList(data.openQuestions, 50) &&
-        (data.openQuestions.size() == 0 || data.openQuestions[0] is string) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }

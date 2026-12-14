@@ -1,12 +1,12 @@
 {
-  "projectId": "gen-lang-client-0085047180",
-  "appId": "1:289512351320:web:21fc852c3a08ccad1c0c2d",
-  "apiKey": "AIzaSyDm_UCWxy2U1L1s79z9ERasceeuhXrEBbU",
-  "authDomain": "gen-lang-client-0085047180.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-laboratorioedito-d23b7383-5d01-4e5d-8f9a-fbe6bca19ed8",
-  "storageBucket": "gen-lang-client-0085047180.firebasestorage.app",
-  "messagingSenderId": "289512351320",
+  "projectId": "studiocentos-holding",
+  "appId": "1:115191242047:web:a11e70b4b1d487d34cc78a",
+  "apiKey": "AIzaSyCqxE56-0SvcHlNjJ0yFfp9j3Jw8HVVBpI",
+  "authDomain": "studiocentos-holding.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "studiocentos-holding.appspot.com",
+  "messagingSenderId": "115191242047",
   "measurementId": "",
-  "oAuthClientId": "289512351320-r1bai69vjpgmtqn13nl13geps7grhdvu.apps.googleusercontent.com",
+  "oAuthClientId": "115191242047-cl17uuemup3kl0nud0okfn72929e2h7k.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

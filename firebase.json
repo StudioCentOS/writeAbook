@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-laboratorioedito-d23b7383-5d01-4e5d-8f9a-fbe6bca19ed8",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ]
