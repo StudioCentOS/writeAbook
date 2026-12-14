@@ -1,0 +1,26 @@
+name: writeAbook
+
+x-logging: &registri
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "3"
+
+services:
+  app:
+    image: writebook:${WRITEBOOK_TAG:?manca la revisione}
+    container_name: writebook-app
+    restart: unless-stopped
+    env_file: ${ENV_DIR:-/etc/writeAbook}/app.env
+    ports:
+      - "127.0.0.1:${APP_PORT:-4070}:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    pids_limit: 256
+    logging: *registri
