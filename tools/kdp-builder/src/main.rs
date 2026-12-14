@@ -70,7 +70,34 @@ struct DialogueEntry {
 struct Manifest {
     spec: ManifestSpec,
     #[serde(default)]
+    metadata: Option<ManifestMetadata>,
+    #[serde(default)]
     pages: Vec<ManifestPage>,
+}
+
+#[derive(Deserialize, Default, Clone)]
+struct ManifestMetadata {
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    subtitle: String,
+    #[serde(default)]
+    author: String,
+    #[serde(default, rename = "seriesName")]
+    series_name: String,
+    #[serde(default, rename = "volumeNumber")]
+    volume_number: u32,
+}
+
+impl ManifestMetadata {
+    fn display_title(&self) -> String {
+        let title = self.title.trim();
+        if title.is_empty() {
+            "Fumetto".to_string()
+        } else {
+            title.to_string()
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -190,7 +217,7 @@ fn images_from_dir(input_dir: &Path) -> Result<Vec<PathBuf>> {
 fn jobs_from_manifest(
     input_dir: &Path,
     manifest_path: &Path,
-) -> Result<(ManifestSpec, Vec<PageJob>)> {
+) -> Result<(ManifestSpec, Option<ManifestMetadata>, Vec<PageJob>)> {
     let raw = fs::read_to_string(manifest_path)
         .with_context(|| format!("Manifest non leggibile: {:?}", manifest_path))?;
     let manifest: Manifest = serde_json::from_str(&raw)
@@ -240,7 +267,7 @@ fn jobs_from_manifest(
         missing.join(", ")
     );
 
-    Ok((manifest.spec, jobs))
+    Ok((manifest.spec, manifest.metadata, jobs))
 }
 
 fn prepare_image(img: DynamicImage, mode: Mode) -> (Vec<u8>, ColorSpace) {
@@ -409,6 +436,116 @@ fn add_page(
     doc.add_page(Mm(page_width), Mm(page_height), "Layer 1")
 }
 
+/// Pagine di frontespizio (titolo, copyright, saluto, pagina vuota)
+/// che il manifest conta nelle pagine di stampa.
+const FRONT_MATTER_PAGES: u32 = 4;
+
+fn front_matter_text_font_size(line: &str, base: f32) -> f32 {
+    let chars = line.chars().count().max(1) as f32;
+    (base * (24.0 / (chars / 4.0)).clamp(0.45, 1.0)).max(9.0)
+}
+
+fn wrap_front_matter(text: &str, max_chars: usize) -> Vec<String> {
+    let cleaned = text.trim();
+    if cleaned.is_empty() {
+        return Vec::new();
+    }
+    let mut lines = Vec::new();
+    for paragraph in cleaned.split('\n') {
+        let mut current = String::new();
+        for word in paragraph.split_whitespace() {
+            if current.is_empty() {
+                current.push_str(word);
+            } else if current.chars().count() + 1 + word.chars().count() <= max_chars {
+                current.push(' ');
+                current.push_str(word);
+            } else {
+                lines.push(current);
+                current = word.to_string();
+            }
+        }
+        if !current.is_empty() {
+            lines.push(current);
+        }
+    }
+    lines
+}
+
+fn draw_centered_line(
+    layer: &PdfLayerReference,
+    font: &IndirectFontRef,
+    page_width: f32,
+    baseline: f32,
+    line: &str,
+    font_size: f32,
+) {
+    let chars = line.chars().count().max(1) as f32;
+    let approx_width = chars * font_size * 0.5 / 2.8346456;
+    let x = ((page_width - approx_width) / 2.0).max(6.0);
+    layer.use_text(line, font_size, Mm(x), Mm(baseline), font);
+}
+
+fn draw_front_matter_page(
+    layer: &PdfLayerReference,
+    font: &IndirectFontRef,
+    page_width: f32,
+    page_height: f32,
+    metadata: &ManifestMetadata,
+    index: u32,
+) {
+    let text_color = Color::Rgb(Rgb::new(0.11, 0.10, 0.09, None));
+    let accent = Color::Rgb(Rgb::new(0.42, 0.26, 0.18, None));
+    layer.set_fill_color(text_color.clone());
+
+    match index {
+        0 => {
+            let mut baseline = page_height * 0.72;
+            for line in wrap_front_matter(&metadata.subtitle, 46) {
+                layer.set_fill_color(accent.clone());
+                draw_centered_line(layer, font, page_width, baseline, &line, 12.0);
+                layer.set_fill_color(text_color.clone());
+                baseline -= 9.0;
+            }
+            baseline -= 12.0;
+            let title_lines = wrap_front_matter(&metadata.display_title(), 22);
+            for line in title_lines {
+                layer.set_fill_color(accent.clone());
+                let size = front_matter_text_font_size(&line, 30.0);
+                draw_centered_line(layer, font, page_width, baseline, &line, size);
+                layer.set_fill_color(text_color.clone());
+                baseline -= size * 1.35 / 2.8346456 + 6.0;
+                if baseline < 20.0 {
+                    break;
+                }
+            }
+        }
+        1 => {
+            let volume = metadata.volume_number.max(1);
+            let lines = vec![
+                format!("Volume {}", volume),
+                metadata.author.trim().to_string(),
+                "Prima edizione".to_string(),
+            ];
+            let mut baseline = page_height * 0.60;
+            for line in lines {
+                if line.is_empty() {
+                    continue;
+                }
+                let size = front_matter_text_font_size(&line, 12.0);
+                draw_centered_line(layer, font, page_width, baseline, &line, size);
+                baseline -= size * 1.5 / 2.8346456 + 4.0;
+            }
+        }
+        2 => {
+            let series = metadata.series_name.trim();
+            if !series.is_empty() {
+                draw_centered_line(layer, font, page_width, page_height * 0.5, series, 14.0);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn main() -> Result<()> {
     let args = Args::parse();
 
@@ -421,10 +558,10 @@ fn main() -> Result<()> {
         load_dialogues(args.dialogues.clone())?
     };
 
-    let (spec, jobs) = match &args.manifest {
+    let (spec, metadata, jobs) = match &args.manifest {
         Some(path) => {
-            let (spec, jobs) = jobs_from_manifest(&args.input_dir, path)?;
-            (spec, jobs)
+            let (spec, metadata, jobs) = jobs_from_manifest(&args.input_dir, path)?;
+            (spec, metadata, jobs)
         }
         None => {
             let files = images_from_dir(&args.input_dir)?;
@@ -454,7 +591,7 @@ fn main() -> Result<()> {
                 dpi: DPI,
                 min_print_pages: Some(args.min_pages),
             };
-            (spec, jobs)
+            (spec, None, jobs)
         }
     };
 
@@ -490,12 +627,34 @@ fn main() -> Result<()> {
     };
 
     let mut print_pages: u32 = 0;
+    let mut first_page_used = false;
+
+    if let Some(metadata) = &metadata {
+        for index in 0..FRONT_MATTER_PAGES {
+            let (page, layer) = if first_page_used {
+                add_page(&doc, page_width, page_height)
+            } else {
+                first_page_used = true;
+                (first_page, first_layer)
+            };
+            let current_layer = doc.get_page(page).get_layer(layer);
+            draw_front_matter_page(
+                &current_layer,
+                &font,
+                page_width,
+                page_height,
+                metadata,
+                index,
+            );
+            print_pages += 1;
+        }
+    }
 
     for (idx, job) in jobs.iter().enumerate() {
-        let (page, layer) = if idx == 0 {
-            (first_page, first_layer)
-        } else {
+        let (page, layer) = if first_page_used || idx > 0 {
             add_page(&doc, page_width, page_height)
+        } else {
+            (first_page, first_layer)
         };
 
         let current_layer = doc.get_page(page).get_layer(layer);
@@ -582,6 +741,35 @@ mod tests {
     #[test]
     fn wrap_text_returns_one_empty_line_for_empty_text() {
         assert_eq!(wrap_text("", 10), vec![String::new()]);
+    }
+
+    #[test]
+    fn wrap_front_matter_ignores_empty_text() {
+        assert!(wrap_front_matter("   ", 30).is_empty());
+        assert_eq!(wrap_front_matter("ciao", 30), vec!["ciao"]);
+    }
+
+    #[test]
+    fn front_matter_title_falls_back_to_fumetto() {
+        let meta = ManifestMetadata {
+            title: "   ".into(),
+            ..Default::default()
+        };
+        assert_eq!(meta.display_title(), "Fumetto");
+    }
+
+    #[test]
+    fn front_matter_keeps_explicit_title() {
+        let meta = ManifestMetadata {
+            title: "Last Dive".into(),
+            ..Default::default()
+        };
+        assert_eq!(meta.display_title(), "Last Dive");
+    }
+
+    #[test]
+    fn front_matter_count_stays_at_four_pages() {
+        assert_eq!(FRONT_MATTER_PAGES, 4);
     }
 
     #[test]

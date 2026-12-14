@@ -1,5 +1,6 @@
 import {
   DEFAULT_COMIC_SPEC,
+  estimateComicPrintPages,
   getWorkType,
   normalizeComicPages,
   normalizeComicSpec,
@@ -2014,12 +2015,22 @@ export function getBookReadinessSummary(state: ProjectState): BookReadinessSumma
     totalWords += getChapterWordCount(ch.content || '');
   }
 
+  const isComic = getWorkType(state.registry.workType) === 'fumetto';
+  const comicPageCount = isComic ? (state.pages?.length ?? 0) : 0;
+  const estimatedPrintPages = isComic
+    ? comicPageCount > 0
+      ? estimateComicPrintPages(comicPageCount)
+      : 0
+    : totalWords > 0
+      ? Math.max(1, Math.ceil(totalWords / 250))
+      : 0;
+
   return {
     totalChapters: chapters.length,
     approvedChapters,
     chaptersWithMissingDetails,
     totalWords,
-    estimatedPrintPages: totalWords > 0 ? Math.max(1, Math.ceil(totalWords / 250)) : 0,
+    estimatedPrintPages,
   };
 }
 
@@ -2039,11 +2050,21 @@ export function buildKdpPublishingMetadata(
 ): KdpPublishingMetadata {
   const reg = state.registry;
   const readiness = getBookReadinessSummary(state);
+  const isComic = getWorkType(reg.workType) === 'fumetto';
   const title = getDisplayBookTitle(reg.bookWorkingTitle);
   const subtitle = (reg.bookSubtitle || '').trim();
   const authorName = getDisplayAuthorName(reg.authorName);
 
   const descParts: string[] = [];
+  if (isComic) {
+    const seriesName = reg.seriesName.trim();
+    const volumeNumber = Math.max(1, Math.round(reg.comicSpec.volumeNumber));
+    descParts.push(
+      seriesName
+        ? `Serie «${seriesName}», volume ${volumeNumber}.`
+        : `Volume ${volumeNumber}.`
+    );
+  }
   if (reg.bookConcept?.trim()) {
     descParts.push(reg.bookConcept.trim());
   }
@@ -2056,7 +2077,10 @@ export function buildKdpPublishingMetadata(
   if (reg.targetReaders?.trim()) {
     descParts.push(`Pensato per: ${reg.targetReaders.trim()}.`);
   }
-  if (descParts.length === 0 && state.chapters.length > 0) {
+  if (
+    state.chapters.length > 0 &&
+    (!reg.bookConcept?.trim() && !reg.bookMeaning?.trim() && !reg.bookPromise?.trim())
+  ) {
     const firstSummaries = [...state.chapters]
       .sort((a, b) => a.order - b.order)
       .slice(0, 3)
