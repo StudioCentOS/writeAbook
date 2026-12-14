@@ -20,7 +20,7 @@ test('Drive folder lookup is scoped to a private per-book identity', () => {
   assert.match(identityQuery, /appProperties has/);
   assert.match(identityQuery, /writeAbookIdentity/);
   assert.match(identityQuery, /0a1b2c3d/);
-  assert.match(identityQuery, /mimeType = 'application\\/vnd\\.google-apps\\.folder'/);
+  assert.match(identityQuery, /mimeType = 'application\/vnd\.google-apps\.folder'/);
 
 
 });
