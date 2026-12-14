@@ -173,7 +173,7 @@ const OPTIONAL_SKILLS: EditorialAgentSkill[] = [
 
 const TRIGGERS: Record<string, RegExp> = {
   'life-story-interview': /\b(intervist|raccont|ricord|memori|storia personale|famiglia|episodio|biograf)\b/i,
-  'voice-preserving-editor': /\b(scrivi|stesur|capitol|riscriv|modific|revision|bozza|manoscritt|testo)\b/i,
+  'voice-preserving-editor': /\b(scrivi|stesur|capitol|riscriv|modific|revision|bozza|manoscritt|testo)/i,
   'historical-verifier': /\b(verific|stor|data|anno|luogo|città|geograf|ricerca|fonte|document)\b/i,
   'editorial-quality-audit': /\b(audit|qualità|coerenz|scorrevolez|ripetizion|controlla|corregg|revisione)\b/i,
   'notebook-research-operator': /\b(notebook|gemini|sincron|ricerca|fonte esterna|taccuino)\b/i,

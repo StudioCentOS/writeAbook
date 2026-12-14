@@ -8,3 +8,5 @@ coverage/
 .aistudio/
 *.tsbuildinfo
 tools/kdp-builder/target/
+
+node_modules

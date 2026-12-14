@@ -1,0 +1,39 @@
+{
+  "descrizione": "writeAbook (Next.js 15, React 19, TypeScript, Firebase, Rust KDP builder)",
+  "giri": "docs/squadra",
+  "cancello": [
+    {
+      "nome": "tsc",
+      "quando": "\\.(ts|tsx)$",
+      "comando": ["bash", "-lc", "mkdir -p .next/types && : > .next/types/routes.d.ts && ./node_modules/.bin/tsc --noEmit"],
+      "secondi": 240
+    },
+    {
+      "nome": "node-test",
+      "quando": "\\.test\\.ts$",
+      "comando": ["bash", "-lc", "for f in \"$@\"; do ./node_modules/.bin/jiti \"$f\" || exit 1; done", "--", "{files}"],
+      "secondi": 180
+    },
+    {
+      "nome": "rust-fmt",
+      "quando": "\\.rs$",
+      "comando": ["cargo", "fmt", "--manifest-path", "{copia}/tools/kdp-builder/Cargo.toml", "--check"],
+      "secondi": 120,
+      "fuori": true
+    },
+    {
+      "nome": "rust-clippy",
+      "quando": "\\.rs$",
+      "comando": ["cargo", "clippy", "--manifest-path", "{copia}/tools/kdp-builder/Cargo.toml", "--all-targets", "--", "-D", "warnings"],
+      "secondi": 420,
+      "fuori": true
+    },
+    {
+      "nome": "rust-test",
+      "quando": "\\.rs$",
+      "comando": ["cargo", "test", "--manifest-path", "{copia}/tools/kdp-builder/Cargo.toml"],
+      "secondi": 420,
+      "fuori": true
+    }
+  ]
+}
