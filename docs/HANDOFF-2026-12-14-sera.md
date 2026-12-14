@@ -36,12 +36,11 @@ richieste vere può passare, quindi la prova dava risultati falsi. La strada è 
 con l'SDK, che scrive e rilegge davvero.
 
 ## Stato della pubblicazione
-Regole pubblicate a mano in due database (il deploy automatico deve ripassare):
+Regole pubblicate a mano sul database che l'app usa (il deploy automatico è spento):
 
 - `studiocentos-holding`, database `(default)`: release `cloud.firestore/(default)`,
-  ruleset `4e14e025`, verificato con il probe SDK **dopo** la pubblicazione.
-- `gen-lang-client-0085047180`, database `ai-studio-laboratorioedito-...`: stesso ruleset
-  `4e14e025` per sicurezza, è il database nominato dal vecchio `firebase.json`.
+  ruleset `ff90c17d` (byte identici a `firestore.rules` del repo), verificato con il
+  probe SDK **dopo** la pubblicazione e di nuovo dopo il push: 28 controlli su 28.
 - `gen-lang-client-0085047180`, database `(default)`: nessuna regola pubblicata e nessuna
   lettura o scrittura possibile. Se l'app ripartisse da quel database morirebbe sola.
 
@@ -49,10 +48,15 @@ In questo commit anche il redirezionamento dell'app verso la holding: `.firebase
 `firebase.json`, `firebase-applet-config.json`, `lib/firebase.ts` (database `(default)`) e
 il job `deploy-firestore-rules` della CI (progetto `studiocentos-holding`).
 
+Il job della CI però **non pubblica niente**: manca il secret
+`FIREBASE_SERVICE_ACCOUNT` e il job stampa «skipping automatic Firestore rules
+deployment». Le regole su Firebase le pubblica `firebase deploy` a mano fino a quando
+il secret non esiste.
+
 ## Prossimo giro
-1. Dopo il push la CI ripubblica le regole su `studiocentos-holding`: controllare
-   `gh run list --workflow=CI --limit 3` e il contenuto del release; il ruleset nuovo deve
-   essere creato dopo, non prima, del push.
+1. Dopo un push la CI **non** pubblica le regole: va rilanciato a mano
+   `bunx firebase deploy --only firestore:rules --project studiocentos-holding`, e poi
+   il probe `bun scripts/prova-regole-sdk.mjs` deve dare 28 su 28.
 2. Il login Google in produzione dipende ancora dai domini autorizzati del progetto
    (handoff del mattino, `docs/HANDOFF-2026-12-14.md`).
 3. Chi riparte dai fumetti: la prova delle regole è `scripts/prova-regole-sdk.mjs`, non il
