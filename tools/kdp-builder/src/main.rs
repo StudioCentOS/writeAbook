@@ -1,6 +1,6 @@
+use ::image::{imageops::FilterType, DynamicImage};
 use anyhow::{Context, Result};
 use clap::{Parser, ValueEnum};
-use ::image::{imageops::FilterType, DynamicImage};
 use printpdf::*;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -26,7 +26,10 @@ enum Mode {
 }
 
 #[derive(Parser)]
-#[command(name = "kdp-builder", about = "Generatore PDF 300 DPI per Amazon KDP in Rust")]
+#[command(
+    name = "kdp-builder",
+    about = "Generatore PDF 300 DPI per Amazon KDP in Rust"
+)]
 struct Args {
     /// Cartella contenente le immagini (es. pages/ep01-p001.png)
     #[arg(short, long)]
@@ -41,7 +44,7 @@ struct Args {
     mode: Mode,
 
     /// Manifest kdp-manifest.v1.json esportato dall'app
-    #[arg(short, long)]
+    #[arg(long)]
     manifest: Option<PathBuf>,
 
     /// File JSON opzionale con i dialoghi/didascalie (formato storico, senza manifest)
@@ -184,7 +187,10 @@ fn images_from_dir(input_dir: &Path) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-fn jobs_from_manifest(input_dir: &Path, manifest_path: &Path) -> Result<(ManifestSpec, Vec<PageJob>)> {
+fn jobs_from_manifest(
+    input_dir: &Path,
+    manifest_path: &Path,
+) -> Result<(ManifestSpec, Vec<PageJob>)> {
     let raw = fs::read_to_string(manifest_path)
         .with_context(|| format!("Manifest non leggibile: {:?}", manifest_path))?;
     let manifest: Manifest = serde_json::from_str(&raw)
@@ -288,7 +294,7 @@ fn clamp_unit(value: f32) -> f32 {
     if value.is_finite() {
         value.clamp(0.0, 1.0)
     } else {
-    0.5
+        0.5
     }
 }
 
@@ -337,7 +343,7 @@ fn fill_page(
             continue;
         }
         let center_x = clamp_unit(balloon.x) * page_width;
-        let center_y = clamp_unit(balloon.y) * page_height;
+        let center_y = (1.0 - clamp_unit(balloon.y)) * page_height;
         let width = (clamp_unit(balloon.width) * page_width).clamp(12.0, page_width);
         let height = (clamp_unit(balloon.height) * page_height).clamp(9.0, page_height);
         let left = (center_x - width / 2.0).clamp(2.0, page_width - width - 2.0);
@@ -395,7 +401,11 @@ fn fill_page(
     }
 }
 
-fn add_page(doc: &PdfDocumentReference, page_width: f32, page_height: f32) -> (PdfPageIndex, PdfLayerIndex) {
+fn add_page(
+    doc: &PdfDocumentReference,
+    page_width: f32,
+    page_height: f32,
+) -> (PdfPageIndex, PdfLayerIndex) {
     doc.add_page(Mm(page_width), Mm(page_height), "Layer 1")
 }
 
@@ -464,8 +474,8 @@ fn main() -> Result<()> {
 
     let font = match &args.font {
         Some(path) => {
-            let handle = File::open(path)
-                .with_context(|| format!("Font non leggibile: {:?}", path))?;
+            let handle =
+                File::open(path).with_context(|| format!("Font non leggibile: {:?}", path))?;
             let font = doc.add_external_font(handle)?;
             println!("Font incorporato: {:?}", path);
             font
@@ -536,7 +546,7 @@ fn main() -> Result<()> {
         print_pages += 1;
     }
 
-    while print_pages < min_pages || print_pages % 2 != 0 {
+    while print_pages < min_pages || !print_pages.is_multiple_of(2) {
         add_page(&doc, page_width, page_height);
         print_pages += 1;
     }
