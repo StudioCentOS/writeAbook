@@ -57,7 +57,8 @@ il secret non esiste.
 1. Dopo un push la CI **non** pubblica le regole: va rilanciato a mano
    `bunx firebase deploy --only firestore:rules --project studiocentos-holding`, e poi
    il probe `bun scripts/prova-regole-sdk.mjs` deve dare 28 su 28.
-2. Il login Google in produzione dipende ancora dai domini autorizzati del progetto
-   (handoff del mattino, `docs/HANDOFF-2026-12-14.md`).
+2. Il login Google in produzione: il dominio `writebook.studiocentos.com` ora è fra i
+   domini autorizzati del progetto e la home risponde 200. Resta la prova con un accesso
+   vero (handoff del mattino, `docs/HANDOFF-2026-12-14.md`).
 3. Chi riparte dai fumetti: la prova delle regole è `scripts/prova-regole-sdk.mjs`, non il
    simulatore.
