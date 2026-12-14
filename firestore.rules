@@ -72,7 +72,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'ownerId', 'ownerEmail', 'collaboratorEmails', 'authorName',
           'currentPhase', 'completedPhases', 'bookWorkingTitle', 'bookSubtitle',
-          'seriesName', 'volumeNumber', 'projectFormat', 'coverTheme', 'coverMotif',
+          'seriesName', 'volumeNumber', 'projectFormat', 'workType', 'comicSpec', 'coverTheme', 'coverMotif',
           'coverTagline', 'bookConcept', 'bookMeaning', 'writingGoals',
           'dailyWritingFrequency', 'informationTypes', 'genreAndTone',
           'targetReaders', 'bookPromise', 'styleGuidelines',
@@ -95,6 +95,8 @@ service cloud.firestore {
         (!('seriesName' in data) || isValidString(data.seriesName, 0, 200)) &&
         (!('volumeNumber' in data) || (data.volumeNumber is int && data.volumeNumber >= 1 && data.volumeNumber <= 99)) &&
         (!('projectFormat' in data) || data.projectFormat in ['libro_singolo', 'saga', 'multi_capitolo']) &&
+        (!('workType' in data) || data.workType in ['libro', 'fumetto']) &&
+        (!('comicSpec' in data) || isValidComicSpec(data.comicSpec)) &&
         data.coverTheme in ['lapis', 'avorio', 'bordeaux', 'bosco'] &&
         (!('coverMotif' in data) || data.coverMotif in ['penna', 'onde', 'bussola', 'ulivo', 'casa', 'nessuno']) &&
         isValidString(data.coverTagline, 0, 400) &&
@@ -125,6 +127,21 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidComicSpec(spec) {
+      return spec is map &&
+        spec.keys().hasOnly([
+          'trimSize', 'bleedMm', 'dpi', 'readingDirection',
+          'colorMode', 'volumeNumber', 'pagesPerEpisode'
+        ]) &&
+        spec.trimSize in ['6x9'] &&
+        spec.bleedMm is number && spec.bleedMm >= 0 && spec.bleedMm <= 10 &&
+        spec.dpi is int && spec.dpi >= 72 && spec.dpi <= 600 &&
+        spec.readingDirection in ['ltr', 'rtl'] &&
+        spec.colorMode in ['colore', 'bianco_nero'] &&
+        spec.volumeNumber is int && spec.volumeNumber >= 1 && spec.volumeNumber <= 99 &&
+        spec.pagesPerEpisode is int && spec.pagesPerEpisode >= 1 && spec.pagesPerEpisode <= 200;
+    }
+
     function isValidBookChapter(data, bookId) {
       return data.keys().hasAll([
           'bookId', 'ownerId', 'order', 'title', 'summary',
@@ -145,6 +162,38 @@ service cloud.firestore {
         isValidBoundedList(data.missingDetails, 20) &&
         (data.missingDetails.size() == 0 || data.missingDetails[0] is string) &&
         (!('approvedAt' in data) || isValidString(data.approvedAt, 0, 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidComicPage(data, bookId) {
+      return data.keys().hasAll([
+          'bookId', 'ownerId', 'chapterId', 'order', 'title',
+          'imageAssetId', 'imageWidthPx', 'imageHeightPx', 'imageSha256',
+          'status', 'balloons', 'captions', 'sfx', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookId', 'ownerId', 'chapterId', 'order', 'title',
+          'imageAssetId', 'imageWidthPx', 'imageHeightPx', 'imageSha256',
+          'status', 'balloons', 'captions', 'sfx', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.bookId) &&
+        data.bookId == bookId &&
+        isValidId(data.ownerId) &&
+        isValidId(data.chapterId) &&
+        data.order is int && data.order >= 1 && data.order <= 500 &&
+        isValidString(data.title, 0, 200) &&
+        isValidString(data.imageAssetId, 0, 128) &&
+        data.imageWidthPx is int && data.imageWidthPx >= 0 && data.imageWidthPx <= 30000 &&
+        data.imageHeightPx is int && data.imageHeightPx >= 0 && data.imageHeightPx <= 30000 &&
+        isValidString(data.imageSha256, 0, 64) &&
+        data.status in ['bozza', 'pronta', 'approvata'] &&
+        isValidBoundedList(data.balloons, 40) &&
+        (data.balloons.size() == 0 || data.balloons[0] is map) &&
+        isValidBoundedList(data.captions, 10) &&
+        (data.captions.size() == 0 || data.captions[0] is map) &&
+        isValidBoundedList(data.sfx, 20) &&
+        (data.sfx.size() == 0 || data.sfx[0] is map) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -224,7 +273,7 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly([
               'collaboratorEmails', 'authorName', 'currentPhase', 'completedPhases',
               'bookWorkingTitle', 'bookSubtitle', 'seriesName', 'volumeNumber',
-              'projectFormat', 'coverTheme', 'coverMotif', 'coverTagline',
+              'projectFormat', 'workType', 'comicSpec', 'coverTheme', 'coverMotif', 'coverTagline',
               'bookConcept', 'bookMeaning', 'writingGoals', 'dailyWritingFrequency',
               'informationTypes', 'genreAndTone', 'targetReaders', 'bookPromise',
               'styleGuidelines', 'plannedChapterCount', 'plannedStructure',
@@ -238,7 +287,7 @@ service cloud.firestore {
             incoming().diff(existing()).affectedKeys().hasOnly([
               'authorName', 'currentPhase', 'completedPhases',
               'bookWorkingTitle', 'bookSubtitle', 'seriesName', 'volumeNumber',
-              'projectFormat', 'coverTheme', 'coverMotif', 'coverTagline',
+              'projectFormat', 'workType', 'comicSpec', 'coverTheme', 'coverMotif', 'coverTagline',
               'bookConcept', 'bookMeaning', 'writingGoals', 'dailyWritingFrequency',
               'informationTypes', 'genreAndTone', 'targetReaders', 'bookPromise',
               'styleGuidelines', 'plannedChapterCount', 'plannedStructure',
@@ -298,6 +347,40 @@ service cloud.firestore {
           isValidId(bookId) &&
           isValidId(chapterId) &&
           existing().status != 'approvata' &&
+          canAccessParentBook(bookId);
+      }
+
+      match /pages/{pageId} {
+        allow get: if isSignedIn() && isValidId(bookId) && isValidId(pageId) && canAccessParentBook(bookId);
+        allow list: if isSignedIn() && isValidId(bookId) && canAccessParentBook(bookId);
+
+        allow create: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(pageId) &&
+          isValidComicPage(incoming(), bookId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          canAccessParentBook(bookId);
+
+        allow update: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(pageId) &&
+          isValidComicPage(incoming(), bookId) &&
+          canAccessParentBook(bookId) &&
+          incoming().bookId == existing().bookId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'chapterId', 'order', 'title', 'imageAssetId', 'imageWidthPx',
+            'imageHeightPx', 'imageSha256', 'status', 'balloons', 'captions',
+            'sfx', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() &&
+          isValidId(bookId) &&
+          isValidId(pageId) &&
           canAccessParentBook(bookId);
       }
 

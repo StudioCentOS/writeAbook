@@ -16,6 +16,19 @@
         "seriesName": { "type": "string", "maxLength": 200 },
         "volumeNumber": { "type": "integer" },
         "projectFormat": { "type": "string", "enum": ["libro_singolo", "saga", "multi_capitolo"] },
+        "workType": { "type": "string", "enum": ["libro", "fumetto"] },
+        "comicSpec": {
+          "type": "object",
+          "properties": {
+            "trimSize": { "type": "string", "enum": ["6x9"] },
+            "bleedMm": { "type": "number" },
+            "dpi": { "type": "integer" },
+            "readingDirection": { "type": "string", "enum": ["ltr", "rtl"] },
+            "colorMode": { "type": "string", "enum": ["colore", "bianco_nero"] },
+            "volumeNumber": { "type": "integer" },
+            "pagesPerEpisode": { "type": "integer" }
+          }
+        },
         "coverTheme": { "type": "string", "enum": ["lapis", "avorio", "bordeaux", "bosco"] },
         "coverMotif": { "type": "string", "enum": ["penna", "onde", "bussola", "ulivo", "casa", "nessuno"] },
         "coverTagline": { "type": "string", "maxLength": 400 },
@@ -100,6 +113,33 @@
         "updatedAt"
       ]
     },
+    "ComicPage": {
+      "title": "ComicPage",
+      "description": "Tavola di un fumetto: immagine in IndexedDB o Drive e testi sovrapposti.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "chapterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "order": { "type": "integer" },
+        "title": { "type": "string", "maxLength": 200 },
+        "imageAssetId": { "type": "string", "maxLength": 128 },
+        "imageWidthPx": { "type": "integer" },
+        "imageHeightPx": { "type": "integer" },
+        "imageSha256": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["bozza", "pronta", "approvata"] },
+        "balloons": { "type": "array" },
+        "captions": { "type": "array" },
+        "sfx": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bookId", "ownerId", "chapterId", "order", "title",
+        "imageAssetId", "imageWidthPx", "imageHeightPx", "imageSha256",
+        "status", "balloons", "captions", "sfx", "createdAt", "updatedAt"
+      ]
+    },
     "SourceEntry": {
       "title": "SourceEntry",
       "description": "Fonte di memoria interna: ricordi, trascrizioni vocali, fatti reali e note raccolte dall'autore.",
@@ -157,6 +197,10 @@
     "/books/{bookId}/chapters/{chapterId}": {
       "schema": { "$ref": "#/entities/BookChapter" },
       "description": "Capitoli dell'indice e bozze narrative generate per il libro."
+    },
+    "/books/{bookId}/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/ComicPage" },
+      "description": "Tavole del fumetto, ordinate per episodio e numero di pagina."
     },
     "/books/{bookId}/sources/{sourceId}": {
       "schema": { "$ref": "#/entities/SourceEntry" },

@@ -22,6 +22,12 @@ export function buildBookResources(state: ProjectState): BookMcpResource[] {
       mimeType: "text/markdown",
     },
     {
+      uri: "writeabook://books/" + bookId + "/tavole/index.md",
+      name: "Indice delle tavole",
+      description: "Elenco ordinato delle tavole del fumetto con episodio, stato e testi.",
+      mimeType: "text/markdown",
+    },
+    {
       uri: "writeabook://books/" + bookId + "/capitoli/index.md",
       name: "Indice dei capitoli",
       description: "Elenco ordinato dei capitoli e del loro stato.",
@@ -37,6 +43,12 @@ export function buildBookResources(state: ProjectState): BookMcpResource[] {
       uri: "writeabook://books/" + bookId + "/capitoli/" + encodeURIComponent(chapter.id) + ".md",
       name: "Capitolo " + chapter.order + ": " + chapter.title,
       description: "Capitolo in stato " + chapter.status + "; lettura soltanto.",
+      mimeType: "text/markdown" as const,
+    })),
+    ...state.pages.map((page) => ({
+      uri: "writeabook://books/" + bookId + "/tavole/" + encodeURIComponent(page.id) + ".md",
+      name: "Tavola " + page.order + ": " + (page.title || "Senza titolo"),
+      description: "Tavola in stato " + page.status + "; lettura soltanto.",
       mimeType: "text/markdown" as const,
     })),
     ...state.ideas.map((idea) => ({
@@ -102,12 +114,30 @@ export function readBookResource(state: ProjectState, uri: string): string | nul
       "",
       "**Autore:** " + getDisplayAuthorName(state.registry.authorName),
       "**Fase corrente:** " + state.currentPhase + "/7",
+      "**Tipo opera:** " + (state.registry.workType === "fumetto" ? "Fumetto" : "Libro"),
+      "**Tavole:** " + state.pages.length,
       "**Capitoli:** " + state.chapters.length,
       "**Ricordi e fonti:** " + state.ideas.length,
       "",
       state.registry.bookMeaning || state.registry.bookConcept || "Concept editoriale non ancora definito.",
       "",
       "Firestore è la fonte canonica. Questa risorsa è una proiezione di sola lettura.",
+    ].join("\n");
+  }
+
+  if (kind === "tavole" && itemId === "index.md" && segments.length === 3) {
+    return [
+      "# Tavole di " + getDisplayBookTitle(state.registry.bookWorkingTitle),
+      "",
+      ...state.pages.map((page) => {
+        const chapter = state.chapters.find((entry) => entry.id === page.chapterId);
+        const episode = chapter ? "Episodio " + chapter.order + ": " + chapter.title : "Senza episodio";
+        return (
+          "- [" + episode + ", tavola " + page.order + ". " + (page.title || "Senza titolo") + "](" +
+          encodeURIComponent(page.id) + ".md), stato: " + page.status +
+          ", dialoghi: " + page.balloons.length
+        );
+      }),
     ].join("\n");
   }
 
@@ -151,6 +181,39 @@ export function readBookResource(state: ProjectState, uri: string): string | nul
       chapter.missingDetails.length
         ? "## Da chiarire\n" + chapter.missingDetails.map((detail) => "- " + detail).join("\n")
         : "",
+    ].join("\n");
+  }
+
+  if (kind === "tavole" && itemId && itemId.endsWith(".md") && segments.length === 3) {
+    const pageId = itemId.slice(0, -3);
+    const page = state.pages.find((entry) => entry.id === pageId);
+    if (!page) return null;
+    const chapter = state.chapters.find((entry) => entry.id === page.chapterId);
+    const dialogue = page.balloons.map((balloon) =>
+      "- " + (balloon.speaker ? balloon.speaker + ": " : "") + balloon.text
+    );
+    const captions = page.captions.map((caption) =>
+      "- " + (caption.position === "basso" ? "In basso: " : "In alto: ") + caption.text
+    );
+    const effects = page.sfx.map((effect) => "- " + effect.text);
+
+    return [
+      "# Tavola " + page.order + ": " + (page.title || "Senza titolo"),
+      "",
+      "Episodio: " + (chapter ? "Episodio " + chapter.order + ": " + chapter.title : "Senza episodio"),
+      "Stato: " + page.status,
+      page.imageAssetId
+        ? "Immagine: " + page.imageAssetId + " (" + page.imageWidthPx + " × " + page.imageHeightPx + " px)"
+        : "_Tavola senza immagine._",
+      "",
+      "## Dialoghi",
+      dialogue.length ? dialogue.join("\n") : "_Nessun dialogo._",
+      "",
+      "## Didascalie",
+      captions.length ? captions.join("\n") : "_Nessuna didascalia._",
+      "",
+      "## Effetti",
+      effects.length ? effects.join("\n") : "_Nessun effetto._",
     ].join("\n");
   }
 
