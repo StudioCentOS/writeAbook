@@ -25,7 +25,7 @@ Ogni episodio prodotto genera asset puliti (senza testo dentro le immagini) riut
 
 ## 4. Stato verificato (14 dicembre 2026)
 
-Catena completa dentro il repo: scelta del formato in `components/BookOnboardingWizard.tsx` (libro o fumetto, con `comicSpec` salvato in Firestore), editor delle tavole in `components/ComicPageEditor.tsx`, immagini in IndexedDB (`lib/comicAssetStorage.ts`), manifest condiviso `kdp-manifest.v1` (`lib/comicManifest.ts`), pacchetto ZIP di stampa (`lib/comicExport.ts`) e builder Rust `tools/kdp-builder`.
+Catena completa dentro il repo: scelta del formato in `components/FirstBookOnboarding.tsx` (libro o fumetto, con `comicSpec` salvato in Firestore), editor delle tavole in `components/ComicPageEditor.tsx`, immagini in IndexedDB (`lib/comicAssetStorage.ts`), manifest condiviso `kdp-manifest.v1` (`lib/comicManifest.ts`), pacchetto ZIP di stampa (`lib/comicExport.ts`) e builder Rust `tools/kdp-builder`.
 
 Verifiche eseguite in locale, tutte verdi:
 
