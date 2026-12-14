@@ -1,29 +1,38 @@
 import type { Metadata, Viewport } from 'next';
-import {
-  Cormorant_Garamond,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-} from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
+// Font auto-ospitati: la build non dipende piu' da Google Fonts, che dal
+// container Docker risponde solo in legacy (ttf) e fa piantare il loader.
+const cormorant = localFont({
+  src: [
+    { path: '../public/fonts/cormorant-garamond-400-latin.woff2', weight: '400', style: 'normal' },
+    { path: '../public/fonts/cormorant-garamond-500-latin.woff2', weight: '500', style: 'normal' },
+    { path: '../public/fonts/cormorant-garamond-600-latin.woff2', weight: '600', style: 'normal' },
+    { path: '../public/fonts/cormorant-garamond-700-latin.woff2', weight: '700', style: 'normal' },
+    { path: '../public/fonts/cormorant-garamond-italic-400-latin.woff2', weight: '400', style: 'italic' },
+    { path: '../public/fonts/cormorant-garamond-italic-500-latin.woff2', weight: '500', style: 'italic' },
+  ],
   variable: '--font-cormorant',
   display: 'swap',
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const plusJakarta = localFont({
+  src: [
+    { path: '../public/fonts/plus-jakarta-sans-400-latin.woff2', weight: '400', style: 'normal' },
+    { path: '../public/fonts/plus-jakarta-sans-500-latin.woff2', weight: '500', style: 'normal' },
+    { path: '../public/fonts/plus-jakarta-sans-600-latin.woff2', weight: '600', style: 'normal' },
+    { path: '../public/fonts/plus-jakarta-sans-700-latin.woff2', weight: '700', style: 'normal' },
+  ],
   variable: '--font-jakarta',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
+const jetbrainsMono = localFont({
+  src: [
+    { path: '../public/fonts/jetbrains-mono-400-latin.woff2', weight: '400', style: 'normal' },
+    { path: '../public/fonts/jetbrains-mono-500-latin.woff2', weight: '500', style: 'normal' },
+  ],
   variable: '--font-jetbrains',
   display: 'swap',
 });
