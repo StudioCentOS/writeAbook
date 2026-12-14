@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "jiti lib/server/importValidation.test.ts && jiti lib/server/editorialSkills.test.ts && jiti lib/server/bookMcpResources.test.ts && jiti lib/server/firebaseIdentity.test.ts && jiti lib/server/firestoreBookReader.test.ts && jiti lib/editorial.test.ts && jiti lib/bookAgent.test.ts && jiti lib/fileImport.test.ts && jiti lib/googleDrive.test.ts && jiti lib/library.test.ts && jiti lib/notebooklmMcp.test.ts && jiti lib/authHelpers.test.ts && jiti lib/bookExportFormats.test.ts && jiti lib/comicModel.test.ts && jiti lib/comicLayout.test.ts && jiti lib/comicManifest.test.ts && jiti lib/comicAssetStorage.test.ts && jiti lib/comicExport.test.ts",
+    "test": "jiti lib/server/importValidation.test.ts && jiti lib/server/editorialSkills.test.ts && jiti lib/server/bookMcpResources.test.ts && jiti lib/server/firebaseIdentity.test.ts && jiti lib/server/firestoreBookReader.test.ts && jiti lib/editorial.test.ts && jiti lib/bookAgent.test.ts && jiti lib/fileImport.test.ts && jiti lib/googleDrive.test.ts && jiti lib/library.test.ts && jiti lib/notebooklmMcp.test.ts && jiti lib/authHelpers.test.ts && jiti lib/bookExportFormats.test.ts && jiti lib/comicModel.test.ts && jiti lib/comicLayout.test.ts && jiti lib/comicManifest.test.ts && jiti lib/comicAssetStorage.test.ts && jiti lib/comicExport.test.ts && jiti lib/comicScript.test.ts",
     "clean": "next clean"
   },
   "dependencies": {

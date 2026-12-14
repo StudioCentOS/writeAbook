@@ -113,7 +113,8 @@ const FALLBACK_AUTHOR = 'Autore';
 
 function asTitle(value: string, fallback: string): string {
   const clean = typeof value === 'string' ? value.trim() : '';
-  return clean || fallback;
+  if (clean && clean !== 'Nuovo Libro') return clean;
+  return fallback;
 }
 
 export function buildKdpComicManifest(
