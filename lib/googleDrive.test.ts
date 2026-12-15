@@ -30,10 +30,10 @@ test('sanitizeDriveFilenamePart and buildDriveBookFilenames produce clean Drive 
   assert.equal(sanitizeDriveFilenamePart('Storie / di: "Mare"?'), 'Storie di Mare');
 
   const names = buildDriveBookFilenames('Profumo di Porto');
-  assert.equal(names.docName, 'Manoscritto Modificabile — Profumo di Porto');
-  assert.equal(names.pdfName, 'Libro Pronto Stampa Amazon KDP — Profumo di Porto.pdf');
-  assert.equal(names.coverName, 'Copertina Alta Risoluzione KDP — Profumo di Porto.png');
-  assert.equal(names.txtName, 'Scheda e Testo Completo — Profumo di Porto.txt');
+  assert.equal(names.docName, 'Manoscritto Modificabile: Profumo di Porto');
+  assert.equal(names.pdfName, 'Libro Pronto Stampa Amazon KDP: Profumo di Porto.pdf');
+  assert.equal(names.coverName, 'Copertina Alta Risoluzione KDP: Profumo di Porto.png');
+  assert.equal(names.txtName, 'Scheda e Testo Completo: Profumo di Porto.txt');
 });
 
 test('buildDriveMultipartPayload packs JSON metadata and binary/text content cleanly', () => {

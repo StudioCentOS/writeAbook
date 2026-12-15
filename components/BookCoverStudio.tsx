@@ -194,6 +194,8 @@ export default function BookCoverStudio({
           <img
             src={artworkDataUrl}
             alt={`Illustrazione di copertina per ${title || 'il libro'}`}
+            width={1200}
+            height={1800}
             className="pointer-events-none absolute inset-0 h-full w-full object-cover"
           />
           <div
@@ -360,7 +362,7 @@ export default function BookCoverStudio({
         {/* COLONNA SINISTRA: VETRINA 3D SU SUPERFICIE DARK OBSIDIAN (#181715) */}
         <div className="mx-auto w-full max-w-[300px] shrink-0 rounded-xl border border-[#252320] bg-[#181715] p-5 text-[#FAF9F5] lg:mx-0">
           <div
-            role="tablist"
+            role="group"
             aria-label="Vista copertina"
             className="mb-4 grid grid-cols-3 gap-1 rounded-lg bg-[#252320] p-1"
           >
@@ -374,8 +376,7 @@ export default function BookCoverStudio({
               <button
                 key={angle}
                 type="button"
-                role="tab"
-                aria-selected={previewAngle === angle}
+                aria-pressed={previewAngle === angle}
                 onClick={() => setPreviewAngle(angle)}
                 className={`min-h-[44px] rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   previewAngle === angle

@@ -2955,7 +2955,11 @@ export default function EditorialWorkspace() {
         aria-label="Schede principali smartphone"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#767066] bg-[#FAF9F5]/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-5">
+        <div
+          className={`mx-auto grid min-h-[60px] max-w-lg ${
+            projectState.registry.workType === 'fumetto' ? 'grid-cols-6' : 'grid-cols-5'
+          }`}
+        >
           <button
             type="button"
             onClick={() => selectTab('talk')}

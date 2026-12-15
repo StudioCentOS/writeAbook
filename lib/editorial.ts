@@ -1290,13 +1290,13 @@ export function buildProjectExportText(
   const sep = format === 'md' ? '\n---\n' : '\n----------------------------------------\n';
 
   const lines: string[] = [];
-  lines.push(`${h1}${displayTitle.toUpperCase()} — ${displayAuthor.toUpperCase()}`);
+  lines.push(`${h1}${displayTitle.toUpperCase()}: ${displayAuthor.toUpperCase()}`);
   lines.push(`Ultimo aggiornamento: ${new Date(state.lastUpdatedAt).toLocaleString('it-IT')}`);
   lines.push(`Formato opera: ${PROJECT_FORMAT_LABELS[reg.projectFormat]}`);
   if (reg.projectFormat === 'saga' && reg.seriesName) {
     lines.push(`Collana / Saga: ${reg.seriesName} (Volume ${reg.volumeNumber})`);
   }
-  lines.push(`Passo attuale dell'intervista: Passo ${phase.id} di 7 — ${phase.title}`);
+  lines.push(`Passo attuale dell'intervista: Passo ${phase.id} di 7: ${phase.title}`);
   lines.push(`Passi completati: ${state.completedPhases.length} su 7`);
   lines.push(sep);
 
@@ -1336,7 +1336,7 @@ export function buildProjectExportText(
   lines.push(`- Prossima azione consigliata: ${reg.nextAction}`);
   lines.push(sep);
 
-  lines.push(`${h2}2. IL LIBRO IN COSTRUZIONE — INDICE E CAPITOLI (${state.chapters.length})`);
+  lines.push(`${h2}2. IL LIBRO IN COSTRUZIONE: INDICE E CAPITOLI (${state.chapters.length})`);
   if (state.chapters.length === 0) {
     lines.push('Nessun capitolo ancora avviato. Appena racconti le tue prime idee, il libro prenderà forma qui.');
   } else {
@@ -1417,7 +1417,7 @@ export function buildNotebookLMSourcesText(state: ProjectState): string {
   const displayTitle = getDisplayBookTitle(reg.bookWorkingTitle);
   const displayAuthor = getDisplayAuthorName(reg.authorName);
   const lines: string[] = [
-    `# ARCHIVIO FONTI PER NOTEBOOKLM — ${displayTitle}`,
+    `# ARCHIVIO FONTI PER NOTEBOOKLM: ${displayTitle}`,
     `Autore: ${displayAuthor}`,
     `Formato opera: ${PROJECT_FORMAT_LABELS[reg.projectFormat]}`,
     '',
@@ -1900,7 +1900,7 @@ export function buildPrintableBookHtml(state: ProjectState): string {
       ? sortedChapters
           .map(
             (c) =>
-              `<li><span class="toc-num">Capitolo ${c.order}</span> — <strong>${escapeHtml(c.title)}</strong></li>`
+              `<li><span class="toc-num">Capitolo ${c.order}</span>: <strong>${escapeHtml(c.title)}</strong></li>`
           )
           .join('\n')
       : '<li>Nessun capitolo ancora inserito.</li>';
@@ -1932,7 +1932,7 @@ export function buildPrintableBookHtml(state: ProjectState): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${title} — ${author}</title>
+<title>${title}: ${author}</title>
 <style>
   @page { size: 6in 9in; margin: 2cm 1.8cm; }
   body {
@@ -2103,7 +2103,7 @@ export function buildKdpPublishingMetadata(
     subtitle,
     authorName,
     description: descParts.join('\n\n'),
-    trimSizeLabel: '6" × 9" (15,24 × 22,86 cm) — Formato consigliato Amazon KDP',
+    trimSizeLabel: '6" × 9" (15,24 × 22,86 cm): Formato consigliato Amazon KDP',
     languageLabel: 'Italiano',
     chapterCount: readiness.totalChapters,
     estimatedPrintPages: readiness.estimatedPrintPages,
@@ -2159,7 +2159,7 @@ export function applyOnboardingBlueprint(
   const now = options?.nowIso ?? new Date().toISOString();
   const combinedStyle = [input.writingStyle.trim(), input.writingStyleCustom?.trim()]
     .filter(Boolean)
-    .join(' — ');
+    .join(': ');
 
   const title =
     input.bookWorkingTitle.trim() ||

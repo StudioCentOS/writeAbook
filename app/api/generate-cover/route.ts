@@ -139,7 +139,7 @@ DATI DELL'OPERA:
 - Significato profondo: ${reg.bookMeaning || 'Da raccontare'}
 - Genere e tono: ${reg.genreAndTone || reg.styleGuidelines || 'Narrativa d’autore'}
 - Tema cromatico di base scelto: ${themeMeta.label} (sfondo ${themeMeta.bgHex}, oro/accento ${themeMeta.accentHex}, inchiostro testo ${themeMeta.textHex})
-- Stile visivo richiesto: ${COVER_ART_STYLE_LABELS[artStyle]} — ${getArtStylePromptNotes(artStyle)}
+- Stile visivo richiesto: ${COVER_ART_STYLE_LABELS[artStyle]}: ${getArtStylePromptNotes(artStyle)}
 
 CAPITOLI E FONTI DELL'OPERA (ispira l'illustrazione ai luoghi, oggetti e atmosfere reali di questo testo):
 ${chapterDigest || 'Nessun capitolo ancora sviluppato.'}

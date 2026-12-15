@@ -200,7 +200,7 @@ Scrivi una sintesi concisa in italiano (max 250 parole) di ciò che emerge dalle
 Analizza in profondità tutto il manoscritto e tutte le fonti dell'autore per costruire la Bibbia Editoriale dell'opera.
 
 SCHEDA OPERA:
-- Titolo: ${bookDisplay} ${reg.bookSubtitle ? `— ${reg.bookSubtitle}` : ''}
+- Titolo: ${bookDisplay} ${reg.bookSubtitle ? `: ${reg.bookSubtitle}` : ''}
 - Idea: ${reg.bookConcept || 'Non ancora definita'}
 - Significato: ${reg.bookMeaning || 'Non ancora definito'}
 - Stile concordato: ${reg.styleGuidelines || reg.genreAndTone || 'Naturale e curato'}

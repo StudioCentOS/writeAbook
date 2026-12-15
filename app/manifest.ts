@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Laboratorio Editoriale — Il tuo libro a voce',
+    name: 'Laboratorio Editoriale: Il tuo libro a voce',
     short_name: 'Il Mio Libro',
     description:
       'Scrivi il tuo libro semplicemente parlando a voce, con caratteri grandi e comandi chiari.',

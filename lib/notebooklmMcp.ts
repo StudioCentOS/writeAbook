@@ -202,7 +202,7 @@ export function buildNotebookSourcePayloads(
   const displayTitle = getDisplayBookTitle(reg.bookWorkingTitle);
   const displayAuthor = getDisplayAuthorName(reg.authorName);
 
-  const overviewTitle = `00 · Scheda editoriale e stile — ${displayTitle.slice(0, 55)}`;
+  const overviewTitle = `00 · Scheda editoriale e stile: ${displayTitle.slice(0, 55)}`;
   const overviewLines = [
     `# ${displayTitle}`,
     reg.bookSubtitle ? `**Sottotitolo:** ${reg.bookSubtitle}` : '',

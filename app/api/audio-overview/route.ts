@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       .slice(0, 8)
       .map(
         (c) =>
-          `Cap. ${c.order}: ${c.title} (${BOOK_CHAPTER_STATUS_LABELS[c.status]}) — ${c.summary || c.content.slice(0, 350)}`
+          `Cap. ${c.order}: ${c.title} (${BOOK_CHAPTER_STATUS_LABELS[c.status]}): ${c.summary || c.content.slice(0, 350)}`
       )
       .join('\n');
 
@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
     const ai = getGeminiClient();
     const focusInstruction = focusChapter
       ? `FOCUS SPECIALE SU QUESTO CAPITOLO:
-Capitolo ${focusChapter.order} — "${focusChapter.title}"
+Capitolo ${focusChapter.order}: "${focusChapter.title}"
 Riassunto: ${focusChapter.summary}
 Testo: ${focusChapter.content.slice(0, 2200)}
 Domande aperte: ${focusChapter.missingDetails.join('; ') || 'Nessuna'}

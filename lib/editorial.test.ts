@@ -58,7 +58,7 @@ test('createInitialProjectState initializes generic 7-phase interview without ha
 test('approved drafts cannot be modified or transitioned without explicit unlock authorization', () => {
   const approvedDraft: DraftEntry = {
     id: 'draft-1',
-    title: 'Capitolo 1 — Il porto all’alba',
+    title: 'Capitolo 1: Il porto all’alba',
     content: 'Testo approvato dall’autore.',
     status: 'approvata',
     approvedAt: '2026-12-04T10:00:00.000Z',
@@ -225,13 +225,13 @@ test('buildProjectExportText and buildNotebookLMSourcesText format generic autho
   });
 
   const md = buildProjectExportText(state, 'md');
-  assert.match(md, /SENTIERI DI VENTO — GIULIA BIANCHI/);
+  assert.match(md, /SENTIERI DI VENTO: GIULIA BIANCHI/);
   assert.match(md, /Ricordo del molo/);
   assert.match(md, /Capitolo 1: Il molo all’alba/);
   assert.match(md, /Google Drive/);
 
   const nb = buildNotebookLMSourcesText(state);
-  assert.match(nb, /ARCHIVIO FONTI PER NOTEBOOKLM — Sentieri di Vento/);
+  assert.match(nb, /ARCHIVIO FONTI PER NOTEBOOKLM: Sentieri di Vento/);
   assert.match(nb, /Autore: Giulia Bianchi/);
   assert.match(nb, /Ricordo del molo/);
 });
@@ -487,7 +487,7 @@ test('applyOnboardingBlueprint configures style, meaning, goals, frequency, info
       coverTagline: 'Dove il tempo lascia traccia',
     },
     {
-      suggestedSubtitle: 'Volume I — Le Stagioni del Nord',
+      suggestedSubtitle: 'Volume I: Le Stagioni del Nord',
       refinedStyleGuidelines: 'Narrativo e immersivo, ritmo cinematografico e attento ai dettagli sensoriali.',
       plannedStructureSummary: '4 capitoli dall’infanzia al ritorno in collina.',
       plannedChapters: [

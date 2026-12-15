@@ -148,6 +148,42 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
     setDrag(null);
   }
 
+  // Alternativa da tastiera al trascinamento: frecce spostano, Maiusc più
+  // frecce ridimensionano. Senza, i balloon sarebbero azionabili solo col mouse.
+  function handleBalloonKeyDown(event: React.KeyboardEvent<HTMLDivElement>, balloon: ComicBalloon) {
+    const step = event.shiftKey ? 0.05 : 0.01;
+    const rect = {
+      x: balloon.x - balloon.width / 2,
+      y: balloon.y - balloon.height / 2,
+      width: balloon.width,
+      height: balloon.height,
+    };
+    let next: ReturnType<typeof moveRect> | null = null;
+    switch (event.key) {
+      case 'ArrowLeft':
+        next = event.shiftKey ? resizeRect(rect, -step, 0) : moveRect(rect, -step, 0);
+        break;
+      case 'ArrowRight':
+        next = event.shiftKey ? resizeRect(rect, step, 0) : moveRect(rect, step, 0);
+        break;
+      case 'ArrowUp':
+        next = event.shiftKey ? resizeRect(rect, 0, -step) : moveRect(rect, 0, -step);
+        break;
+      case 'ArrowDown':
+        next = event.shiftKey ? resizeRect(rect, 0, step) : moveRect(rect, 0, step);
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setSelectedBalloonId(balloon.id);
+    updateBalloon(balloon.id, {
+      x: next.x + next.width / 2,
+      y: next.y + next.height / 2,
+      ...(event.shiftKey ? { width: next.width, height: next.height } : {}),
+    });
+  }
+
   function handleBalloonPointerDown(event: React.PointerEvent<HTMLDivElement>, balloon: ComicBalloon) {
     setDrag({
       kind: 'move',
@@ -238,6 +274,8 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
           <img
             src={imageUrl}
             alt={'Tavola ' + page.order}
+            width={page.imageWidthPx > 0 ? page.imageWidthPx : undefined}
+            height={page.imageHeightPx > 0 ? page.imageHeightPx : undefined}
             className="h-full w-full object-contain select-none"
             draggable={false}
           />
@@ -266,6 +304,10 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
           <div
             key={balloon.id}
             data-balloon-id={balloon.id}
+            tabIndex={0}
+            aria-label={`Balloon: ${balloon.text.trim().slice(0, 60) || 'senza testo'}. Frecce per spostarlo, Maiusc più frecce per ingrandirlo o rimpicciolirlo.`}
+            onFocus={() => setSelectedBalloonId(balloon.id)}
+            onKeyDown={(event) => handleBalloonKeyDown(event, balloon)}
             onPointerDown={(event) => handleBalloonPointerDown(event, balloon)}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -289,8 +331,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             <p className="line-clamp-3">{balloon.text}</p>
             {selectedBalloonId === balloon.id && (
               <span
-                role="button"
-                aria-label="Ridimensiona balloon"
+                aria-hidden="true"
                 className="absolute -bottom-2 -right-2 h-4 w-4 cursor-nwse-resize rounded-full border border-white bg-[#2B4C7E]"
                 onPointerDown={(event) => handleResizePointerDown(event, balloon)}
               />

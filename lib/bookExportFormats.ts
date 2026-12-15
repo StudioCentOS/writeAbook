@@ -183,7 +183,7 @@ p {
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" lang="it" xml:lang="it">
 <head>
-  <title>Copertina — ${escapeXml(title)}</title>
+  <title>Copertina: ${escapeXml(title)}</title>
   <link rel="stylesheet" type="text/css" href="styles.css"/>
 </head>
 <body class="cover-wrap">
@@ -318,7 +318,7 @@ ${ideasHtml}
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="it" xml:lang="it">
 <head>
-  <title>Indice — ${escapeXml(title)}</title>
+  <title>Indice: ${escapeXml(title)}</title>
   <link rel="stylesheet" type="text/css" href="styles.css"/>
 </head>
 <body>
@@ -714,7 +714,7 @@ export function buildGoogleCalendarReminderUrl(options: {
 
   const url = new URL('https://calendar.google.com/calendar/render');
   url.searchParams.set('action', 'TEMPLATE');
-  url.searchParams.set('text', `10 minuti di ricordi — ${options.bookTitle}`);
+  url.searchParams.set('text', `10 minuti di ricordi: ${options.bookTitle}`);
   url.searchParams.set(
     'details',
     `Momento tranquillo per raccontare un piccolo ricordo a voce nel tuo libro "${options.bookTitle}".`
@@ -762,7 +762,7 @@ export function buildWritingReminderIcs(options: {
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${days.join(',')}`,
-    `SUMMARY:10 minuti di ricordi — ${safeTitle}`,
+    `SUMMARY:10 minuti di ricordi: ${safeTitle}`,
     `DESCRIPTION:Apri Il Mio Libro e racconta un ricordo a voce per 10 minuti.`,
     'END:VEVENT',
     'END:VCALENDAR',
