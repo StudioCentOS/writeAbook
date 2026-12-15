@@ -120,7 +120,7 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 ## AB-16 Archivio della PR vecchia fuori dal repository
 
 - Priorità: P3. Stato: completata il 2026-12-15.
-- Fatto: la cartella estratta e la patch della PR 3 sono state spostate in `/home/autcir/Projects/flow-runner/archivio-2026-12-15/`. Gli zip originali del 2026-12-13 restano nella cartella padre. `kdp-comic-builder` e `onde-granata-mcp` restano dov'è sono finché AB-13 non chiude la migrazione.
+- Fatto: la cartella estratta e la patch della PR 3 sono state spostate in `~/Projects/flow-runner/archivio-2026-12-15/`. Gli zip originali del 2026-12-13 restano nella cartella padre. `kdp-comic-builder` e `onde-granata-mcp` restano dov'è sono finché AB-13 non chiude la migrazione.
 
 ## AB-17 Difetti del builder writeAbook corretti con prova
 
@@ -131,7 +131,7 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
   - Con `--manifest` il font TTF diventa obbligatorio. Senza, il comando esce con errore prima di scrivere il PDF. Il percorso storico senza manifest mantiene l'avviso e resta com'era.
   - Larghezza, altezza e DPI fuori intervallo vengono rifiutati prima di impaginare, invece di rischiare panico nei clamp.
   - La didascalia del percorso storico va a capo come i palloncini, invece di uscire dal bordo pagina.
-- Prova OBSERVED: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` e `cargo test` verdi con 11 test, di cui tre nuovi su impilamento didascalie, font obbligatorio e validazione misure. Fixture vera in `~/.cache/audit-ab03-fixture`: manifest senza `--font` esce con errore, manifest con font produce PDF con `pdffonts` che dichiara `emb yes`, percorso storico senza font continua a funzionare con avviso.
+- Prova OBSERVED: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` e `cargo test` verdi con 15 test: 13 unitari, di cui quattro nuovi sugli helper puri, e 2 di integrazione sul binario vero che provano manifest senza font fermo senza PDF e percorso storico libero. Fixture vera fuori dal repository: manifest con font produce PDF con `pdffonts` che dichiara `emb yes`.
 
 ## AB-18 Difetti minori residui del builder writeAbook
 
@@ -139,6 +139,6 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 - Evidenza OBSERVED dalla revisione:
   - I campi `tail` dei palloncini e `rotation` degli effetti sonori esistono nel modello dati TypeScript ma il builder Rust non li disegna. In stampa i palloncini sono rettangoli e gli effetti sono sempre orizzontali.
   - I pixel bersaglio 1838x2775 sono costanti e ignorano misura e DPI dichiarati nel manifest. Oggi il produttore TypeScript fissa sempre 155.575 x 234.95 mm a 300 DPI, quindi il difetto è latente.
-  - I test Rust coprono gli helper puri. Il conteggio pagine con frontespizio, retro bianco e riempimento non ha un test di integrazione che generi un PDF minimo.
+  - I test di integrazione coprono font obbligatorio e percorso storico. Il conteggio pagine con frontespizio, retro bianco e riempimento non ha ancora un test che generi un PDF minimo e verifichi numero e ordine delle pagine.
   - Lo short flag `-d` di `--dialogues` esisteva nella PR storica ed è assente oggi.
 - Accettazione: disegnare coda e rotazione oppure dichiarare la differenza nel README del builder, calcolare i pixel da specifica e DPI, aggiungere un test di integrazione sul conteggio pagine.

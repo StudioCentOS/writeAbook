@@ -4,10 +4,10 @@ Data della misura: 2026-12-15, pomeriggio.
 Fonti lette in sola lettura:
 
 - `writeAbook` in questo repository, revisione `fc2de3e`.
-- `/home/autcir/Projects/flow-runner/flow-runner`
-- `/home/autcir/Projects/flow-runner/kdp-comic-builder`
-- `/home/autcir/Projects/flow-runner/onde-granata-mcp`
-- `/home/autcir/Projects/flow-runner/writeabook-pr-files(1)`
+- `~/Projects/flow-runner/flow-runner`
+- `~/Projects/flow-runner/kdp-comic-builder`
+- `~/Projects/flow-runner/onde-granata-mcp`
+- `~/Projects/flow-runner/writeabook-pr-files(1)`
 
 I quattro percorsi esterni sono estratti dagli zip del 2026-12-13. Nessuno dei quattro è una repository git. Nessuno ha cronologia, rami o firme. Sono copie di lavoro sciolte su disco.
 

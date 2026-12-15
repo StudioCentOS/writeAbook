@@ -27,7 +27,7 @@
 - Motivo: distribuire è un atto operativo separato. La prova locale con contenitore vero chiude la parte di codice. Il rilascio lo decide Ciro come da regole del repository.
 ## D-006, 2026-12-15 - Progetti esterni in sola lettura
 
-- Decisione: i quattro percorsi in `/home/autcir/Projects/flow-runner/` si leggono e si descrivono. Questo ramo non li modifica.
+- Decisione: i quattro percorsi in `~/Projects/flow-runner/` si leggono e si descrivono. Questo ramo non li modifica.
 - Motivo: sono copie sciolte senza git, fuori dal repository writeAbook. Ogni scelta su tenerli, fonderli o rimuoverli chiede Ciro e sta nelle voci AB-13, AB-14, AB-15 e AB-16.
 - Dettaglio: la mappa completa è in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`.
 

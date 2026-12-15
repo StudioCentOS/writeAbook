@@ -6,7 +6,7 @@ Richiesta: programma ablativo completo con la skill `ablative-codebase-engineeri
 
 Fatti raccolti in sola lettura prima di ogni modifica:
 
-- Repository in `/home/autcir/Work/writeAbook`, ramo `main` allineato a `origin/main`, HEAD `fc2de3e`, albero pulito, nessuna pull request aperta, nessun altro ramo remoto.
+- Repository in `~/Work/writeAbook`, ramo `main` allineato a `origin/main`, HEAD `fc2de3e`, albero pulito, nessuna pull request aperta, nessun altro ramo remoto.
 - Istruzioni del repository: nessuna `AGENTS.md` o `CLAUDE.md` locale. Le regole per gli agenti stanno in `.teamswarm/progetto.md` e nelle regole globali caricate dalla sessione. La documentazione di prodotto è `README.md`, gli handoff in `docs/HANDOFF-2026-12-14*.md` e i documenti di architettura in `docs/architecture/`.
 - Inventario tracciato: 162 file, 33.504 righe di codice, test e script. Esclusi dall'inventario perché ignorati e generati: `.next/`, `node_modules/`, `.aistudio/`, `tools/kdp-builder/target/`, `tsconfig.tsbuildinfo`.
 - Baseline eseguita con i comandi documentati: `tsc` verde, `lint` verde con due avvisi su `<img>`, test verdi su 18 file, build verde, `cargo fmt`, `cargo clippy -D warnings` e `cargo test` verdi, `gitleaks` senza ritrovamenti.
@@ -29,7 +29,7 @@ Esito atteso a fine iterazione: diff limitato a `docs/audit/`, alla rimozione de
 
 ## Addendum del 2026-12-15, pomeriggio - suddivisione libri e fumetti
 
-Su richiesta esplicita sono stati letti in sola lettura i quattro percorsi in `/home/autcir/Projects/flow-runner/`. Sono estratti dagli zip del 2026-12-13, senza repository git.
+Su richiesta esplicita sono stati letti in sola lettura i quattro percorsi in `~/Projects/flow-runner/`. Sono estratti dagli zip del 2026-12-13, senza repository git.
 
 Misure:
 
