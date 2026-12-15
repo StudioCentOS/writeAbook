@@ -16,7 +16,7 @@ if docker inspect writebook-app >/dev/null 2>&1; then
   docker rm -f writebook-app >/dev/null
 fi
 WRITEBOOK_TAG="${TAG}" APP_PORT=4070 ENV_DIR=/etc/writeAbook \
-  docker compose -p writeAbook -f infra/compose.yaml up -d
+  docker compose -p writeabook -f infra/compose.yaml up -d
 
 echo "== attesa avvio"
 for i in $(seq 1 30); do
