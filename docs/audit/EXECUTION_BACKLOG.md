@@ -150,3 +150,10 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
   - I test di integrazione coprono font obbligatorio e percorso storico. Il conteggio pagine con frontespizio, retro bianco e riempimento non ha ancora un test che generi un PDF minimo e verifichi numero e ordine delle pagine.
   - Lo short flag `-d` di `--dialogues` esisteva nella PR storica ed è assente oggi.
 - Accettazione: disegnare coda e rotazione oppure dichiarare la differenza nel README del builder, calcolare i pixel da specifica e DPI, aggiungere un test di integrazione sul conteggio pagine.
+
+## AB-19 Console Aiuto automatico nella UI
+
+- Priorità: P1 prodotto. Stato: completata e provata dal vivo il 2026-12-15, PR 11.
+- Fatto: nuova scheda `Aiuto automatico` in alto su desktop e in basso su mobile. Controlli automatici sul libro da `getBookReadinessSummary`, schede strumento verso i pannelli esistenti, stato Drive e NotebookLM reale, sezione assistenti esterni con indirizzo `/api/mcp` copiabile e nomi dei 7 strumenti veri.
+- Prova OBSERVED: accesso dal vivo con utente di prova usa-e-getta in Chrome senza finestre. Scheda aperta con checklist, strumenti e sezione assistenti presenti. Pulsante proposte con drawer aperto. Deep link a Racconta funzionante. Utente e libro di prova rimossi dopo la prova.
+- Nota privacy nello stesso giro: il nome proprio usato come esempio è stato rimosso da chiavi di memoria, segnaposto ed esempi nei test, con migrazione automatica delle vecchie chiavi nei browser esistenti. Zero occorrenze nell'albero tracciato dopo il cambio.
