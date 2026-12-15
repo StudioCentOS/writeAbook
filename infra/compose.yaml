@@ -1,4 +1,4 @@
-name: writeAbook
+name: writeabook
 
 x-logging: &registri
   driver: json-file
