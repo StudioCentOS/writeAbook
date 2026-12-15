@@ -57,4 +57,8 @@ Le voci nuove sono AB-13, AB-14, AB-15 e AB-16 nel backlog.
 
 ## Prossima azione esatta
 
-AB-02 è chiusa e spinta nel commit `39a99cb`, con cancello verde nel worktree prima del commit. La prossima slice di codice è AB-03 sull'immagine Docker dallo standalone, con prova di avvio vera in locale. Le voci AB-13 e AB-14 chiedono prima una scelta di Ciro, perché toccano progetti fuori da questo repository. Il merge su `main` avviene solo con CI verde sulla pull request.
+AB-02 è chiusa e spinta nel commit `39a99cb`, con cancello verde nel worktree prima del commit. AB-03 è fatta e provata dal vivo, 373 MB contro 1,6 GB. AB-17 ha corretto i difetti del builder Rust con 11 test verdi e prova su fixture vera.
+
+Ciro ha approvato tutto il 2026-12-15, decisione D-008. Le revisioni degli agenti hanno però fermato il ritiro immediato dei builder esterni: prima serve la migrazione copertina, bonus Sobel e pagina di richiamo in AB-13. Il ponte flow-runner non si attiva, AB-15 è chiusa. L'archivio della PR vecchia è spostato, AB-16 è chiusa.
+
+Prossima azione esatta: aprire la pull request del ramo, attendere la CI verde sul commit esatto, poi fondere. Dopo il merge, la prima slice nuova è la migrazione copertina di AB-13. AB-05 e AB-06 restano azioni di Ciro: segreto `FIREBASE_SERVICE_ACCOUNT` e prova di accesso Google vero.

@@ -37,3 +37,16 @@
 - Motivo: gli altri due builder attivi non hanno test e usano formati incompatibili. La copia nella cartella della PR vecchia è già superata dalla storia del repository.
 - Resta da decidere: se il server MCP ha un ruolo reale nel flusso quotidiano, va riscritto come involucro sottile sul manifest. Altrimenti esce insieme al builder standalone.
 
+
+## D-008, 2026-12-15 - Approvazione totale di Ciro con agenti in parallelo
+
+- Decisione: Ciro ha detto «sì a tutto» e ha chiesto l'uso di più agenti. La frase è registrata qui come approvazione delle raccomandazioni aperte in quel momento: slice Docker AB-03, consolidamento builder AB-13, sorte del server esterno AB-14, ponte flow-runner AB-15, archivio della PR vecchia AB-16 e allineamento README AB-11.
+- Limite registrato: «sì a tutto» non crea credenziali. AB-05 chiede il segreto `FIREBASE_SERVICE_ACCOUNT` e AB-06 chiede un accesso Google vero di Ciro. Restano ferme su azione di Ciro. Nessun segreto passa in chat, commit o log.
+- Esecuzione: tre agenti in sola lettura in parallelo su parità dei builder, sicurezza del server esterno e ponte flow-runner. Il coordinatore ha tenuto le scritture nel worktree. Il merge su `main` resta condizionato alla CI verde della pull request.
+
+## D-009, 2026-12-15 - Niente ritiro immediato dei builder esterni
+
+- Decisione: la direzione approvata è un solo builder, quello dentro writeAbook. Il ritiro di `kdp-comic-builder` e di `onde-granata-mcp` NON è immediato.
+- Motivo: la revisione ha trovato capacità esclusive assenti in writeAbook, copertina immagine vera, bonus da colorare Sobel fino a 24 pagine e pagina finale di richiamo. Toglierli prima della migrazione in AB-13 perderebbe output reali.
+- Conseguenza: il server resta dov'è è finché la migrazione non chiude. La sua configurazione aperta è un rischio solo se risulta davvero distribuito. Il 2026-12-15 l'API Cloud Run risulta mai abilitata nei due progetti Google probabili. Se un deploy esistesse altrove, Ciro lo spegne e revoca il token.
+- Ponte flow-runner: non si attiva. Attivarlo chiederebbe configurazione nuova e un passo dedicato in un progetto generico, per chiamare un server destinato a uscire. Le dichiarazioni del ponte cadono con la cartella del server al ritiro.

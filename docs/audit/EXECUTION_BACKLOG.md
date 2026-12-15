@@ -26,11 +26,10 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 
 ## AB-03 Immagine Docker dallo standalone
 
-- Priorità: P1. Stato: da fare dopo AB-02.
-- Decisione: CONSOLIDATE. `next.config.ts` dichiara `output: 'standalone'` e la build produce `.next/standalone` da 66 MB già presenti. `infra/Dockerfile` ignora lo standalone e copia `node_modules` intero (776 MB nell'immagine `writebook:561d7ae`) più `.next` intero (318 MB), per un totale di 1,6 GB misurati con `docker history`.
-- Evidenza OBSERVED: `docker images` mostra `writebook:561d7ae` a 1,6 GB. Lo stesso Dockerfile copia sorgenti `app`, `lib`, `components`, `hooks` e `metadata.json` nel runtime. `metadata.json` non è importato da nessun file del repository.
-- Accettazione: nuova immagine costruita in locale, contenitore avviato con un `.env` finto senza segreti veri, home in 200 dal vivo, `GET /api/analyze-files` che risponde con i limiti, `GET /api/mcp` che risponde con il catalogo, asset statici e font serviti. Dimensione finale registrata nel log. Il deploy su soliso resta una decisione separata e non si esegue in questa iterazione.
-- Rischio: lo standalone non include `public/` né `.next/static`. Vanno copiati esplicitamente. Il comando di avvio cambia da `next start` a `server.js` dello standalone, con `HOSTNAME` e `PORT` già presenti nel Dockerfile.
+- Priorità: P1. Stato: completata nel ramo, in attesa di CI e merge. Deploy su soliso non eseguito, decisione separata.
+- Decisione: CONSOLIDATE. `next.config.ts` dichiara `output: 'standalone'` e la build produce `.next/standalone` da 66 MB già presenti. `infra/Dockerfile` ignorava lo standalone e copiava `node_modules` intero (776 MB nell'immagine `writebook:561d7ae`) più `.next` intero (318 MB), per un totale di 1,6 GB misurati con `docker history`.
+- Fatto: il runtime copia ora `.next/standalone`, `.next/static` e `public/`, e avvia `bun server.js`. Sorgenti, `metadata.json` e configurazioni spariscono dall'immagine finale.
+- Prova OBSERVED del 2026-12-15: `docker build -t writebook:audit-ab03` verde. Immagine finale 373 MB contro 1,6 GB. Contenitore avviato in locale su `127.0.0.1:4071` con chiave Gemini finta. Risposte 200 su home, `/api/analyze-files` con limiti corretti, `/api/mcp`, manifest PWA, icona e font WOFF2. Log pulito, avvio Next pronto in 99 ms.
 
 ## AB-04 File sorgente esposti in `public/assets/aistudio`
 
@@ -81,9 +80,8 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 
 ## AB-11 README comandi contro CI
 
-- Priorità: P3. Stato: aperto.
-- Evidenza OBSERVED: `README.md` indica `npx tsc --noEmit` e `npm run dev` come via locale. La CI usa Bun 1.4.5, `bun install --frozen-lockfile`, `bunx tsc --noEmit`, `bun run lint`, `bun run test`, `bun run build`. Su questo PC `bunx` non esiste come binario separato e Node è 26 mentre la CI fissa Node 22.
-- Accettazione: README allineato alla CI, con `bunx tsc` sostituito dal binario del lockfile dove `bunx` manca, e nota esplicita sulla versione Node attesa.
+- Priorità: P3. Stato: completata nel ramo.
+- Fatto: `package.json` guadagna lo script `typecheck` con `tsc --noEmit`. Il README usa `bun run dev`, `bun run typecheck`, `bun run lint`, `bun run test` e `bun run build`, con nota esplicita che la CI fissa Node 22 e usa `bunx tsc --noEmit`.
 
 ## AB-12 Vecchi export di tipo senza chiamanti
 
@@ -93,25 +91,54 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 
 ## AB-13 Tre builder fumetto con tre contratti incompatibili
 
-- Priorità: P1. Stato: aperta, aggiunge la mappa in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`.
-- Decisione: CONSOLIDATE verso il builder dentro writeAbook. REMOVE per le altre copie dopo conferma di Ciro.
-- Evidenza OBSERVED: il builder in writeAbook ha 782 righe, 8 test Rust e accetta il manifest `kdp-manifest.v1` oppure i dialoghi storici. Il builder standalone `kdp-comic-builder` ha 392 righe, zero test e accetta una sceneggiatura con battute per personaggio. Il server `onde-granata-mcp` ha 498 righe, zero test e accetta immagini in base64 con una didascalia. I tre formati non si convertono tra loro senza riscrittura.
-- Accettazione: Ciro sceglie quale builder resta. Se resta il builder di writeAbook, gli altri due escono dal disco di lavoro o finiscono in archivio con una nota. Un volume di prova generato oggi da writeAbook deve impaginarsi con il builder scelto senza passaggi manuali.
+- Priorità: P1. Stato: direzione approvata da Ciro il 2026-12-15. Ritiro dei builder esterni bloccato finché le capacità esclusive non migrano o vengono dichiarate abbandonate.
+- Decisione: CONSOLIDATE verso il builder dentro writeAbook. REMOVE per le copie esterne dopo la migrazione qui sotto.
+- Evidenza OBSERVED degli agenti del 2026-12-15:
+  - Il builder standalone ha tre capacità che writeAbook non ha: copertina immagine vera da `cover_clean`, pagine bonus da colorare ricavate dalle tavole con algoritmo Sobel fino a 24 pagine, pagina finale di richiamo al club.
+  - Il coloring del builder writeAbook usa una soglia sui grigi. Il Sobel delle copie esterne produce contorni veri. Su tavole già in bianco e nero pulito la differenza si riduce.
+  - Il server MCP aggiunge servizio remoto, `sync_continuity` con canon di serie nel sorgente e `generate_kdp_metadata` con parole chiave fisse. Nessun consumatore reale trovato in writeAbook o in flow-runner.
+  - La copia storica della PR non ha capacità esclusive. È stata archiviata in AB-16.
+- Accettazione: in writeAbook entrano copertina immagine dal campo `cover` del manifest oggi ignorato, riempimento con bonus da colorare Sobel al posto delle pagine bianche, e una pagina finale di richiamo configurabile invece di quella fissa di serie. Solo dopo ci si può chiedere se `caption_end`, impilamento battute senza coordinate e flag di padding libero servano ancora. A quel punto standalone e server escono o finiscono in archivio.
+- Nota: il server MCP scrive anche `continuity.json` e ha un deploy Cloud Run dichiarato nei documenti. Vedi AB-14.
 
 ## AB-14 Server MCP esterno senza protezione obbligatoria
 
-- Priorità: P1 sicurezza. Stato: aperta.
-- Evidenza OBSERVED: in `onde-granata-mcp/src/main.rs` il token viene da `MCP_AUTH_TOKEN` e il controllo si attiva solo se il valore esiste, alle righe 327 e 481. Senza variabile il servizio risponde senza autenticazione. La riga 485 applica CORS con origine, metodi e intestazioni su `Any`. Il servizio ascolta su `0.0.0.0`. Il progetto usa carattere Helvetica integrato senza incorporamento esterno e dipende da `image` 0.24 contro `image` 0.25 di writeAbook.
-- Accettazione: se il server resta in vita, il token diventa obbligatorio all'avvio con errore esplicito, CORS si restringe ai chiamanti dichiarati, i test coprono i quattro strumenti e il PDF usa un font incorporato. Se il server esce, la voce si chiude con la rimozione registrata in AB-13.
+- Priorità: P1 sicurezza. Stato: decisione presa con AB-13, ritiro dopo migrazione. Se Ciro cambia idea e lo tiene in vita, valgono le correzioni qui elencate.
+- Evidenza OBSERVED: token facoltativo in `onde-granata-mcp/src/main.rs` righe 327 e 481, CORS `Any` a riga 485, bind `0.0.0.0`, font Helvetica non incorporato, zero test, nessun limite a corpo e immagini, Dockerfile senza utente non root.
+- Consumatori OBSERVED: nessuno in writeAbook, nessuno in flow-runner. UNKNOWN resta un consumo manuale esterno mai tracciato nei due repository.
+- Deploy Cloud Run INFERRED assente nei progetti probabili: il 2026-12-15 `gcloud run services list` in `autcir-youtube` e in `studiocentos-holding` risponde che l'API Cloud Run non è mai stata abilitata. Resta UNKNOWN un altro progetto o account.
+- Accettazione in caso di ritiro: il servizio, se esiste in un progetto diverso, va cancellato da Ciro e il token revocato. Archiviare il codice da solo non spegne niente.
+- Accettazione in caso di vita: avvio rifiutato senza token lungo, CORS ristretto, limiti a corpo e immagini, font incorporato con prova `pdffonts`, test sui quattro strumenti, utente non root nel Dockerfile.
 
 ## AB-15 Ponte flow-runner dichiarato ma assente dai file
 
-- Priorità: P2. Stato: aperta.
-- Evidenza OBSERVED: il documento del server esterno dice di aggiungere `.mcp.json.snippet` al `.mcp.json` di flow-runner e di usare `call_mcp_tool`. Il meccanismo esiste in `src/core.rs` alla riga 207. Il file `.mcp.json` di flow-runner registra TrendRadar, Google Maps e Advanced GSC. Il blocco del server tavole non è presente. Una ricerca su `src/`, `.mcp.json` e `config/` non trova libro, fumetto, KDP o Onde Granata.
-- Accettazione: o il blocco entra nel `.mcp.json` di flow-runner con prova di una chiamata vera in modalità dry-run, oppure i documenti smettono di dichiarare il collegamento. Nel secondo caso la voce entra in AB-13.
+- Priorità: P2. Stato: chiusa con decisione di non attivare il ponte.
+- Evidenza OBSERVED: `call_mcp_tool` in `flow-runner/src/core.rs` alla riga 207 è un client generico già usato da trends, leads e seo verso altri server. URL e token arrivano da `AppConfig` in `src/config.rs`, non dal `.mcp.json`, che serve al client Claude Code. Per il server delle tavole mancano campi di configurazione, un passo dedicato e lo snippet applicato. Nessun passo esistente può chiamarlo oggi.
+- Decisione: il ponte non si attiva. Attivarlo vorrebbe dire aggiungere configurazione e un passo nuovo a un progetto che non ne ha bisogno finché il builder unico sta dentro writeAbook.
+- Accettazione: chiusa quando AB-13 ritirerà il server esterno. Le dichiarazioni del ponte stanno tutte nella cartella del server e cadono con lei. Nel repository writeAbook restano solo i riferimenti generici a flow-runner, già corretti dalle skill verso `tools/kdp-builder`.
 
 ## AB-16 Archivio della PR vecchia fuori dal repository
 
-- Priorità: P3. Stato: aperta, fuori dal perimetro di scrittura di questo ramo.
-- Evidenza OBSERVED: `/home/autcir/Projects/flow-runner/writeabook-pr-files(1)` e la patch `writeabook-pr-anime-kdp-rust(2).patch` contengono la pull request 3 già fusa nel commit `ee9faa5`. Le quattro skill sono identiche alla copia attuale. Il builder è cresciuto da 173 a 782 righe dopo la fusione. Gli zip del 2026-12-13 conservano le stesse copie.
-- Accettazione: Ciro decide se tenere l'archivio com'è o spostarlo in una cartella di archivio datata. Nessun file di writeAbook cambia.
+- Priorità: P3. Stato: completata il 2026-12-15.
+- Fatto: la cartella estratta e la patch della PR 3 sono state spostate in `/home/autcir/Projects/flow-runner/archivio-2026-12-15/`. Gli zip originali del 2026-12-13 restano nella cartella padre. `kdp-comic-builder` e `onde-granata-mcp` restano dov'è sono finché AB-13 non chiude la migrazione.
+
+## AB-17 Difetti del builder writeAbook corretti con prova
+
+- Priorità: P1. Stato: completata nel ramo, con test.
+- Difetti corretti dopo la revisione degli agenti:
+  - Didascalie multiple sullo stesso lato si impilano invece di coprirsi a vicenda. Didascalie troppo alte per la pagina fermano la generazione con errore esplicito.
+  - Palloncino con testo troppo lungo fallisce con errore nominativo. Niente più righe tagliate in silenzio nel PDF.
+  - Con `--manifest` il font TTF diventa obbligatorio. Senza, il comando esce con errore prima di scrivere il PDF. Il percorso storico senza manifest mantiene l'avviso e resta com'era.
+  - Larghezza, altezza e DPI fuori intervallo vengono rifiutati prima di impaginare, invece di rischiare panico nei clamp.
+  - La didascalia del percorso storico va a capo come i palloncini, invece di uscire dal bordo pagina.
+- Prova OBSERVED: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` e `cargo test` verdi con 11 test, di cui tre nuovi su impilamento didascalie, font obbligatorio e validazione misure. Fixture vera in `~/.cache/audit-ab03-fixture`: manifest senza `--font` esce con errore, manifest con font produce PDF con `pdffonts` che dichiara `emb yes`, percorso storico senza font continua a funzionare con avviso.
+
+## AB-18 Difetti minori residui del builder writeAbook
+
+- Priorità: P2. Stato: aperta.
+- Evidenza OBSERVED dalla revisione:
+  - I campi `tail` dei palloncini e `rotation` degli effetti sonori esistono nel modello dati TypeScript ma il builder Rust non li disegna. In stampa i palloncini sono rettangoli e gli effetti sono sempre orizzontali.
+  - I pixel bersaglio 1838x2775 sono costanti e ignorano misura e DPI dichiarati nel manifest. Oggi il produttore TypeScript fissa sempre 155.575 x 234.95 mm a 300 DPI, quindi il difetto è latente.
+  - I test Rust coprono gli helper puri. Il conteggio pagine con frontespizio, retro bianco e riempimento non ha un test di integrazione che generi un PDF minimo.
+  - Lo short flag `-d` di `--dialogues` esisteva nella PR storica ed è assente oggi.
+- Accettazione: disegnare coda e rotazione oppure dichiarare la differenza nel README del builder, calcolare i pixel da specifica e DPI, aggiungere un test di integrazione sul conteggio pagine.

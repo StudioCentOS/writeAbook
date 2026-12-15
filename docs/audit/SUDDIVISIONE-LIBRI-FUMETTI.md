@@ -149,3 +149,13 @@ La divisione reale è questa:
 - AB-14: il server MCP esterno chiede autenticazione obbligatoria e test, oppure esce.
 - AB-15: flow-runner non registra il server delle tavole nel suo `.mcp.json`.
 - AB-16: patch, zip e cartella della PR vecchia sono archivio fuori dal repository.
+
+## Aggiornamento con gli agenti, stesso pomeriggio
+
+Tre revisioni in sola lettura hanno chiuso i dubbi aperti qui sopra:
+
+- Il confronto di parità conferma tre capacità esclusive delle copie esterne, copertina immagine, bonus Sobel e pagina di richiamo. Il ritiro immediato è stato bocciato. Prima serve la migrazione in AB-13.
+- La revisione di sicurezza conferma token facoltativo, CORS aperto, font non incorporato e zero test sul server esterno, con zero consumatori in writeAbook e in flow-runner.
+- Il ponte in flow-runner non è solo non registrato nel `.mcp.json`. Il binario Rust non legge quel file. URL e token arrivano da `AppConfig`. Attivare il ponte vorrebbe dire codice nuovo, configurazione nuova e un passo nuovo.
+
+Stato delle voci: AB-15 chiusa con decisione di non attivare il ponte. AB-16 completata con lo spostamento in `archivio-2026-12-15`. AB-13 e AB-14 restano aperte sulla migrazione e sul ritiro.

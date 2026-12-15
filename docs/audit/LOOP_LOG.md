@@ -41,3 +41,16 @@ Misure:
 Esito: mappa scritta in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`. Nel backlog entrano AB-13 sul builder unico, AB-14 sul server senza protezione obbligatoria, AB-15 sul ponte assente in flow-runner e AB-16 sull'archivio della PR vecchia. Nessun file dei quattro progetti esterni è stato modificato.
 
 AB-02 è stata chiusa nello stesso pomeriggio con commit `39a99cb` e push del ramo, dopo cancello completo verde nel worktree: tipi, lint con i due avvisi preesistenti, 133 test eseguiti verdi e build verde.
+
+## Iterazione 1, continuazione con agenti
+
+Ciro ha approvato tutto e ha chiesto più agenti. Tre revisioni in sola lettura sono partite in parallelo: parità dei quattro builder Rust, sicurezza di onde-granata-mcp, ponte flow-runner. Esiti registrati in AB-13, AB-14, AB-15 e D-009.
+
+Il coordinatore ha chiuso in parallelo:
+
+- AB-03: immagine Docker dallo standalone, 373 MB misurati contro 1,6 GB, sei risposte 200 dal vivo su contenitore locale.
+- AB-17: cinque difetti del builder Rust corretti, da 8 a 11 test verdi, prova su fixture con font incorporato dichiarato `emb yes` da pdffonts.
+- AB-11: script `typecheck` e README allineato alla CI.
+- AB-16: cartella e patch della PR 3 spostate in `archivio-2026-12-15` fuori dal repository.
+
+Nessun agente ha scritto fuori dal worktree assegnato. I progetti esterni restano dov'è sono, tranne lo spostamento di archivio AB-16.
