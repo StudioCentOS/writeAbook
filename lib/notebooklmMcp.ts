@@ -11,7 +11,7 @@ import {
 export const NOTEBOOKLM_MCP_URL = 'https://notebook.googleapis.com/mcp';
 export const NOTEBOOKLM_MCP_PROTOCOL_VERSION = '2026-07-28';
 
-export function buildWriteAbookNotebookTitle(
+export function buildWritebookNotebookTitle(
   bookTitle: string,
   identityMarker?: string
 ): string {

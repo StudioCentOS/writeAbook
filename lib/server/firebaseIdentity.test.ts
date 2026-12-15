@@ -15,7 +15,7 @@ function tokenWithClaims(claims: Record<string, unknown>): string {
   );
 }
 
-const projectId = 'writeabook-test-project';
+const projectId = 'writebook-test-project';
 const now = 1_800_000_000;
 
 function validClaims(overrides: Record<string, unknown> = {}) {

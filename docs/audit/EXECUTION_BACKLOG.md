@@ -1,4 +1,4 @@
-# Backlog ablativo - writeAbook
+# Backlog ablativo - writebook
 
 Priorità: P0 blocca consegna o sicurezza immediata. P1 rimozione o consolidamento sicuro con prova. P2 miglioramento con rischio contenuto. P3 richiede decisione, test nuovi o lavoro grosso.
 
@@ -41,7 +41,7 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 ## AB-05 Segreto per le regole Firestore
 
 - Priorità: P1 operativa. Stato: completata e provata il 2026-12-15.
-- Fatto: creato l'account di servizio dedicato `writebook-ci@studiocentos-holding.iam.gserviceaccount.com` con il solo ruolo `roles/firebaserules.admin` sul progetto `studiocentos-holding`. La chiave JSON è stata impostata come segreto GitHub `FIREBASE_SERVICE_ACCOUNT` nel repository `StudioCentOS/writeAbook` e distrutta in locale subito dopo. Id chiave `b41c55ef3f0a5431847cd7afbb4fd7a9b6fe41b8`, utile per revocarla in futuro.
+- Fatto: creato l'account di servizio dedicato `writebook-ci@studiocentos-holding.iam.gserviceaccount.com` con il solo ruolo `roles/firebaserules.admin` sul progetto `studiocentos-holding`. La chiave JSON è stata impostata come segreto GitHub `FIREBASE_SERVICE_ACCOUNT` nel repository `StudioCentOS/writebook` e distrutta in locale subito dopo. Id chiave `b41c55ef3f0a5431847cd7afbb4fd7a9b6fe41b8`, utile per revocarla in futuro.
 - Prove OBSERVED:
   - Prima del segreto, `gh secret list` era vuoto. Dopo l'impostazione elenca `FIREBASE_SERVICE_ACCOUNT` con data 2026-12-15. Il valore non è mai stato stampato.
   - Le regole vive sulla holding sono byte identiche al file del repository: hash SHA-256 `6780fdea4438c043`, 18.359 byte, release `cloud.firestore` con ruleset `ff90c17d` del 2026-12-14.
@@ -99,20 +99,20 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 ## AB-13 Tre builder fumetto con tre contratti incompatibili
 
 - Priorità: P1. Stato: direzione approvata da Ciro il 2026-12-15. Ritiro dei builder esterni bloccato finché le capacità esclusive non migrano o vengono dichiarate abbandonate.
-- Decisione: CONSOLIDATE verso il builder dentro writeAbook. REMOVE per le copie esterne dopo la migrazione qui sotto.
+- Decisione: CONSOLIDATE verso il builder dentro writebook. REMOVE per le copie esterne dopo la migrazione qui sotto.
 - Evidenza OBSERVED degli agenti del 2026-12-15:
-  - Il builder standalone ha tre capacità che writeAbook non ha: copertina immagine vera da `cover_clean`, pagine bonus da colorare ricavate dalle tavole con algoritmo Sobel fino a 24 pagine, pagina finale di richiamo al club.
-  - Il coloring del builder writeAbook usa una soglia sui grigi. Il Sobel delle copie esterne produce contorni veri. Su tavole già in bianco e nero pulito la differenza si riduce.
-  - Il server MCP aggiunge servizio remoto, `sync_continuity` con canon di serie nel sorgente e `generate_kdp_metadata` con parole chiave fisse. Nessun consumatore reale trovato in writeAbook o in flow-runner.
+  - Il builder standalone ha tre capacità che writebook non ha: copertina immagine vera da `cover_clean`, pagine bonus da colorare ricavate dalle tavole con algoritmo Sobel fino a 24 pagine, pagina finale di richiamo al club.
+  - Il coloring del builder writebook usa una soglia sui grigi. Il Sobel delle copie esterne produce contorni veri. Su tavole già in bianco e nero pulito la differenza si riduce.
+  - Il server MCP aggiunge servizio remoto, `sync_continuity` con canon di serie nel sorgente e `generate_kdp_metadata` con parole chiave fisse. Nessun consumatore reale trovato in writebook o in flow-runner.
   - La copia storica della PR non ha capacità esclusive. È stata archiviata in AB-16.
-- Accettazione: in writeAbook entrano copertina immagine dal campo `cover` del manifest oggi ignorato, riempimento con bonus da colorare Sobel al posto delle pagine bianche, e una pagina finale di richiamo configurabile invece di quella fissa di serie. Solo dopo ci si può chiedere se `caption_end`, impilamento battute senza coordinate e flag di padding libero servano ancora. A quel punto standalone e server escono o finiscono in archivio.
+- Accettazione: in writebook entrano copertina immagine dal campo `cover` del manifest oggi ignorato, riempimento con bonus da colorare Sobel al posto delle pagine bianche, e una pagina finale di richiamo configurabile invece di quella fissa di serie. Solo dopo ci si può chiedere se `caption_end`, impilamento battute senza coordinate e flag di padding libero servano ancora. A quel punto standalone e server escono o finiscono in archivio.
 - Nota: il server MCP scrive anche `continuity.json` e ha un deploy Cloud Run dichiarato nei documenti. Vedi AB-14.
 
 ## AB-14 Server MCP esterno senza protezione obbligatoria
 
 - Priorità: P1 sicurezza. Stato: decisione presa con AB-13, ritiro dopo migrazione. Se Ciro cambia idea e lo tiene in vita, valgono le correzioni qui elencate.
 - Evidenza OBSERVED: token facoltativo in `onde-granata-mcp/src/main.rs` righe 327 e 481, CORS `Any` a riga 485, bind `0.0.0.0`, font Helvetica non incorporato, zero test, nessun limite a corpo e immagini, Dockerfile senza utente non root.
-- Consumatori OBSERVED: nessuno in writeAbook, nessuno in flow-runner. UNKNOWN resta un consumo manuale esterno mai tracciato nei due repository.
+- Consumatori OBSERVED: nessuno in writebook, nessuno in flow-runner. UNKNOWN resta un consumo manuale esterno mai tracciato nei due repository.
 - Deploy Cloud Run INFERRED assente nei progetti probabili: il 2026-12-15 `gcloud run services list` in `autcir-youtube` e in `studiocentos-holding` risponde che l'API Cloud Run non è mai stata abilitata. Resta UNKNOWN un altro progetto o account.
 - Accettazione in caso di ritiro: il servizio, se esiste in un progetto diverso, va cancellato da Ciro e il token revocato. Archiviare il codice da solo non spegne niente.
 - Accettazione in caso di vita: avvio rifiutato senza token lungo, CORS ristretto, limiti a corpo e immagini, font incorporato con prova `pdffonts`, test sui quattro strumenti, utente non root nel Dockerfile.
@@ -121,15 +121,15 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 
 - Priorità: P2. Stato: chiusa con decisione di non attivare il ponte.
 - Evidenza OBSERVED: `call_mcp_tool` in `flow-runner/src/core.rs` alla riga 207 è un client generico già usato da trends, leads e seo verso altri server. URL e token arrivano da `AppConfig` in `src/config.rs`, non dal `.mcp.json`, che serve al client Claude Code. Per il server delle tavole mancano campi di configurazione, un passo dedicato e lo snippet applicato. Nessun passo esistente può chiamarlo oggi.
-- Decisione: il ponte non si attiva. Attivarlo vorrebbe dire aggiungere configurazione e un passo nuovo a un progetto che non ne ha bisogno finché il builder unico sta dentro writeAbook.
-- Accettazione: chiusa quando AB-13 ritirerà il server esterno. Le dichiarazioni del ponte stanno tutte nella cartella del server e cadono con lei. Nel repository writeAbook restano solo i riferimenti generici a flow-runner, già corretti dalle skill verso `tools/kdp-builder`.
+- Decisione: il ponte non si attiva. Attivarlo vorrebbe dire aggiungere configurazione e un passo nuovo a un progetto che non ne ha bisogno finché il builder unico sta dentro writebook.
+- Accettazione: chiusa quando AB-13 ritirerà il server esterno. Le dichiarazioni del ponte stanno tutte nella cartella del server e cadono con lei. Nel repository writebook restano solo i riferimenti generici a flow-runner, già corretti dalle skill verso `tools/kdp-builder`.
 
 ## AB-16 Archivio della PR vecchia fuori dal repository
 
 - Priorità: P3. Stato: completata il 2026-12-15.
 - Fatto: la cartella estratta e la patch della PR 3 sono state spostate in `~/Projects/flow-runner/archivio-2026-12-15/`. Gli zip originali del 2026-12-13 restano nella cartella padre. `kdp-comic-builder` e `onde-granata-mcp` restano dov'è sono finché AB-13 non chiude la migrazione.
 
-## AB-17 Difetti del builder writeAbook corretti con prova
+## AB-17 Difetti del builder writebook corretti con prova
 
 - Priorità: P1. Stato: completata nel ramo, con test.
 - Difetti corretti dopo la revisione degli agenti:
@@ -140,7 +140,7 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
   - La didascalia del percorso storico va a capo come i palloncini, invece di uscire dal bordo pagina.
 - Prova OBSERVED: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` e `cargo test` verdi con 15 test: 13 unitari, di cui quattro nuovi sugli helper puri, e 2 di integrazione sul binario vero che provano manifest senza font fermo senza PDF e percorso storico libero. Fixture vera fuori dal repository: manifest con font produce PDF con `pdffonts` che dichiara `emb yes`.
 
-## AB-18 Difetti minori residui del builder writeAbook
+## AB-18 Difetti minori residui del builder writebook
 
 - Priorità: P2. Stato: aperta.
 - Evidenza OBSERVED dalla revisione:

@@ -1,4 +1,4 @@
-# WriteAbook Agent Runtime Integration
+# writebook Agent Runtime Integration
 
 Status date: 6 December 2026
 
@@ -29,7 +29,7 @@ The two credentials have separate purposes:
 - Firebase ID token identifies the application user.
 - Google OAuth access token authorizes that user to access the selected Google service.
 
-A Google OAuth token is not proof of identity inside WriteAbook.
+A Google OAuth token is not proof of identity inside writebook.
 
 ### Canonical project state
 
@@ -102,7 +102,7 @@ MCPFS is a developer demo and is explicitly not production-ready upstream. Its f
 Use MCPFS only in a dedicated Linux worker after a separate security review:
 
 - Pin an exact upstream commit and build artifact digest.
-- Use only allowlisted MCP servers controlled by WriteAbook or verified providers.
+- Use only allowlisted MCP servers controlled by writebook or verified providers.
 - Mount a per-job or per-book view. Never expose a shared mount across unrelated authors.
 - Use short-lived, least-privilege tokens. Never place secrets in resource files or skill text.
 - Disable mutating remote tools in the default agent profile. Any enabled mutation must pass through the approval and idempotency layer.
@@ -128,7 +128,7 @@ Candidate use cases:
 
 Before production adoption:
 
-1. Benchmark the pinned build against the upstream browser obstacle-course and a WriteAbook-specific test corpus.
+1. Benchmark the pinned build against the upstream browser obstacle-course and a writebook-specific test corpus.
 2. Compare relevant KDP and Google page rendering with current Chromium automation. Do not assume CSS, fonts, accessibility tree or browser APIs are identical.
 3. Run in a separate non-root container or VM with CPU, memory, process and wall-clock limits.
 4. Block loopback, RFC1918, link-local, metadata-service and internal DNS targets at both browser and network egress layers.

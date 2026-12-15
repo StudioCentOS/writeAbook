@@ -94,7 +94,7 @@ const BOOK_MCP_TOOLS = [
   },
   {
     name: 'list_editorial_skills',
-    description: 'Elenca le skill editoriali effettivamente attive nel runtime di WriteAbook.',
+    description: 'Elenca le skill editoriali effettivamente attive nel runtime di writebook.',
     inputSchema: {
       type: 'object',
       properties: { bookId: { type: 'string', minLength: 1, maxLength: 128 } },

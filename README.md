@@ -1,6 +1,6 @@
-# writeAbook
+# writebook
 
-writeAbook è un laboratorio editoriale assistito che accompagna l'autore dall'idea al manoscritto e alla preparazione dei file per Amazon Kindle Direct Publishing (KDP). L'autore può raccontare a voce, importare documenti e fotografie, rivedere le proposte e approvare i contenuti. La parte tecnica resta nel back office.
+writebook è un laboratorio editoriale assistito che accompagna l'autore dall'idea al manoscritto e alla preparazione dei file per Amazon Kindle Direct Publishing (KDP). L'autore può raccontare a voce, importare documenti e fotografie, rivedere le proposte e approvare i contenuti. La parte tecnica resta nel back office.
 
 ## Stack applicativo
 
@@ -46,7 +46,7 @@ Il collegamento a Gemini Notebook usa il server MCP `https://notebook.googleapis
 Firestore è la fonte canonica del libro. Le route server verificano il Firebase ID token, controllano il proprietario o il collaboratore e leggono lo stato aggiornato da Firestore tramite `bookId`. Il browser non può sostituire i capitoli e i ricordi canonici inviando un `projectState` contraffatto.
 
 I token hanno ruoli separati:
-- `X-Firebase-ID-Token`: identifica l'utente WriteAbook.
+- `X-Firebase-ID-Token`: identifica l'utente writebook.
 - `Authorization: Bearer <google-oauth-token>`: autorizza l'accesso a Drive o Gemini Notebook dove richiesto.
 
 Il token Google OAuth viene mantenuto in memoria nel browser. Dopo un ricaricamento o la scadenza, l'utente potrebbe dover rinnovare il collegamento Google prima di usare Drive o NotebookLM. La sincronizzazione esterna parte solo quando l'autore avvia l'azione di salvataggio.
@@ -99,7 +99,7 @@ MCPFS upstream si dichiara un developer demo non production-ready. Obscura è un
 
 ## Pubblicazione
 
-writeAbook prepara il manoscritto, i metadati e i file per il controllo editoriale. La pubblicazione finale su Amazon KDP resta un'azione esplicita dell'autore o di un operatore autorizzato nel portale KDP. Il sistema non deve dichiarare un caricamento o una pubblicazione completati senza una conferma verificabile.
+writebook prepara il manoscritto, i metadati e i file per il controllo editoriale. La pubblicazione finale su Amazon KDP resta un'azione esplicita dell'autore o di un operatore autorizzato nel portale KDP. Il sistema non deve dichiarare un caricamento o una pubblicazione completati senza una conferma verificabile.
 
 ## Risorse MCP
 

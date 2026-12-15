@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy di prova di writeAbook su soliso: writebook.studiocentos.com sulla porta 4070.
+# Deploy di prova di writebook su soliso: writebook.studiocentos.com sulla porta 4070.
 # Uso: bash infra/deploy-soliso.sh            (da una copia aggiornata del repo)
 # Il dominio deve puntare a soliso e il certificato esistere prima della prova dall'esterno.
 set -euo pipefail
@@ -15,8 +15,8 @@ echo "== riavvio contenitore"
 if docker inspect writebook-app >/dev/null 2>&1; then
   docker rm -f writebook-app >/dev/null
 fi
-WRITEBOOK_TAG="${TAG}" APP_PORT=4070 ENV_DIR=/etc/writeAbook \
-  docker compose -p writeabook -f infra/compose.yaml up -d
+WRITEBOOK_TAG="${TAG}" APP_PORT=4070 ENV_DIR=/etc/writebook \
+  docker compose -p writebook -f infra/compose.yaml up -d
 
 echo "== attesa avvio"
 for i in $(seq 1 30); do

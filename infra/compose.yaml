@@ -1,4 +1,4 @@
-name: writeabook
+name: writebook
 
 x-logging: &registri
   driver: json-file
@@ -11,7 +11,7 @@ services:
     image: writebook:${WRITEBOOK_TAG:?manca la revisione}
     container_name: writebook-app
     restart: unless-stopped
-    env_file: ${ENV_DIR:-/etc/writeAbook}/app.env
+    env_file: ${ENV_DIR:-/etc/writebook}/app.env
     ports:
       - "127.0.0.1:${APP_PORT:-4070}:3000"
     read_only: true

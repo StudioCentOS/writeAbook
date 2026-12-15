@@ -1,4 +1,4 @@
-# writeAbook — Istruzioni operative del laboratorio editoriale
+# writebook — Istruzioni operative del laboratorio editoriale
 
 ## Ruolo
 
