@@ -1,0 +1,28 @@
+# Registro delle iterazioni - writeAbook
+
+## Iterazione 1, 2026-12-15
+
+Richiesta: programma ablativo completo con la skill `ablative-codebase-engineering`.
+
+Fatti raccolti in sola lettura prima di ogni modifica:
+
+- Repository in `/home/autcir/Work/writeAbook`, ramo `main` allineato a `origin/main`, HEAD `fc2de3e`, albero pulito, nessuna pull request aperta, nessun altro ramo remoto.
+- Istruzioni del repository: nessuna `AGENTS.md` o `CLAUDE.md` locale. Le regole per gli agenti stanno in `.teamswarm/progetto.md` e nelle regole globali caricate dalla sessione. La documentazione di prodotto è `README.md`, gli handoff in `docs/HANDOFF-2026-12-14*.md` e i documenti di architettura in `docs/architecture/`.
+- Inventario tracciato: 162 file, 33.504 righe di codice, test e script. Esclusi dall'inventario perché ignorati e generati: `.next/`, `node_modules/`, `.aistudio/`, `tools/kdp-builder/target/`, `tsconfig.tsbuildinfo`.
+- Baseline eseguita con i comandi documentati: `tsc` verde, `lint` verde con due avvisi su `<img>`, test verdi su 18 file, build verde, `cargo fmt`, `cargo clippy -D warnings` e `cargo test` verdi, `gitleaks` senza ritrovamenti.
+- La CI remota su `fc2de3e` risulta verde su `verify`, `rust-builder` e `deploy-firestore-rules`. Il job di deploy esce verde anche quando salta per segreto mancante.
+
+Tracce verificate nel codice:
+
+- Confine di autenticazione server in `lib/server/requestAuth.ts` e `lib/server/firebaseIdentity.ts`. Le rotte che leggono un libro caricano lo stato canonico da Firestore, il client non può imporre uno stato contraffatto.
+- Regole Firestore con difesa in profondità e tetto delle 1000 espressioni gestito da `hasAll` più `hasOnly`, come racconta l'handoff serale del 14/12.
+- Percorso fumetto completo nel repo: modello, manifest, export ZIP e builder Rust, con test verdi su tutti i moduli della catena tranne il rendering canvas della copertina, che non ha test diretto.
+
+Scelte di questa iterazione:
+
+- Creato il ramo `lavoro/audit-2026-12-15` con worktree in `~/.cache/wt/audit-2026-12-15`. Il repository non ha lo script `lavoro.sh` dei lavori er0s, quindi il worktree è stato creato con `git worktree add` e il worktree principale non è stato toccato dopo la baseline.
+- Stato persistente creato in `docs/audit/`. Nessuna seconda fonte di verità: roadmap e handoff esistenti restano dove sono e vengono citati.
+- Slice AB-02 approvata in autonomia perché rimuove solo codice con zero chiamanti provate in ogni percorso statico del repository. Nessuna funzione pubblica consumata da fuori, nessun dato persistito, nessuna migrazione.
+- Slice AB-03 sull'immagine Docker viene dopo, con prova di avvio vera, perché cambia il comando di avvio del contenitore.
+
+Esito atteso a fine iterazione: diff limitato a `docs/audit/`, alla rimozione del codice morto di AB-02 e al Dockerfile di AB-03. Ogni passo chiude con cancello verde o torna indietro. Il merge su `main` chiede CI verde sulla pull request.
