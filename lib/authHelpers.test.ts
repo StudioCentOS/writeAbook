@@ -9,12 +9,12 @@ import {
 
 test('normalizeLoginEmail maps bare usernames to default domain and preserves full emails', () => {
   assert.equal(
-    normalizeLoginEmail('EnricoCaputo'),
-    `enricocaputo@${DEFAULT_LOGIN_EMAIL_DOMAIN}`
+    normalizeLoginEmail('UtenteEsempio'),
+    `utenteesempio@${DEFAULT_LOGIN_EMAIL_DOMAIN}`
   );
   assert.equal(
-    normalizeLoginEmail('  enricocaputo@laboratorioeditoriale.it  '),
-    'enricocaputo@laboratorioeditoriale.it'
+    normalizeLoginEmail('  utenteesempio@laboratorioeditoriale.it  '),
+    'utenteesempio@laboratorioeditoriale.it'
   );
   assert.equal(
     normalizeLoginEmail('Mario.Rossi@Gmail.com'),
