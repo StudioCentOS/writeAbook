@@ -40,7 +40,7 @@ Le 14 rotte API sono `analyze-files`, `audio-overview`, `book-agent`, `editorial
 
 ## Punti aperti già noti, non toccati in questa iterazione
 
-- Il segreto `FIREBASE_SERVICE_ACCOUNT` manca. Le regole Firestore si pubblicano a mano e poi va rilanciato `scripts/prova-regole-sdk.mjs`. Decisione di Ciro.
+- Il segreto `FIREBASE_SERVICE_ACCOUNT` ora esiste, creato il 2026-12-15 con account dedicato a minimo privilegio. Vedi AB-05 e decisione D-010. La pubblicazione vera si prova con il job CI sul push di `main`, poi con `scripts/prova-regole-sdk.mjs`.
 - La prova di accesso Google con un account vero in produzione resta da fare. Il dominio ora è autorizzato, la prova con credenziali vere non è eseguibile da un agente.
 - MCPFS, Obscura e Rust Agent Runtime sono documenti di confine in `docs/architecture/agent-runtime-integration.md`. Nessun worker risulta distribuito dal repository. Restano fuori dalle rotte Next.js, come scritto nel documento.
 
@@ -61,4 +61,4 @@ AB-02 è chiusa e spinta nel commit `39a99cb`, con cancello verde nel worktree p
 
 Ciro ha approvato tutto il 2026-12-15, decisione D-008. Le revisioni degli agenti hanno però fermato il ritiro immediato dei builder esterni: prima serve la migrazione copertina, bonus Sobel e pagina di richiamo in AB-13. Il ponte flow-runner non si attiva, AB-15 è chiusa. L'archivio della PR vecchia è spostato, AB-16 è chiusa.
 
-Prossima azione esatta: aprire la pull request del ramo, attendere la CI verde sul commit esatto, poi fondere. Dopo il merge, la prima slice nuova è la migrazione copertina di AB-13. AB-05 e AB-06 restano azioni di Ciro: segreto `FIREBASE_SERVICE_ACCOUNT` e prova di accesso Google vero.
+Prossima azione esatta: aprire la pull request del ramo, attendere la CI verde sul commit esatto, poi fondere. Dopo il merge, la prima slice nuova è la migrazione copertina di AB-13. AB-06 resta azione di Ciro: prova di accesso Google vero in produzione.
