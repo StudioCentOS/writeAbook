@@ -79,3 +79,11 @@ Il primo push su `main` con il segreto presente ha fatto fallire il job `deploy-
 ## Addendum sera - rinomina writebook
 
 Su ordine diretto di Ciro, `writeAbook` diventa `writebook` ovunque negli identificatori tecnici. Repository, cartelle locali e su soliso, pacchetto, Compose e directory ambiente seguono. Tre identificatori persistiti restano invariati per non perdere dati, decisione D-011.
+
+## Addendum sera - login Google in produzione sistemato dal vivo
+
+Errore segnalato da Ciro in console: dominio non autorizzato, con iframe del progetto vecchio `gen-lang-client-0085047180`. Causa provata: il contenitore su soliso era del 14/12 alle 04:20, prima del passaggio dell'app alla holding delle 09:27. Il bundle vivo conteneva il progetto vecchio e nessun riferimento alla holding.
+
+Sistemato ridistribuendo `main` su soliso con il suo script. Il primo giro si è fermato alla validazione del nome progetto Compose con maiuscola, corretto in minuscolo con la PR 8. Bundle nuovo verificato dal vivo: holding presente, progetto vecchio assente. Lista domini autorizzati della holding verificata via API: `writebook.studiocentos.com` presente.
+
+Prova col browser: clic vero sul pulsante di accesso in Chrome senza finestre, con controllo che l'elemento fosse in cima. Risultato: pagina `accounts.google.com` aperta con client della holding, nessun errore di dominio in console. Il giro completo con l'account vero resta di Ciro.
