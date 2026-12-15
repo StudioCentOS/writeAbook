@@ -87,3 +87,10 @@ Errore segnalato da Ciro in console: dominio non autorizzato, con iframe del pro
 Sistemato ridistribuendo `main` su soliso con il suo script. Il primo giro si è fermato alla validazione del nome progetto Compose con maiuscola, corretto in minuscolo con la PR 8. Bundle nuovo verificato dal vivo: holding presente, progetto vecchio assente. Lista domini autorizzati della holding verificata via API: `writebook.studiocentos.com` presente.
 
 Prova col browser: clic vero sul pulsante di accesso in Chrome senza finestre, con controllo che l'elemento fosse in cima. Risultato: pagina `accounts.google.com` aperta con client della holding, nessun errore di dominio in console. Il giro completo con l'account vero resta di Ciro.
+
+## Addendum sera - console automatica e nome proprio rimosso dal codice
+
+Su rilievo di Ciro, due lavori nello stesso giro:
+
+- Scheda `Aiuto automatico` costruita e provata dal vivo in produzione con utente di prova usa-e-getta, poi rimosso con i suoi documenti. La console non aggiunge backend: apre le schede e i pannelli già esistenti e legge lo stato reale del workspace.
+- Il nome e cognome di una persona reale, usato come esempio, era finito in sei chiavi `localStorage`, in due segnaposto dei form e negli esempi di test. Sostituito ovunque con nomi neutri. Le chiavi vecchie nei browser migrano da sole alla prima apertura, senza perdere preferenze e collegamenti salvati. Dettaglio in D-011 e nel modulo `lib/legacyStorageMigration.ts`.
