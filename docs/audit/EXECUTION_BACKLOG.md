@@ -53,7 +53,8 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 
 ## AB-06 Prova di accesso Google in produzione
 
-- Priorità: P1 operativa. Stato: aperta, serve un account vero di Ciro.
+- Priorità: P1 operativa. Stato: flusso sbloccato e provato il 2026-12-15 fino alla pagina account Google. Il completamento con l'account vero di Ciro, con apertura del libro personale, resta la sua prova di un clic.
+- Prova OBSERVED: il deploy su soliso del 14/12 era fermo al vecchio progetto `gen-lang-client-0085047180`, dove il dominio non risulta autorizzato. Ridistribuita la versione con la holding, il clic vero sul pulsante in Chrome senza finestre apre `accounts.google.com` con client della holding e nessun errore di dominio in console. La lista `authorizedDomains` della holding contiene `writebook.studiocentos.com`.
 - Evidenza: `docs/HANDOFF-2026-12-14.md` prova che il dominio era la causa e il commit `fc2de3e` registra il dominio autorizzato con home in 200. La prova con un accesso Google vero sul dominio di produzione non risulta eseguita.
 - Accettazione: accesso reale su `https://writebook.studiocentos.com` con «Crea account o continua con Google», libro personale aperto, sincronizzazione Firestore senza errori in console. Un agente non la può chiudere senza credenziali dell'utente, che non si passano mai in chat.
 
