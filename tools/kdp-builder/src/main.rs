@@ -325,6 +325,22 @@ fn clamp_unit(value: f32) -> f32 {
     }
 }
 
+/// Altezza di riga del testo nei palloncini, in mm.
+const BALLOON_LINE_HEIGHT_MM: f32 = 4.2;
+
+/// Vero quando il blocco di testo non entra nel palloncino, margine incluso.
+/// Estratto per i test: senza, togliere il controllo lascerebbe la suite verde
+/// e il testo tornerebbe a essere troncato in silenzio.
+fn balloon_text_overflows(lines_len: usize, box_height_mm: f32) -> bool {
+    lines_len as f32 * BALLOON_LINE_HEIGHT_MM > box_height_mm - 2.0
+}
+
+/// Righe massime della didascalia storica in fondo pagina: prima banda a
+/// 18 mm, passo di 4.6 mm, mai sotto quota 4 mm.
+fn legacy_caption_fits(lines_len: usize) -> bool {
+    lines_len <= 4
+}
+
 /// Quota inferiore della banda di una didascalia, in mm dal bordo inferiore.
 /// Le bande sullo stesso lato si impilano: `used_same_side` è la somma delle
 /// altezze (con margine) delle bande già disegnate su quel lato.
@@ -434,8 +450,13 @@ fn fill_page(
         }
         let center_x = clamp_unit(balloon.x) * page_width;
         let center_y = (1.0 - clamp_unit(balloon.y)) * page_height;
-        let width = (clamp_unit(balloon.width) * page_width).clamp(12.0, page_width);
-        let height = (clamp_unit(balloon.height) * page_height).clamp(9.0, page_height);
+        // Tetto a pagina meno margini: oltre, i clamp di left/top avrebbero
+        // minimo maggiore del massimo e andrebbero in panico su manifest
+        // scritti a mano con width o height prossimi a 1.
+        let width =
+            (clamp_unit(balloon.width) * page_width).clamp(12.0, (page_width - 4.0).max(12.0));
+        let height =
+            (clamp_unit(balloon.height) * page_height).clamp(9.0, (page_height - 4.0).max(9.0));
         let left = (center_x - width / 2.0).clamp(2.0, page_width - width - 2.0);
         let top = (center_y + height / 2.0).clamp(height + 2.0, page_height - 2.0);
         let bottom = (top - height).max(2.0);
@@ -467,12 +488,12 @@ fn fill_page(
         };
         let max_chars = ((width - 4.0) / 2.3).floor().max(8.0) as usize;
         let lines = wrap_text(&full_text, max_chars);
-        let line_height = 4.2;
+        let line_height = BALLOON_LINE_HEIGHT_MM;
         let block_height = lines.len() as f32 * line_height;
         // Mai troncare in silenzio: meglio fermarsi qui che stampare un
         // palloncino con le ultime righe tagliate.
         anyhow::ensure!(
-            block_height <= height - 2.0,
+            !balloon_text_overflows(lines.len(), height),
             "Testo troppo lungo per il palloncino ({} righe in {} mm di altezza): accorcia il testo o allarga il palloncino",
             lines.len(),
             height as i32
@@ -772,11 +793,14 @@ fn main() -> Result<()> {
                 // palloncini, così una didascalia lunga non esce dal bordo.
                 current_layer.set_fill_color(Color::Rgb(Rgb::new(1.0, 1.0, 1.0, None)));
                 let max_chars = (((page_width - 32.0) / 2.9).floor() as usize).max(12);
+                let lines = wrap_text(text, max_chars);
+                anyhow::ensure!(
+                    legacy_caption_fits(lines.len()),
+                    "Didascalia storica troppo lunga per la banda in fondo pagina ({} righe, massimo 4): accorciala",
+                    lines.len()
+                );
                 let mut baseline = 18.0f32;
-                for line in wrap_text(text, max_chars) {
-                    if baseline < 4.0 {
-                        break;
-                    }
+                for line in lines {
                     current_layer.use_text(&line, 13.0, Mm(16.0), Mm(baseline), &font);
                     baseline -= 4.6;
                 }
@@ -893,5 +917,20 @@ mod tests {
         assert!(validate_page_spec(0.0, 234.95, 300.0).is_err());
         assert!(validate_page_spec(155.575, 234.95, 10.0).is_err());
         assert!(validate_page_spec(f32::NAN, 234.95, 300.0).is_err());
+    }
+
+    #[test]
+    fn balloon_overflow_detection_catches_long_text() {
+        assert!(balloon_text_overflows(10, 20.0));
+        assert!(balloon_text_overflows(5, 20.0));
+        assert!(!balloon_text_overflows(2, 20.0));
+        assert!(!balloon_text_overflows(4, 20.0));
+    }
+
+    #[test]
+    fn legacy_caption_fit_limit_is_four_lines() {
+        assert!(legacy_caption_fits(1));
+        assert!(legacy_caption_fits(4));
+        assert!(!legacy_caption_fits(5));
     }
 }
