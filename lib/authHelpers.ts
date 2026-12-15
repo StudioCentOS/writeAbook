@@ -29,7 +29,7 @@ export function formatFirebaseAuthErrorItalian(error: unknown): string {
     return 'Email, nome utente o password non corretti. Controlla i dati e riprova.';
   }
   if (code === 'auth/invalid-email') {
-    return 'Inserisci un nome utente valido (es. enricocaputo) oppure un indirizzo email valido.';
+    return 'Inserisci un nome utente valido (es. nomeutente) oppure un indirizzo email valido.';
   }
   if (code === 'auth/email-already-in-use') {
     return 'Esiste già un account con questa email. Prova ad accedere dalla scheda Accedi.';

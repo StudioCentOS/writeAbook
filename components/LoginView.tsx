@@ -277,7 +277,7 @@ export default function LoginView({
                       autoComplete="name"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="Es. Enrico Caputo"
+                      placeholder="Es. il tuo nome"
                       disabled={busy}
                       className="min-h-[44px] w-full rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] py-2.5 pl-10 pr-3.5 text-base text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:bg-white"
                     />
@@ -306,7 +306,7 @@ export default function LoginView({
                     spellCheck={false}
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="es. enricocaputo oppure nome@email.it"
+                    placeholder="es. nomeutente oppure nome@email.it"
                     disabled={busy}
                     className="min-h-[44px] w-full rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] py-2.5 pl-10 pr-3.5 text-base text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:bg-white"
                   />

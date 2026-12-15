@@ -127,15 +127,40 @@ import PhotoMemoryModal, { type PhotoSavePayload } from './PhotoMemoryModal';
 import BrandSpikeMark from './BrandSpikeMark';
 import FirstBookOnboarding from './FirstBookOnboarding';
 import ComicStudioView from './ComicStudioView';
+import BackofficeConsole from './BackofficeConsole';
+import { migratedStorageKey } from '@/lib/legacyStorageMigration';
 
-type MainTab = 'talk' | 'ideas' | 'book' | 'comic' | 'save';
+type MainTab = 'talk' | 'ideas' | 'book' | 'comic' | 'save' | 'console';
 
-const STORAGE_KEY = 'enrico_caputo_laboratorio_editoriale_v1';
-const MOTIF_STORAGE_KEY = 'enrico_caputo_cover_motif_v1';
-const NOTEBOOKLM_LINK_KEY = 'enrico_caputo_notebooklm_link_v1';
-const GDRIVE_LINK_KEY = 'enrico_caputo_gdrive_link_v1';
-const AUTO_READ_STORAGE_KEY = 'enrico_caputo_auto_read_v1';
-const LARGE_TEXT_STORAGE_KEY = 'enrico_caputo_large_text_v2';
+const STORAGE_KEY = 'writebook_laboratorio_editoriale_v1';
+const MOTIF_STORAGE_KEY = 'writebook_cover_motif_v1';
+const NOTEBOOKLM_LINK_KEY = 'writebook_notebooklm_link_v1';
+const GDRIVE_LINK_KEY = 'writebook_gdrive_link_v1';
+const AUTO_READ_STORAGE_KEY = 'writebook_auto_read_v1';
+const LARGE_TEXT_STORAGE_KEY = 'writebook_large_text_v2';
+
+// Una volta sola, al primo caricamento nel browser: sposta i valori salvati
+// con le vecchie chiavi personali sulle chiavi neutre e rimuove le vecchie.
+// Nessun dato perso per chi aveva già preferenze o collegamenti salvati.
+function migrateLegacyStorageKeysOnce(): void {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      const nextKey = migratedStorageKey(key);
+      if (!nextKey) continue;
+      const value = window.localStorage.getItem(key);
+      if (value !== null && window.localStorage.getItem(nextKey) === null) {
+        window.localStorage.setItem(nextKey, value);
+      }
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Memoria locale non disponibile: niente da migrare, l'app continua.
+  }
+}
+
+if (typeof window !== 'undefined') {
+  migrateLegacyStorageKeysOnce();
+}
 const SILENT_WAV_DATA_URI =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
@@ -2578,6 +2603,17 @@ export default function EditorialWorkspace() {
             >
               Stampa e Salva
             </button>
+            <button
+              type="button"
+              onClick={() => selectTab('console')}
+              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+                activeTab === 'console'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  : 'hover:text-[#141413]'
+              }`}
+            >
+              Aiuto automatico
+            </button>
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -2817,6 +2853,34 @@ export default function EditorialWorkspace() {
             </motion.div>
           )}
 
+          {activeTab === 'console' && (
+            <motion.div
+              key="console"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.15 }}
+            >
+              <BackofficeConsole
+                projectState={projectState}
+                coverReady={coverAsset !== null}
+                driveLinked={linkedDriveFolder !== null}
+                notebookLinked={linkedNotebook !== null}
+                onGoTalk={() => selectTab('talk')}
+                onGoIdeas={() => selectTab('ideas')}
+                onGoBook={(subTab) => {
+                  setBookSubTab(subTab);
+                  selectTab('book');
+                }}
+                onGoComic={() => selectTab('comic')}
+                onGoSave={() => selectTab('save')}
+                onOpenAgent={() => setIsBookAgentOpen(true)}
+                onOpenPhoto={() => setIsPhotoMemoryOpen(true)}
+                onOpenExport={() => setIsExportOpen(true)}
+              />
+            </motion.div>
+          )}
+
           {activeTab === 'save' && (
             <motion.div
               key="save"
@@ -2879,7 +2943,7 @@ export default function EditorialWorkspace() {
         aria-label="Schede principali smartphone"
         className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E6DFD8] bg-[#FAF9F5]/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-4">
+        <div className="mx-auto grid h-[60px] max-w-lg grid-cols-5">
           <button
             type="button"
             onClick={() => selectTab('talk')}
@@ -2964,6 +3028,22 @@ export default function EditorialWorkspace() {
               aria-hidden="true"
             />
             <span>Stampa</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => selectTab('console')}
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+              activeTab === 'console'
+                ? 'bg-[#EFE9DE] text-[#141413]'
+                : 'text-[#6C6A64]'
+            }`}
+          >
+            <Sparkles
+              className={`h-5 w-5 shrink-0 ${activeTab === 'console' ? 'text-[#CC785C]' : ''}`}
+              aria-hidden="true"
+            />
+            <span>Aiuto</span>
           </button>
         </div>
       </nav>
