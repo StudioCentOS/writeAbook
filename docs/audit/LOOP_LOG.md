@@ -1,0 +1,56 @@
+# Registro delle iterazioni - writeAbook
+
+## Iterazione 1, 2026-12-15
+
+Richiesta: programma ablativo completo con la skill `ablative-codebase-engineering`.
+
+Fatti raccolti in sola lettura prima di ogni modifica:
+
+- Repository in `~/Work/writeAbook`, ramo `main` allineato a `origin/main`, HEAD `fc2de3e`, albero pulito, nessuna pull request aperta, nessun altro ramo remoto.
+- Istruzioni del repository: nessuna `AGENTS.md` o `CLAUDE.md` locale. Le regole per gli agenti stanno in `.teamswarm/progetto.md` e nelle regole globali caricate dalla sessione. La documentazione di prodotto è `README.md`, gli handoff in `docs/HANDOFF-2026-12-14*.md` e i documenti di architettura in `docs/architecture/`.
+- Inventario tracciato: 162 file, 33.504 righe di codice, test e script. Esclusi dall'inventario perché ignorati e generati: `.next/`, `node_modules/`, `.aistudio/`, `tools/kdp-builder/target/`, `tsconfig.tsbuildinfo`.
+- Baseline eseguita con i comandi documentati: `tsc` verde, `lint` verde con due avvisi su `<img>`, test verdi su 18 file, build verde, `cargo fmt`, `cargo clippy -D warnings` e `cargo test` verdi, `gitleaks` senza ritrovamenti.
+- La CI remota su `fc2de3e` risulta verde su `verify`, `rust-builder` e `deploy-firestore-rules`. Il job di deploy esce verde anche quando salta per segreto mancante.
+
+Tracce verificate nel codice:
+
+- Confine di autenticazione server in `lib/server/requestAuth.ts` e `lib/server/firebaseIdentity.ts`. Le rotte che leggono un libro caricano lo stato canonico da Firestore, il client non può imporre uno stato contraffatto.
+- Regole Firestore con difesa in profondità e tetto delle 1000 espressioni gestito da `hasAll` più `hasOnly`, come racconta l'handoff serale del 14/12.
+- Percorso fumetto completo nel repo: modello, manifest, export ZIP e builder Rust, con test verdi su tutti i moduli della catena tranne il rendering canvas della copertina, che non ha test diretto.
+
+Scelte di questa iterazione:
+
+- Creato il ramo `lavoro/audit-2026-12-15` con worktree in `~/.cache/wt/audit-2026-12-15`. Il repository non ha lo script `lavoro.sh` dei lavori er0s, quindi il worktree è stato creato con `git worktree add` e il worktree principale non è stato toccato dopo la baseline.
+- Stato persistente creato in `docs/audit/`. Nessuna seconda fonte di verità: roadmap e handoff esistenti restano dove sono e vengono citati.
+- Slice AB-02 approvata in autonomia perché rimuove solo codice con zero chiamanti provate in ogni percorso statico del repository. Nessuna funzione pubblica consumata da fuori, nessun dato persistito, nessuna migrazione.
+- Slice AB-03 sull'immagine Docker viene dopo, con prova di avvio vera, perché cambia il comando di avvio del contenitore.
+
+Esito atteso a fine iterazione: diff limitato a `docs/audit/`, alla rimozione del codice morto di AB-02 e al Dockerfile di AB-03. Ogni passo chiude con cancello verde o torna indietro. Il merge su `main` chiede CI verde sulla pull request.
+
+## Addendum del 2026-12-15, pomeriggio - suddivisione libri e fumetti
+
+Su richiesta esplicita sono stati letti in sola lettura i quattro percorsi in `~/Projects/flow-runner/`. Sono estratti dagli zip del 2026-12-13, senza repository git.
+
+Misure:
+
+- `flow-runner`: 95 righe di CLI, passi trends, video in tre parti, leads e seo. Zero occorrenze di libro, fumetto, KDP o Onde Granata in `src/`, `.mcp.json` e `config/`. Il `.mcp.json` registra TrendRadar, Google Maps e Advanced GSC.
+- `kdp-comic-builder`: 392 righe, modalità comic e coloring, ingresso con sceneggiatura propria, zero test, dipendenza `image` 0.24.
+- `onde-granata-mcp`: 498 righe, quattro strumenti MCP, zero test, token assente che spegne il controllo alle righe 327 e 481, CORS `Any` alla riga 485, due `.unwrap()` alle righe 386 e 402.
+- `writeabook-pr-files(1)`: contiene la PR 3 già fusa nel commit `ee9faa5`. Skill identiche, una riga di differenza in `editorialSkills.ts`, builder cresciuto da 173 a 782 righe nel repository attuale.
+
+Esito: mappa scritta in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`. Nel backlog entrano AB-13 sul builder unico, AB-14 sul server senza protezione obbligatoria, AB-15 sul ponte assente in flow-runner e AB-16 sull'archivio della PR vecchia. Nessun file dei quattro progetti esterni è stato modificato.
+
+AB-02 è stata chiusa nello stesso pomeriggio con commit `39a99cb` e push del ramo, dopo cancello completo verde nel worktree: tipi, lint con i due avvisi preesistenti, 133 test eseguiti verdi e build verde.
+
+## Iterazione 1, continuazione con agenti
+
+Ciro ha approvato tutto e ha chiesto più agenti. Tre revisioni in sola lettura sono partite in parallelo: parità dei quattro builder Rust, sicurezza di onde-granata-mcp, ponte flow-runner. Esiti registrati in AB-13, AB-14, AB-15 e D-009.
+
+Il coordinatore ha chiuso in parallelo:
+
+- AB-03: immagine Docker dallo standalone, 373 MB misurati contro 1,6 GB, sei risposte 200 dal vivo su contenitore locale.
+- AB-17: cinque difetti del builder Rust corretti, da 8 a 11 test verdi, prova su fixture con font incorporato dichiarato `emb yes` da pdffonts.
+- AB-11: script `typecheck` e README allineato alla CI.
+- AB-16: cartella e patch della PR 3 spostate in `archivio-2026-12-15` fuori dal repository.
+
+Nessun agente ha scritto fuori dal worktree assegnato. I progetti esterni restano dov'è sono, tranne lo spostamento di archivio AB-16.

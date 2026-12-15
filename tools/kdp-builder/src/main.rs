@@ -51,7 +51,7 @@ struct Args {
     #[arg(long)]
     dialogues: Option<PathBuf>,
 
-    /// Font TTF da incorporare nel PDF (obbligatorio per la stampa KDP definitiva)
+    /// Font TTF da incorporare nel PDF (obbligatorio con --manifest per la stampa KDP definitiva)
     #[arg(long)]
     font: Option<PathBuf>,
 
@@ -325,17 +325,88 @@ fn clamp_unit(value: f32) -> f32 {
     }
 }
 
+/// Altezza di riga del testo nei palloncini, in mm.
+const BALLOON_LINE_HEIGHT_MM: f32 = 4.2;
+
+/// Vero quando il blocco di testo non entra nel palloncino, margine incluso.
+/// Estratto per i test: senza, togliere il controllo lascerebbe la suite verde
+/// e il testo tornerebbe a essere troncato in silenzio.
+fn balloon_text_overflows(lines_len: usize, box_height_mm: f32) -> bool {
+    lines_len as f32 * BALLOON_LINE_HEIGHT_MM > box_height_mm - 2.0
+}
+
+/// Righe massime della didascalia storica in fondo pagina: prima banda a
+/// 18 mm, passo di 4.6 mm, mai sotto quota 4 mm.
+fn legacy_caption_fits(lines_len: usize) -> bool {
+    lines_len <= 4
+}
+
+/// Quota inferiore della banda di una didascalia, in mm dal bordo inferiore.
+/// Le bande sullo stesso lato si impilano: `used_same_side` è la somma delle
+/// altezze (con margine) delle bande già disegnate su quel lato.
+fn caption_band_bottom(
+    basso: bool,
+    page_height: f32,
+    band_height: f32,
+    used_same_side: f32,
+) -> f32 {
+    if basso {
+        4.0 + used_same_side
+    } else {
+        page_height - 4.0 - used_same_side - band_height
+    }
+}
+
+/// Con il manifest il font TTF è obbligatorio: senza, il PDF uscirebbe con
+/// Helvetica non incorporato e la stampa definitiva rischia il carattere
+/// sostituito. Il percorso storico senza manifest resta avvisato a parole.
+fn require_embedded_font(manifest: bool, font: &Option<PathBuf>) -> Result<()> {
+    anyhow::ensure!(
+        !manifest || font.is_some(),
+        "Con --manifest il font TTF e obbligatorio (--font): senza, il PDF KDP \
+         userebbe Helvetica non incorporato e la stampa definitiva rischia la \
+         sostituzione del carattere."
+    );
+    Ok(())
+}
+
+/// Intervallo ammesso per misure e DPI dal manifest. Sotto il minimo i clamp
+/// di impaginazione avrebbero intervalli invertiti e andrebbero in panico.
+fn validate_page_spec(page_width_mm: f32, page_height_mm: f32, dpi: f32) -> Result<()> {
+    anyhow::ensure!(
+        page_width_mm.is_finite() && (24.0..=500.0).contains(&page_width_mm),
+        "Larghezza pagina fuori intervallo ammesso (24-500 mm): {} mm",
+        page_width_mm
+    );
+    anyhow::ensure!(
+        page_height_mm.is_finite() && (24.0..=800.0).contains(&page_height_mm),
+        "Altezza pagina fuori intervallo ammesso (24-800 mm): {} mm",
+        page_height_mm
+    );
+    anyhow::ensure!(
+        dpi.is_finite() && (72.0..=1200.0).contains(&dpi),
+        "DPI fuori intervallo ammesso (72-1200): {}",
+        dpi
+    );
+    Ok(())
+}
+
 fn fill_page(
     layer: &PdfLayerReference,
     font: &IndirectFontRef,
     page_width: f32,
     page_height: f32,
     page: &ManifestPage,
-) {
+) -> Result<()> {
     let text_color = Color::Rgb(Rgb::new(0.11, 0.10, 0.09, None));
     let balloon_fill = Color::Rgb(Rgb::new(1.0, 0.99, 0.96, None));
     let caption_fill = Color::Rgb(Rgb::new(1.0, 1.0, 1.0, None));
 
+    // Altezze già occupate dalle bande tratte, per lato. Senza impilamento
+    // due didascalie sullo stesso lato finivano alla stessa quota e la
+    // seconda copriva il testo della prima.
+    let mut alto_used = 0.0f32;
+    let mut basso_used = 0.0f32;
     for caption in &page.captions {
         if caption.text.trim().is_empty() {
             continue;
@@ -344,11 +415,14 @@ fn fill_page(
         let max_chars = ((band_width / 2.6).floor() as usize).max(12);
         let lines = wrap_text(&caption.text, max_chars);
         let band_height = 6.0 + lines.len() as f32 * 4.6;
-        let band_bottom = if caption.position == "basso" {
-            4.0
-        } else {
-            page_height - band_height - 4.0
-        };
+        let is_basso = caption.position == "basso";
+        let used_same_side = if is_basso { basso_used } else { alto_used };
+        let band_bottom = caption_band_bottom(is_basso, page_height, band_height, used_same_side);
+        anyhow::ensure!(
+            band_bottom >= 2.0 && band_bottom + band_height <= page_height - 2.0,
+            "Didascalie troppo alte per la pagina (lato {}): riduci i testi o il numero di didascalie su questa tavola",
+            if is_basso { "basso" } else { "alto" }
+        );
         layer.set_fill_color(caption_fill.clone());
         layer.add_rect(Rect::new(
             Mm(4.0),
@@ -362,6 +436,11 @@ fn fill_page(
             layer.use_text(&line, 10.0, Mm(6.0), Mm(baseline.max(2.0)), font);
             baseline -= 4.6;
         }
+        if is_basso {
+            basso_used += band_height + 2.0;
+        } else {
+            alto_used += band_height + 2.0;
+        }
     }
 
     for balloon in &page.balloons {
@@ -371,8 +450,13 @@ fn fill_page(
         }
         let center_x = clamp_unit(balloon.x) * page_width;
         let center_y = (1.0 - clamp_unit(balloon.y)) * page_height;
-        let width = (clamp_unit(balloon.width) * page_width).clamp(12.0, page_width);
-        let height = (clamp_unit(balloon.height) * page_height).clamp(9.0, page_height);
+        // Tetto a pagina meno margini: oltre, i clamp di left/top avrebbero
+        // minimo maggiore del massimo e andrebbero in panico su manifest
+        // scritti a mano con width o height prossimi a 1.
+        let width =
+            (clamp_unit(balloon.width) * page_width).clamp(12.0, (page_width - 4.0).max(12.0));
+        let height =
+            (clamp_unit(balloon.height) * page_height).clamp(9.0, (page_height - 4.0).max(9.0));
         let left = (center_x - width / 2.0).clamp(2.0, page_width - width - 2.0);
         let top = (center_y + height / 2.0).clamp(height + 2.0, page_height - 2.0);
         let bottom = (top - height).max(2.0);
@@ -404,8 +488,16 @@ fn fill_page(
         };
         let max_chars = ((width - 4.0) / 2.3).floor().max(8.0) as usize;
         let lines = wrap_text(&full_text, max_chars);
-        let line_height = 4.2;
+        let line_height = BALLOON_LINE_HEIGHT_MM;
         let block_height = lines.len() as f32 * line_height;
+        // Mai troncare in silenzio: meglio fermarsi qui che stampare un
+        // palloncino con le ultime righe tagliate.
+        anyhow::ensure!(
+            !balloon_text_overflows(lines.len(), height),
+            "Testo troppo lungo per il palloncino ({} righe in {} mm di altezza): accorcia il testo o allarga il palloncino",
+            lines.len(),
+            height as i32
+        );
         let mut baseline = bottom + (height + block_height) / 2.0 - line_height;
         layer.set_fill_color(text_color.clone());
         for line in lines {
@@ -426,6 +518,7 @@ fn fill_page(
         layer.set_fill_color(Color::Rgb(Rgb::new(0.70, 0.27, 0.16, None)));
         layer.use_text(effect.text.to_uppercase(), 16.0, Mm(x), Mm(y), font);
     }
+    Ok(())
 }
 
 fn add_page(
@@ -597,6 +690,8 @@ fn main() -> Result<()> {
 
     let page_width = spec.page_width_mm;
     let page_height = spec.page_height_mm;
+    validate_page_spec(page_width, page_height, spec.dpi)?;
+    require_embedded_font(args.manifest.is_some(), &args.font)?;
     let min_pages = spec
         .min_print_pages
         .unwrap_or(args.min_pages)
@@ -690,10 +785,25 @@ fn main() -> Result<()> {
                 || !job.page.captions.is_empty()
                 || !job.page.sfx.is_empty()
             {
-                fill_page(&current_layer, &font, page_width, page_height, &job.page);
+                fill_page(&current_layer, &font, page_width, page_height, &job.page).with_context(
+                    || format!("Impossibile impaginare i testi di {:?}", job.label),
+                )?;
             } else if let Some(text) = dialogue_map.get(&job.label) {
+                // Percorso storico senza manifest: stessa andata a capo dei
+                // palloncini, così una didascalia lunga non esce dal bordo.
                 current_layer.set_fill_color(Color::Rgb(Rgb::new(1.0, 1.0, 1.0, None)));
-                current_layer.use_text(text, 13.0, Mm(16.0), Mm(18.0), &font);
+                let max_chars = (((page_width - 32.0) / 2.9).floor() as usize).max(12);
+                let lines = wrap_text(text, max_chars);
+                anyhow::ensure!(
+                    legacy_caption_fits(lines.len()),
+                    "Didascalia storica troppo lunga per la banda in fondo pagina ({} righe, massimo 4): accorciala",
+                    lines.len()
+                );
+                let mut baseline = 18.0f32;
+                for line in lines {
+                    current_layer.use_text(&line, 13.0, Mm(16.0), Mm(baseline), &font);
+                    baseline -= 4.6;
+                }
             }
         }
 
@@ -778,5 +888,49 @@ mod tests {
         assert_eq!(clamp_unit(0.25), 0.25);
         assert_eq!(clamp_unit(9.0), 1.0);
         assert_eq!(clamp_unit(f32::NAN), 0.5);
+    }
+
+    #[test]
+    fn caption_bands_stack_on_the_same_side() {
+        let page_height = 234.95;
+        let band_height = 15.0;
+        let first_alto = caption_band_bottom(false, page_height, band_height, 0.0);
+        assert_eq!(first_alto, page_height - 4.0 - band_height);
+        let second_alto = caption_band_bottom(false, page_height, band_height, band_height + 2.0);
+        assert_eq!(second_alto, first_alto - band_height - 2.0);
+        let first_basso = caption_band_bottom(true, page_height, band_height, 0.0);
+        assert_eq!(first_basso, 4.0);
+        let second_basso = caption_band_bottom(true, page_height, band_height, band_height + 2.0);
+        assert_eq!(second_basso, 4.0 + band_height + 2.0);
+    }
+
+    #[test]
+    fn manifest_requires_embedded_font_legacy_does_not() {
+        assert!(require_embedded_font(true, &None).is_err());
+        assert!(require_embedded_font(true, &Some(PathBuf::from("font.ttf"))).is_ok());
+        assert!(require_embedded_font(false, &None).is_ok());
+    }
+
+    #[test]
+    fn page_spec_validation_rejects_absurd_values() {
+        assert!(validate_page_spec(155.575, 234.95, 300.0).is_ok());
+        assert!(validate_page_spec(0.0, 234.95, 300.0).is_err());
+        assert!(validate_page_spec(155.575, 234.95, 10.0).is_err());
+        assert!(validate_page_spec(f32::NAN, 234.95, 300.0).is_err());
+    }
+
+    #[test]
+    fn balloon_overflow_detection_catches_long_text() {
+        assert!(balloon_text_overflows(10, 20.0));
+        assert!(balloon_text_overflows(5, 20.0));
+        assert!(!balloon_text_overflows(2, 20.0));
+        assert!(!balloon_text_overflows(4, 20.0));
+    }
+
+    #[test]
+    fn legacy_caption_fit_limit_is_four_lines() {
+        assert!(legacy_caption_fits(1));
+        assert!(legacy_caption_fits(4));
+        assert!(!legacy_caption_fits(5));
     }
 }

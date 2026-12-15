@@ -22,7 +22,7 @@ cargo run --release -- \
 
 - `--input-dir` è la cartella che contiene `kdp-manifest.v1.json` e `pages/`.
 - `--manifest` è il file esportato dall'app. Senza manifest il builder usa le immagini in ordine alfabetico.
-- `--font` incorpora un TTF nel PDF. Senza font il PDF usa Helvetica non incorporato: va bene per la bozza, non per la stampa definitiva KDP.
+- `--font` incorpora un TTF nel PDF. Con `--manifest` è obbligatorio: senza, il comando si ferma con errore e non scrive il PDF. Senza manifest, nel percorso storico, resta un avviso a video e il PDF usa Helvetica non incorporato, utile solo come bozza rapida.
 - `--min-pages` porta il volume al minimo KDP (24) aggiungendo pagine bianche in fondo. Le pagine restano sempre pari.
 - Con `--manifest` il builder disegna 4 pagine di frontespizio (titolo e sottotitolo, volume, autore e prima edizione, nome della serie) e poi le tavole del manifest. `printPageCount` nel manifest conta già queste 4 pagine.
 

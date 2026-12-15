@@ -58,7 +58,7 @@ Prerequisiti: Node.js 22 e Bun.
 ```bash
 bun install --frozen-lockfile
 cp .env.example .env.local
-npm run dev
+bun run dev
 ```
 
 Configurare `GEMINI_API_KEY` in `.env.local`. Firebase usa la configurazione del progetto presente nel repository; il server verifica i token tramite Firebase Authentication e le regole Firestore restano attive sulle letture.
@@ -67,11 +67,13 @@ Configurare `GEMINI_API_KEY` in `.env.local`. Firebase usa la configurazione del
 
 ```bash
 bun install --frozen-lockfile
-npx tsc --noEmit
-npm run lint
-npm test
-npm run build
+bun run typecheck
+bun run lint
+bun run test
+bun run build
 ```
+
+La CI fissa Node 22 e usa `bunx tsc --noEmit`. In locale `bun run typecheck` chiama lo stesso `tsc` del lockfile tramite `node_modules/.bin`, anche dove il binario `bunx` non esiste come comando separato.
 
 Il workflow di verifica definisce typecheck, lint, test e build. Prima di ogni merge va controllato un run riuscito sul commit esatto della PR. Le regole Firestore vengono distribuite solo sul branch principale e quando è configurato `FIREBASE_SERVICE_ACCOUNT`.
 
