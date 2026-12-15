@@ -40,9 +40,15 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 
 ## AB-05 Segreto per le regole Firestore
 
-- Priorità: P1 operativa, non di codice. Stato: aperta, ferma su decisione di Ciro.
-- Evidenza OBSERVED: il job `deploy-firestore-rules` in `.github/workflows/ci.yml` stampa «skipping automatic Firestore rules deployment» ed esce 0 se `FIREBASE_SERVICE_ACCOUNT` è vuoto. L'handoff del 14/12 sera dice che le regole vive sono state pubblicate a mano, release `ff90c17d` byte identica al file del repo, verificata con 28 controlli su 28.
-- Accettazione: il segreto esiste nelle impostazioni del repository, un push su `main` pubblica davvero le regole, e `bun scripts/prova-regole-sdk.mjs` ridà 28 su 28 dopo la pubblicazione. Nessun valore segreto entra mai in chat, commit o log.
+- Priorità: P1 operativa. Stato: completata il 2026-12-15, con prova CI al merge di questa voce.
+- Fatto: creato l'account di servizio dedicato `writebook-ci@studiocentos-holding.iam.gserviceaccount.com` con il solo ruolo `roles/firebaserules.admin` sul progetto `studiocentos-holding`. La chiave JSON è stata impostata come segreto GitHub `FIREBASE_SERVICE_ACCOUNT` nel repository `StudioCentOS/writeAbook` e distrutta in locale subito dopo. Id chiave `b41c55ef3f0a5431847cd7afbb4fd7a9b6fe41b8`, utile per revocarla in futuro.
+- Prove OBSERVED:
+  - Prima del segreto, `gh secret list` era vuoto. Dopo l'impostazione elenca `FIREBASE_SERVICE_ACCOUNT` con data 2026-12-15. Il valore non è mai stato stampato.
+  - Le regole vive sulla holding sono byte identiche al file del repository: hash SHA-256 `6780fdea4438c043`, 18.359 byte, release `cloud.firestore` con ruleset `ff90c17d` del 2026-12-14.
+  - Con la credenziale CI, in configurazione gcloud temporanea poi rimossa, il server ha creato il ruleset `ff877448` dal contenuto del repo con hash identico. La credenziale è stata revocata dal PC e la chiave locale distrutta.
+  - Il collegamento del ruleset alla release lo esegue il job CI con `firebase deploy`. La prova finale è il run sul push di `main` dopo il merge di questa voce: il job non deve stampare più il messaggio di salto.
+- Progetto gemello OBSERVED: `studiocentos-writebook` ha un suo database gratuito con regole più vecchie, 19.508 byte, hash diverso. L'app usa `studiocentos-holding` da configurazione. Pulizia del gemello a decisione di Ciro.
+- Costo OBSERVED: il database della holding è `freeTier: true`, edizione STANDARD, località `europe-west8`, fatturazione disattivata sul progetto. È il piano gratuito Spark. Le regole non cambiano il costo.
 
 ## AB-06 Prova di accesso Google in produzione
 

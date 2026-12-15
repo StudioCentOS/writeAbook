@@ -50,3 +50,10 @@
 - Motivo: la revisione ha trovato capacità esclusive assenti in writeAbook, copertina immagine vera, bonus da colorare Sobel fino a 24 pagine e pagina finale di richiamo. Toglierli prima della migrazione in AB-13 perderebbe output reali.
 - Conseguenza: il server resta dov'è è finché la migrazione non chiude. La sua configurazione aperta è un rischio solo se risulta davvero distribuito. Il 2026-12-15 l'API Cloud Run risulta mai abilitata nei due progetti Google probabili. Se un deploy esistesse altrove, Ciro lo spegne e revoca il token.
 - Ponte flow-runner: non si attiva. Attivarlo chiederebbe configurazione nuova e un passo dedicato in un progetto generico, per chiamare un server destinato a uscire. Le dichiarazioni del ponte cadono con la cartella del server al ritiro.
+
+## D-010, 2026-12-15 - Segreto CI per le regole con account dedicato a minimo privilegio
+
+- Decisione: il segreto `FIREBASE_SERVICE_ACCOUNT` contiene la chiave dell'account dedicato `writebook-ci` con il solo ruolo `roles/firebaserules.admin` sul progetto `studiocentos-holding`. Niente chiave Owner, niente chiave dell'account personale.
+- Motivo: il job di deploy deve solo pubblicare le regole. Un ruolo stretto limita il danno se il segreto esce. La chiave vive solo in GitHub Secrets. In locale è stata distrutta dopo l'impostazione.
+- Revoca futura: chiave `b41c55ef3f0a5431847cd7afbb4fd7a9b6fe41b8`. Si cancella con `gcloud iam service-accounts keys delete` sull'account `writebook-ci`, poi si ruota il segreto.
+- Verifica: il job `deploy-firestore-rules` sul primo push su `main` dopo il merge deve pubblicare davvero, senza il messaggio di salto. Il probe `scripts/prova-regole-sdk.mjs` resta la prova SDK con 28 controlli richiesta dopo ogni pubblicazione vera sul database.

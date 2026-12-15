@@ -54,3 +54,13 @@ Il coordinatore ha chiuso in parallelo:
 - AB-16: cartella e patch della PR 3 spostate in `archivio-2026-12-15` fuori dal repository.
 
 Nessun agente ha scritto fuori dal worktree assegnato. I progetti esterni restano dov'è sono, tranne lo spostamento di archivio AB-16.
+
+## Addendum del 2026-12-15, sera - AB-05 chiusura operativa
+
+Su richiesta di Ciro, controllo completo in sola lettura più impostazione del segreto mancante:
+
+- Account gcloud attivo `autcir@gmail.com`, ruolo Owner su `studiocentos-holding`. Lista segreti GitHub vuota prima del lavoro.
+- Database Firestore della holding: piano gratuito `freeTier: true`, fatturazione disattivata, località `europe-west8`.
+- Regole vive sulla holding byte identiche al repo, hash `6780fdea4438c043` su 18.359 byte.
+- Creato l'account `writebook-ci` con solo `roles/firebaserules.admin`. Chiave impostata come segreto GitHub e distrutta in locale. Credenziale provata con ruleset creato via API con hash identico, poi revocata dal PC.
+- Resta da vedere il job CI sul push di `main` dopo il merge: deve pubblicare senza saltare.
