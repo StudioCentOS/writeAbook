@@ -122,14 +122,6 @@ export function clearGoogleWorkspaceAccessToken(): void {
   cachedGoogleAccessToken = null;
 }
 
-export function getNotebookAccessToken(): string | null {
-  return getGoogleWorkspaceAccessToken();
-}
-
-export function clearNotebookAccessToken(): void {
-  clearGoogleWorkspaceAccessToken();
-}
-
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -341,13 +333,6 @@ export async function requestGoogleWorkspaceOAuthToken(): Promise<{
   }
   cachedGoogleAccessToken = oauthCred.accessToken;
   return { user: credential.user, accessToken: oauthCred.accessToken };
-}
-
-export async function requestNotebookOAuthToken(): Promise<{
-  user: User;
-  accessToken: string;
-}> {
-  return requestGoogleWorkspaceOAuthToken();
 }
 
 export async function signOutFromSync(): Promise<void> {
@@ -603,13 +588,6 @@ export interface FoundBookRecord {
   ownerEmail: string;
 }
 
-export interface CloudBookEntry {
-  bookId: string;
-  isOwner: boolean;
-  ownerEmail: string;
-  state: ProjectState;
-}
-
 async function seedBookSubcollectionsBatch(
   batch: ReturnType<typeof writeBatch>,
   bookId: string,
@@ -821,64 +799,6 @@ export async function hydrateBookFromFirestore(
   return mapBookDocToProjectState(bookId, meta, chapters, ideas, messages, base, pages);
 }
 
-export async function listBooksForUser(user: User): Promise<CloudBookEntry[]> {
-  const booksPath = 'books';
-  const email = user.email?.trim() || '';
-  const docsMap = new Map<string, { data: BookProjectDocData; isOwner: boolean }>();
-
-  try {
-    const ownedSnap = await getDocs(
-      query(collection(db, booksPath), where('ownerId', '==', user.uid), limit(25))
-    );
-    for (const d of ownedSnap.docs) {
-      docsMap.set(d.id, {
-        data: d.data() as BookProjectDocData,
-        isOwner: true,
-      });
-    }
-
-    if (email && user.emailVerified) {
-      const collabLowerSnap = await getDocs(
-        query(
-          collection(db, booksPath),
-          where('collaboratorEmails', 'array-contains', email.toLowerCase()),
-          limit(25)
-        )
-      );
-      for (const d of collabLowerSnap.docs) {
-        if (!docsMap.has(d.id)) {
-          const data = d.data() as BookProjectDocData;
-          docsMap.set(d.id, {
-            data,
-            isOwner: data.ownerId === user.uid,
-          });
-        }
-      }
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, booksPath);
-  }
-
-  const results: CloudBookEntry[] = [];
-  for (const [bookId, entry] of docsMap.entries()) {
-    try {
-      const hydrated = await hydrateBookFromFirestore(bookId, entry.data);
-      results.push({
-        bookId,
-        isOwner: entry.isOwner,
-        ownerEmail: entry.data.ownerEmail,
-        state: hydrated,
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.GET, `books/${bookId}`);
-    }
-  }
-
-  return results.sort((a, b) =>
-    (b.state.lastUpdatedAt || '').localeCompare(a.state.lastUpdatedAt || '')
-  );
-}
-
 export async function findOrCreateBookForUser(
   user: User,
   localState: ProjectState
@@ -926,50 +846,6 @@ export async function findOrCreateBookForUser(
   }
 
   return createBookInFirestore(user, localState);
-}
-
-export async function deleteBookInFirestore(bookId: string): Promise<void> {
-  const safeBookId = sanitizeFirestoreId(bookId, 'book');
-  const path = `books/${safeBookId}`;
-  try {
-    const [chaptersSnap, sourcesSnap, messagesSnap, pagesSnap] = await Promise.all([
-      getDocs(collection(db, 'books', safeBookId, 'chapters')),
-      getDocs(collection(db, 'books', safeBookId, 'sources')),
-      getDocs(collection(db, 'books', safeBookId, 'messages')),
-      getDocs(collection(db, 'books', safeBookId, 'pages')),
-    ]);
-
-    // Approved chapters must transition to revisione before deletion under Firestore rules
-    for (const chDoc of chaptersSnap.docs) {
-      const data = chDoc.data() as { status?: string };
-      if (data.status === 'approvata') {
-        await updateDoc(chDoc.ref, {
-          status: 'revisione',
-          approvedAt: '',
-          updatedAt: serverTimestamp(),
-        });
-      }
-    }
-
-    const refsToDelete = [
-      ...chaptersSnap.docs.map((d) => d.ref),
-      ...sourcesSnap.docs.map((d) => d.ref),
-      ...messagesSnap.docs.map((d) => d.ref),
-      ...pagesSnap.docs.map((d) => d.ref),
-    ];
-
-    for (let i = 0; i < refsToDelete.length; i += 400) {
-      const batch = writeBatch(db);
-      for (const ref of refsToDelete.slice(i, i + 400)) {
-        batch.delete(ref);
-      }
-      await batch.commit();
-    }
-
-    await deleteDoc(doc(db, 'books', safeBookId));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
-  }
 }
 
 export async function syncBookMetadataToFirestore(

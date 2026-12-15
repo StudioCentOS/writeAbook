@@ -128,20 +128,6 @@ export function validateComicPageAsset(
   return messages;
 }
 
-export async function readComicImageDimensions(
-  dataUrl: string,
-): Promise<{ widthPx: number; heightPx: number }> {
-  if (typeof window === 'undefined') {
-    return { widthPx: 0, heightPx: 0 };
-  }
-  return new Promise((resolve) => {
-    const image = new window.Image();
-    image.onload = () => resolve({ widthPx: image.naturalWidth, heightPx: image.naturalHeight });
-    image.onerror = () => resolve({ widthPx: 0, heightPx: 0 });
-    image.src = dataUrl;
-  });
-}
-
 function openComicAssetDatabase(): Promise<IDBDatabase | null> {
   if (typeof window === 'undefined' || !window.indexedDB) {
     return Promise.resolve(null);

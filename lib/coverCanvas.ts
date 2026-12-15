@@ -256,17 +256,6 @@ function renderCoverCompositionToCanvas(
   return canvas.toDataURL('image/png');
 }
 
-export function generateBookCoverPngDataUrl(params: BookCoverCanvasParams): string | null {
-  return renderCoverCompositionToCanvas(params, null);
-}
-
-export function generateBookCoverPngBase64(params: BookCoverCanvasParams): string | null {
-  const dataUrl = generateBookCoverPngDataUrl(params);
-  if (!dataUrl) return null;
-  const commaIdx = dataUrl.indexOf(',');
-  return commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
-}
-
 export async function renderHighResBookCoverPngDataUrl(
   params: BookCoverCanvasParams
 ): Promise<string | null> {
