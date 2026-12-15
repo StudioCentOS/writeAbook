@@ -10,7 +10,7 @@ interface BrandSpikeMarkProps {
  * Mantiene il nome di export storico per compatibilità interna.
  */
 export default function BrandSpikeMark({
-  className = 'text-[#CC785C]',
+  className = 'text-[#7E3A1B]',
   size = 20,
 }: BrandSpikeMarkProps) {
   return (

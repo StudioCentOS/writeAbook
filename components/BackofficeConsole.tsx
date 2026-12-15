@@ -271,25 +271,25 @@ export default function BackofficeConsole({
         </p>
       </header>
 
-      <section aria-label="Punto del libro" className="mt-8 rounded-2xl border border-[#E6DFD8] bg-white p-5 sm:p-6">
+      <section aria-label="Punto del libro" className="mt-8 rounded-2xl border border-[#767066] bg-white p-5 sm:p-6">
         <h2 className="font-serif text-xl font-normal text-[#141413] sm:text-2xl">
           Il punto del tuo libro
         </h2>
-        <p className="mt-1 text-sm text-[#6C6A64]">
+        <p className="mt-1 text-sm text-[#4E4B45]">
           Controlliamo noi a che punto sei. Quello che manca è segnato, senza rimproveri.
         </p>
         <ul className="mt-5 divide-y divide-[#EFE9DE]">
           {checks.map((check) => (
             <li key={check.label} className="flex flex-wrap items-center gap-3 py-3.5">
               {check.ok ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#4D7C0F]" aria-hidden="true" />
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-[#365314]" aria-hidden="true" />
               ) : (
                 <Circle className="h-5 w-5 shrink-0 text-[#B8AE9C]" aria-hidden="true" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="text-base font-medium text-[#1C1917]">
                   {check.label}
-                  <span className="ml-2 font-normal text-[#6C6A64]">{check.value}</span>
+                  <span className="ml-2 font-normal text-[#4E4B45]">{check.value}</span>
                 </p>
                 {check.hint && <p className="mt-0.5 text-sm text-[#9A3412]">{check.hint}</p>}
               </div>
@@ -310,7 +310,7 @@ export default function BackofficeConsole({
         <h2 className="font-serif text-xl font-normal text-[#141413] sm:text-2xl">
           Strumenti che fanno il lavoro per te
         </h2>
-        <p className="mt-1 text-sm text-[#6C6A64]">
+        <p className="mt-1 text-sm text-[#4E4B45]">
           Un pulsante per ogni lavoro. Dietro ogni pulsante c’è il programma giusto,
           già collegato al tuo libro.
         </p>
@@ -318,20 +318,20 @@ export default function BackofficeConsole({
           {tools.map((tool) => (
             <article
               key={tool.title}
-              className="flex flex-col rounded-2xl border border-[#E6DFD8] bg-white p-5"
+              className="flex flex-col rounded-2xl border border-[#767066] bg-white p-5"
             >
               <div className="flex items-start gap-3">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F3EFE6] text-[#CC785C]">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F3EFE6] text-[#7E3A1B]">
                   {tool.icon}
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-[#1C1917]">{tool.title}</h3>
-                  <p className="font-mono text-[11px] tracking-wide text-[#A8A29E]">{tool.tech}</p>
+                  <p className="font-mono text-[11px] tracking-wide text-[#4E4B45]">{tool.tech}</p>
                 </div>
               </div>
               <p className="mt-3 flex-1 text-sm leading-relaxed text-[#57534E]">{tool.text}</p>
               {tool.status && (
-                <p className="mt-2 text-xs font-medium text-[#6C6A64]">Stato: {tool.status}</p>
+                <p className="mt-2 text-xs font-medium text-[#4E4B45]">Stato: {tool.status}</p>
               )}
               <button
                 type="button"
@@ -346,7 +346,7 @@ export default function BackofficeConsole({
         </div>
       </section>
 
-      <section aria-label="Assistenti esterni" className="mt-8 rounded-2xl border border-[#E6DFD8] bg-white p-5 sm:p-6">
+      <section aria-label="Assistenti esterni" className="mt-8 rounded-2xl border border-[#767066] bg-white p-5 sm:p-6">
         <h2 className="font-serif text-xl font-normal text-[#141413] sm:text-2xl">
           I tuoi assistenti esterni
         </h2>
@@ -367,7 +367,7 @@ export default function BackofficeConsole({
           >
             {copyFeedback === 'copied' ? (
               <>
-                <Check className="h-4 w-4 text-[#4D7C0F]" aria-hidden="true" /> Copiato
+                <Check className="h-4 w-4 text-[#365314]" aria-hidden="true" /> Copiato
               </>
             ) : copyFeedback === 'failed' ? (
               <>
@@ -383,7 +383,7 @@ export default function BackofficeConsole({
             {liveMessage}
           </span>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-[#6C6A64]">
+        <p className="mt-3 text-xs leading-relaxed text-[#4E4B45]">
           Strumenti disponibili per gli assistenti collegati:{' '}
           <span className="font-mono">
             {MCP_TOOLS.join(', ')}

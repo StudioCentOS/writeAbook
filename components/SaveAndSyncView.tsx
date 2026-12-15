@@ -346,18 +346,18 @@ export default function SaveAndSyncView({
   return (
     <div className="space-y-5">
       {/* 1. Scheda principale: Stampa o Salva subito */}
-      <section className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 sm:p-7">
+      <section className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5 sm:p-7">
         <h1 className="font-serif text-3xl font-normal tracking-[-0.025em] text-[#141413] sm:text-[36px]">
           Stampa o Salva il tuo Libro
         </h1>
-        <p className="mt-1.5 text-base leading-relaxed text-[#6C6A64]">
+        <p className="mt-1.5 text-base leading-relaxed text-[#4E4B45]">
           Tutto quello che racconti resta già salvato automaticamente. Da qui puoi stampare il libro su carta, salvarlo in PDF oppure scaricare una copia di testo.
         </p>
 
         {/* Riepilogo numeri reali del libro */}
-        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4 sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-3 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4 sm:grid-cols-4">
           <div>
-            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#4E4B45]">
               Capitoli
             </dt>
             <dd className="mt-1 font-mono text-2xl font-medium text-[#141413] tabular-nums">
@@ -365,15 +365,15 @@ export default function SaveAndSyncView({
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#4E4B45]">
               Confermati
             </dt>
-            <dd className="mt-1 font-mono text-2xl font-medium text-[#2E6B46] tabular-nums">
+            <dd className="mt-1 font-mono text-2xl font-medium text-[#1F5130] tabular-nums">
               {readiness.approvedChapters}
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#4E4B45]">
               Parole scritte
             </dt>
             <dd className="mt-1 font-mono text-2xl font-medium text-[#141413] tabular-nums">
@@ -381,17 +381,17 @@ export default function SaveAndSyncView({
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+            <dt className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#4E4B45]">
               Pagine stimate
             </dt>
-            <dd className="mt-1 font-mono text-2xl font-medium text-[#A9583E] tabular-nums">
+            <dd className="mt-1 font-mono text-2xl font-medium text-[#6E3418] tabular-nums">
               {readiness.estimatedPrintPages}
             </dd>
           </div>
         </dl>
 
         {readiness.chaptersWithMissingDetails > 0 && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#E8A55A]/45 bg-[#FFF9F2] p-3.5 text-sm font-medium text-[#A9583E]">
+          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#E8A55A]/45 bg-[#FFF9F2] p-3.5 text-sm font-medium text-[#6E3418]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               Hai ancora {readiness.chaptersWithMissingDetails}{' '}
@@ -405,7 +405,7 @@ export default function SaveAndSyncView({
           <button
             type="button"
             onClick={handleDirectPrintPdf}
-            className="flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl bg-[#CC785C] px-5 py-3 text-base font-semibold text-[#FFFFFF] transition-colors hover:bg-[#B8674C]"
+            className="flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl bg-[#7E3A1B] px-5 py-3 text-base font-semibold text-[#FFFFFF] transition-colors hover:bg-[#8A431F]"
           >
             <Printer className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>Stampa o Salva PDF del libro</span>
@@ -419,12 +419,12 @@ export default function SaveAndSyncView({
           >
             {downloadingFormat === 'docx' ? (
               <>
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#CC785C]" aria-hidden="true" />
+                <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#7E3A1B]" aria-hidden="true" />
                 <span>Preparo Word (.docx)...</span>
               </>
             ) : (
               <>
-                <FileText className="h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                <FileText className="h-5 w-5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                 <span>Scarica file Word (.docx)</span>
               </>
             )}
@@ -434,16 +434,16 @@ export default function SaveAndSyncView({
             type="button"
             onClick={() => void handleDownloadRichFormat('epub')}
             disabled={downloadingFormat !== null}
-            className="flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-5 py-3 text-base font-medium text-[#141413] transition-colors hover:bg-[#EFE9DE] disabled:opacity-60"
+            className="flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-5 py-3 text-base font-medium text-[#141413] transition-colors hover:bg-[#EFE9DE] disabled:opacity-60"
           >
             {downloadingFormat === 'epub' ? (
               <>
-                <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#A9583E]" aria-hidden="true" />
+                <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#6E3418]" aria-hidden="true" />
                 <span>Preparo eBook (.epub)...</span>
               </>
             ) : (
               <>
-                <BookOpenCheck className="h-5 w-5 shrink-0 text-[#A9583E]" aria-hidden="true" />
+                <BookOpenCheck className="h-5 w-5 shrink-0 text-[#6E3418]" aria-hidden="true" />
                 <span>Scarica eBook con copertina (.epub)</span>
               </>
             )}
@@ -457,40 +457,40 @@ export default function SaveAndSyncView({
                 `${getBookFileSlug(reg.bookWorkingTitle)}.txt`
               )
             }
-            className="flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-5 py-3 text-base font-medium text-[#141413] transition-colors hover:bg-[#EFE9DE]"
+            className="flex min-h-[50px] items-center justify-center gap-2.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-5 py-3 text-base font-medium text-[#141413] transition-colors hover:bg-[#EFE9DE]"
           >
-            <Download className="h-5 w-5 shrink-0 text-[#6C6A64]" aria-hidden="true" />
+            <Download className="h-5 w-5 shrink-0 text-[#4E4B45]" aria-hidden="true" />
             <span>Scarica testo semplice (.txt)</span>
           </button>
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-[#6C6A64]">
+        <p className="mt-3 text-sm leading-relaxed text-[#4E4B45]">
           Quando premi <strong className="text-[#141413]">Stampa o Salva PDF</strong> si apre la finestra di stampa: puoi stampare su carta oppure scegliere <strong className="text-[#141413]">«Salva come PDF»</strong> per conservarlo o mandarlo in tipografia.
         </p>
 
         {printMessage && (
-          <p className="mt-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-3 text-sm font-medium text-[#141413]">
+          <p className="mt-3 rounded-xl border border-[#767066] bg-[#F5F0E8] p-3 text-sm font-medium text-[#141413]">
             {printMessage}
           </p>
         )}
       </section>
 
       {/* 2. Account e App sul Telefono */}
-      <section className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+          <Cloud className="mt-0.5 h-5 w-5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
           <div className="flex-1">
             <h2 className="font-serif text-xl font-normal tracking-[-0.015em] text-[#141413] sm:text-2xl">
               Il tuo libro al sicuro sul tuo account
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#6C6A64] sm:text-[15px]">
+            <p className="mt-1 text-sm leading-relaxed text-[#4E4B45] sm:text-[15px]">
               Se entri con lo stesso account sul telefono e sul computer di casa, ritrovi sempre gli stessi appunti e capitoli.
             </p>
           </div>
         </div>
 
         {syncFeedback && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#2E6B46]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#2E6B46]">
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#1F5130]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#1F5130]">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{syncFeedback}</span>
           </div>
@@ -499,7 +499,7 @@ export default function SaveAndSyncView({
         {syncError && (
           <div
             role="alert"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{syncError}</span>
@@ -521,16 +521,16 @@ export default function SaveAndSyncView({
                 </>
               ) : (
                 <>
-                  <Cloud className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                  <Cloud className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                   <span>Accedi con Google</span>
                 </>
               )}
             </button>
           </div>
         ) : (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
             <div className="min-w-0">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#2E6B46]">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#1F5130]">
                 Salvato al sicuro sul tuo account
               </p>
               <p className="mt-0.5 truncate text-sm font-semibold text-[#141413] sm:text-base">
@@ -540,7 +540,7 @@ export default function SaveAndSyncView({
             <button
               type="button"
               onClick={() => void onSignOut()}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Esci</span>
@@ -554,14 +554,14 @@ export default function SaveAndSyncView({
       </section>
 
       {/* 2b. Promemoria gentile su Google Calendar / iOS / Outlook */}
-      <section className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+          <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
           <div className="flex-1">
             <h2 className="font-serif text-xl font-normal tracking-[-0.015em] text-[#141413] sm:text-2xl">
               Promemoria gentile per raccontare 10 minuti
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#6C6A64] sm:text-[15px]">
+            <p className="mt-1 text-sm leading-relaxed text-[#4E4B45] sm:text-[15px]">
               Scegli i giorni preferiti e aggiungi un piccolo appuntamento su Google Calendar (oppure scarica il promemoria per telefono iPhone/Android): bastano 10 minuti di ricordi a voce.
             </p>
           </div>
@@ -586,10 +586,10 @@ export default function SaveAndSyncView({
                 type="button"
                 onClick={() => toggleReminderDay(d.code)}
                 aria-pressed={active}
-                className={`min-h-[40px] rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+                className={`min-h-[44px] rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
                   active
                     ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                    : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:border-[#CC785C]'
+                    : 'border-[#767066] bg-[#FAF9F5] text-[#141413] hover:border-[#7E3A1B]'
                 }`}
               >
                 {d.label}
@@ -604,7 +604,7 @@ export default function SaveAndSyncView({
             id="reminder-hour-select"
             value={reminderHour}
             onChange={(e) => setReminderHour(Number(e.target.value))}
-            className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413]"
+            className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413]"
           >
             {[9, 10, 11, 15, 16, 17, 18, 20].map((h) => (
               <option key={h} value={h}>
@@ -619,7 +619,7 @@ export default function SaveAndSyncView({
             href={calendarUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#B8674C]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#8A431F]"
           >
             <Calendar className="h-4 w-4" aria-hidden="true" />
             <span>Aggiungi a Google Calendar</span>
@@ -639,16 +639,16 @@ export default function SaveAndSyncView({
                 'text/calendar;charset=utf-8'
               )
             }
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#767066] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
           >
-            <Download className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+            <Download className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
             <span>Scarica promemoria (.ics)</span>
           </button>
         </div>
       </section>
 
       {/* 3. Cassetto chiuso di default: Opzioni avanzate (per un familiare o aiutante) */}
-      <section className="rounded-2xl border border-[#E6DFD8] bg-[#FAF9F5] p-4 sm:p-5">
+      <section className="rounded-2xl border border-[#767066] bg-[#FAF9F5] p-4 sm:p-5">
         <button
           type="button"
           onClick={() => setShowHelperTools((prev) => !prev)}
@@ -659,25 +659,25 @@ export default function SaveAndSyncView({
             <p className="font-serif text-xl font-normal text-[#141413]">
               Opzioni avanzate (per un familiare o aiutante)
             </p>
-            <p className="text-sm text-[#6C6A64]">
+            <p className="text-sm text-[#4E4B45]">
               Google Drive, NotebookLM, controllo stile, collaboratori e stampa editoriale.
             </p>
           </div>
           {showHelperTools ? (
-            <ChevronUp className="h-5 w-5 shrink-0 text-[#6C6A64]" aria-hidden="true" />
+            <ChevronUp className="h-5 w-5 shrink-0 text-[#4E4B45]" aria-hidden="true" />
           ) : (
-            <ChevronDown className="h-5 w-5 shrink-0 text-[#6C6A64]" aria-hidden="true" />
+            <ChevronDown className="h-5 w-5 shrink-0 text-[#4E4B45]" aria-hidden="true" />
           )}
         </button>
 
         {showHelperTools && (
-          <div className="mt-5 space-y-5 border-t border-[#E6DFD8] pt-5">
+          <div className="mt-5 space-y-5 border-t border-[#767066] pt-5">
             {/* Esportazioni extra e copia completa */}
-            <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
+            <div className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5">
               <h3 className="font-serif text-xl font-normal text-[#141413]">
                 Altri formati di salvataggio
               </h3>
-              <p className="mt-1 text-sm text-[#6C6A64]">
+              <p className="mt-1 text-sm text-[#4E4B45]">
                 Scarica il libro impaginato in HTML, il testo formattato per editori oppure copia tutto in un clic.
               </p>
 
@@ -691,9 +691,9 @@ export default function SaveAndSyncView({
                       'text/html;charset=utf-8'
                     )
                   }
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#767066] bg-[#F5F0E8] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                 >
-                  <FileText className="h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
+                  <FileText className="h-4 w-4 shrink-0 text-[#6E3418]" aria-hidden="true" />
                   <span>Scarica impaginato (.html)</span>
                 </button>
 
@@ -705,7 +705,7 @@ export default function SaveAndSyncView({
                       `${getBookFileSlug(reg.bookWorkingTitle)}.md`
                     )
                   }
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#767066] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                 >
                   <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Scarica testo ordinato (.md)</span>
@@ -714,11 +714,11 @@ export default function SaveAndSyncView({
                 <button
                   type="button"
                   onClick={() => void handleCopy('all')}
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#767066] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                 >
                   {copiedMode === 'all' ? (
                     <>
-                      <Check className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                      <Check className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                       <span>Tutto copiato!</span>
                     </>
                   ) : (
@@ -733,9 +733,9 @@ export default function SaveAndSyncView({
                   <button
                     type="button"
                     onClick={onOpenFileImport}
-                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#767066] bg-[#F5F0E8] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                   >
-                    <FileUp className="h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
+                    <FileUp className="h-4 w-4 shrink-0 text-[#6E3418]" aria-hidden="true" />
                     <span>Aggiungi foto di pagine o file</span>
                   </button>
                 )}
@@ -765,16 +765,16 @@ export default function SaveAndSyncView({
                   type="button"
                   onClick={() => void handleDownloadRichFormat('zip')}
                   disabled={downloadingFormat !== null}
-                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-60 sm:col-span-2"
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#767066] bg-[#F5F0E8] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-60 sm:col-span-2"
                 >
                   {downloadingFormat === 'zip' ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin text-[#2E6B46]" aria-hidden="true" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#1F5130]" aria-hidden="true" />
                       <span>Preparo Backup Markdown Vault (.zip)...</span>
                     </>
                   ) : (
                     <>
-                      <Download className="h-4 w-4 shrink-0 text-[#2E6B46]" aria-hidden="true" />
+                      <Download className="h-4 w-4 shrink-0 text-[#1F5130]" aria-hidden="true" />
                       <span>Scarica Backup Completo Markdown Vault (.zip)</span>
                     </>
                   )}
@@ -784,7 +784,7 @@ export default function SaveAndSyncView({
               {clipboardError && (
                 <p
                   role="alert"
-                  className="mt-3 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+                  className="mt-3 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
                 >
                   {clipboardError}
                 </p>
@@ -793,11 +793,11 @@ export default function SaveAndSyncView({
 
             {/* Collaboratori di famiglia */}
             {userEmail && isOwner && (
-              <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
+              <div className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5">
                 <h3 className="font-serif text-xl font-normal text-[#141413]">
                   Familiari o aiutanti autorizzati
                 </h3>
-                <p className="mt-1 text-sm text-[#6C6A64]">
+                <p className="mt-1 text-sm text-[#4E4B45]">
                   Puoi aggiungere fino a 5 email Google di persone fidate che ti aiutano dal loro computer.
                 </p>
 
@@ -814,14 +814,14 @@ export default function SaveAndSyncView({
                     value={collabEmail}
                     onChange={(e) => setCollabEmail(e.target.value)}
                     placeholder="Es. figlio@gmail.com"
-                    className="min-h-[42px] flex-1 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413]"
+                    className="min-h-[44px] flex-1 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413]"
                   />
                   <button
                     type="submit"
                     disabled={!collabEmail.trim() || reg.collaboratorEmails.length >= 5}
-                    className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#181715] px-4 py-2 text-sm font-medium text-[#FAF9F5] disabled:opacity-50"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#181715] px-4 py-2 text-sm font-medium text-[#FAF9F5] disabled:opacity-50"
                   >
-                    <UserPlus className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                    <UserPlus className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                     <span>Aggiungi</span>
                   </button>
                 </form>
@@ -831,14 +831,14 @@ export default function SaveAndSyncView({
                     {reg.collaboratorEmails.map((email) => (
                       <li
                         key={email}
-                        className="flex min-h-[42px] items-center justify-between rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
+                        className="flex min-h-[44px] items-center justify-between rounded-xl border border-[#767066] bg-[#F5F0E8] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
                       >
                         <span className="truncate">{email}</span>
                         <button
                           type="button"
                           onClick={() => void onRemoveCollaborator(email)}
                           aria-label={`Rimuovi ${email}`}
-                          className="ml-3 min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-medium text-[#A63535] hover:bg-[#FDF2F2]"
+                          className="ml-3 min-h-[44px] rounded-lg px-2.5 py-1 text-xs font-medium text-[#8F2D2D] hover:bg-[#FDF2F2]"
                         >
                           Rimuovi
                         </button>
@@ -850,21 +850,21 @@ export default function SaveAndSyncView({
             )}
 
             {/* Google Drive e Google Docs */}
-            <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
+            <div className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5">
               <div className="flex items-start gap-2.5">
-                <HardDrive className="mt-1 h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                <HardDrive className="mt-1 h-5 w-5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                 <div className="flex-1">
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
                     Salva su Google Drive e Google Docs
                   </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#6C6A64]">
+                  <p className="mt-1 text-sm leading-relaxed text-[#4E4B45]">
                     Crea una cartella su Google Drive («{getDisplayBookTitle(reg.bookWorkingTitle)}») con il documento modificabile su Google Docs, il PDF per la stampa e la copertina PNG.
                   </p>
                 </div>
               </div>
 
               {driveFeedback && (
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#2E6B46]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#2E6B46]">
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#1F5130]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#1F5130]">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{driveFeedback}</span>
                 </div>
@@ -873,7 +873,7 @@ export default function SaveAndSyncView({
               {driveError && (
                 <div
                   role="alert"
-                  className="mt-3 flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+                  className="mt-3 flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{driveError}</span>
@@ -881,10 +881,10 @@ export default function SaveAndSyncView({
               )}
 
               {linkedDriveFolder && (
-                <div className="mt-4 space-y-2.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+                <div className="mt-4 space-y-2.5 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div className="min-w-0">
-                      <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#2E6B46]">
+                      <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#1F5130]">
                         Cartella su Google Drive pronta
                       </p>
                       <p className="mt-0.5 truncate font-serif text-lg font-medium text-[#141413]">
@@ -895,9 +895,9 @@ export default function SaveAndSyncView({
                       href={linkedDriveFolder.folderUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                     >
-                      <FolderOpen className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                      <FolderOpen className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                       <span>Apri cartella</span>
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
@@ -912,9 +912,9 @@ export default function SaveAndSyncView({
                           href={linkedDriveFolder.docFile.webViewLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                         >
-                          <FileText className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                          <FileText className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                           <span>Apri Google Doc</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
@@ -924,9 +924,9 @@ export default function SaveAndSyncView({
                           href={linkedDriveFolder.pdfFile.webViewLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#2E6B46] hover:bg-[#F2F8F4]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#1F5130] hover:bg-[#F2F8F4]"
                         >
-                          <Printer className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                          <Printer className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                           <span>Apri PDF pronto</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
@@ -936,9 +936,9 @@ export default function SaveAndSyncView({
                           href={linkedDriveFolder.coverFile.webViewLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                         >
-                          <ImageIcon className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                          <ImageIcon className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                           <span>Apri Copertina</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                         </a>
@@ -963,7 +963,7 @@ export default function SaveAndSyncView({
                       </>
                     ) : (
                       <>
-                        <HardDrive className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                        <HardDrive className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                         <span>
                           {userEmail ? 'Attiva Google Drive' : 'Collega Google Drive'}
                         </span>
@@ -974,11 +974,11 @@ export default function SaveAndSyncView({
               ) : (
                 <div className="mt-4">
                   {confirmDriveSyncOpen ? (
-                    <div className="rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+                    <div className="rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
                       <p className="text-sm font-semibold text-[#141413]">
                         Conferma salvataggio su Google Drive
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed text-[#6C6A64]">
+                      <p className="mt-1 text-sm leading-relaxed text-[#4E4B45]">
                         Salviamo il documento Google Docs, il PDF impaginato e la copertina ad alta risoluzione nella cartella «{getDisplayBookTitle(reg.bookWorkingTitle)}». Vuoi procedere?
                       </p>
                       <div className="mt-3 flex flex-wrap gap-2">
@@ -989,7 +989,7 @@ export default function SaveAndSyncView({
                             void onSyncToGoogleDrive();
                           }}
                           disabled={isSyncingDrive}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F]"
                         >
                           <UploadCloud className="h-4 w-4" aria-hidden="true" />
                           <span>Sì, salva su Google Drive</span>
@@ -997,7 +997,7 @@ export default function SaveAndSyncView({
                         <button
                           type="button"
                           onClick={() => setConfirmDriveSyncOpen(false)}
-                          className="min-h-[42px] rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413]"
+                          className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413]"
                         >
                           Annulla
                         </button>
@@ -1017,7 +1017,7 @@ export default function SaveAndSyncView({
                         </>
                       ) : (
                         <>
-                          <UploadCloud className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                          <UploadCloud className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                           <span>Salva libro e copertina su Google Drive</span>
                         </>
                       )}
@@ -1028,21 +1028,21 @@ export default function SaveAndSyncView({
             </div>
 
             {/* Collegamento a Google NotebookLM */}
-            <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
+            <div className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5">
               <div className="flex items-start gap-2.5">
-                <BookMarked className="mt-1 h-5 w-5 shrink-0 text-[#2E6B46]" aria-hidden="true" />
+                <BookMarked className="mt-1 h-5 w-5 shrink-0 text-[#1F5130]" aria-hidden="true" />
                 <div className="flex-1">
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
                     Archivio su Google NotebookLM
                   </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#6C6A64]">
+                  <p className="mt-1 text-sm leading-relaxed text-[#4E4B45]">
                     Invia la scheda, gli appunti e i capitoli (inclusi quelli letti da foto o documenti) al tuo taccuino personale Google NotebookLM.
                   </p>
                 </div>
               </div>
 
               {notebookLmFeedback && (
-                <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#2E6B46]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#2E6B46]">
+                <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#1F5130]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#1F5130]">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{notebookLmFeedback}</span>
                 </div>
@@ -1051,7 +1051,7 @@ export default function SaveAndSyncView({
               {notebookLmError && (
                 <div
                   role="alert"
-                  className="mt-3 flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+                  className="mt-3 flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{notebookLmError}</span>
@@ -1059,9 +1059,9 @@ export default function SaveAndSyncView({
               )}
 
               {linkedNotebook && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
                   <div className="min-w-0">
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#2E6B46]">
+                    <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#1F5130]">
                       Taccuino collegato ·{' '}
                       <span className="tabular-nums">{linkedNotebook.totalSourcesCount}</span> fonti
                     </p>
@@ -1073,10 +1073,10 @@ export default function SaveAndSyncView({
                     href={linkedNotebook.notebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                   >
                     <span>Apri su NotebookLM</span>
-                    <ExternalLink className="h-3.5 w-3.5 text-[#A9583E]" aria-hidden="true" />
+                    <ExternalLink className="h-3.5 w-3.5 text-[#6E3418]" aria-hidden="true" />
                   </a>
                 </div>
               )}
@@ -1096,7 +1096,7 @@ export default function SaveAndSyncView({
                       </>
                     ) : (
                       <>
-                        <BookMarked className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                        <BookMarked className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                         <span>
                           {userEmail ? 'Attiva Google NotebookLM' : 'Collega Google NotebookLM'}
                         </span>
@@ -1107,7 +1107,7 @@ export default function SaveAndSyncView({
               ) : (
                 <div className="mt-4 space-y-3.5">
                   {notebookList.length > 0 && (
-                    <div className="rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-3.5">
+                    <div className="rounded-xl border border-[#767066] bg-[#F5F0E8] p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <label
                           htmlFor="notebooklm-select"
@@ -1119,7 +1119,7 @@ export default function SaveAndSyncView({
                           type="button"
                           onClick={onRefreshNotebooks}
                           disabled={isSyncingNotebookLm}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-[#A9583E] hover:bg-[#FFFFFF]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium text-[#6E3418] hover:bg-[#FFFFFF]"
                         >
                           <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Aggiorna elenco</span>
@@ -1129,7 +1129,7 @@ export default function SaveAndSyncView({
                         id="notebooklm-select"
                         value={selectedNotebookName || linkedNotebook?.notebookName || ''}
                         onChange={(e) => setSelectedNotebookName(e.target.value)}
-                        className="mt-2 min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-2 text-sm font-medium text-[#141413]"
+                        className="mt-2 min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-2 text-sm font-medium text-[#141413]"
                       >
                         <option value="">
                           Crea o trova automaticamente «{getDisplayBookTitle(reg.bookWorkingTitle)}»
@@ -1144,11 +1144,11 @@ export default function SaveAndSyncView({
                   )}
 
                   {confirmNotebookSyncOpen ? (
-                    <div className="rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+                    <div className="rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
                       <p className="text-sm font-semibold text-[#141413]">
                         Conferma invio a Google NotebookLM
                       </p>
-                      <p className="mt-1 text-sm leading-relaxed text-[#6C6A64]">
+                      <p className="mt-1 text-sm leading-relaxed text-[#4E4B45]">
                         Inviamo la scheda, {projectState.ideas.length}{' '}
                         {projectState.ideas.length === 1 ? 'appunto' : 'appunti'} e{' '}
                         {projectState.chapters.length}{' '}
@@ -1162,7 +1162,7 @@ export default function SaveAndSyncView({
                             void onSyncToNotebookLm(selectedNotebookName || undefined);
                           }}
                           disabled={isSyncingNotebookLm}
-                          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C]"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F]"
                         >
                           <UploadCloud className="h-4 w-4" aria-hidden="true" />
                           <span>Sì, invia su NotebookLM</span>
@@ -1170,7 +1170,7 @@ export default function SaveAndSyncView({
                         <button
                           type="button"
                           onClick={() => setConfirmNotebookSyncOpen(false)}
-                          className="min-h-[42px] rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413]"
+                          className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413]"
                         >
                           Annulla
                         </button>
@@ -1190,7 +1190,7 @@ export default function SaveAndSyncView({
                         </>
                       ) : (
                         <>
-                          <UploadCloud className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                          <UploadCloud className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                           <span>Invia appunti e capitoli su NotebookLM</span>
                         </>
                       )}
@@ -1199,7 +1199,7 @@ export default function SaveAndSyncView({
                 </div>
               )}
 
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-[#EBE6DF] pt-3">
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-[#767066] pt-3">
                 <button
                   type="button"
                   onClick={() =>
@@ -1208,7 +1208,7 @@ export default function SaveAndSyncView({
                       `fonti-${getBookFileSlug(reg.bookWorkingTitle)}-notebooklm.md`
                     )
                   }
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
                 >
                   <Download className="h-4 w-4" aria-hidden="true" />
                   <span>Scarica fonti (.md)</span>
@@ -1216,7 +1216,7 @@ export default function SaveAndSyncView({
                 <button
                   type="button"
                   onClick={() => void handleCopy('sources')}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
                 >
                   <Copy className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -1229,15 +1229,15 @@ export default function SaveAndSyncView({
             {/* Pubblicazione editoriale su Amazon KDP */}
             <div className="rounded-2xl bg-[#181715] p-5 text-[#FAF9F5]">
               <div className="flex items-start gap-2.5">
-                <BookOpenCheck className="mt-1 h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                <BookOpenCheck className="mt-1 h-5 w-5 shrink-0 text-[#E8A37C]" aria-hidden="true" />
                 <div className="flex-1">
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#CC785C]">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#E8A37C]">
                     Stampa editoriale · Formato Libro
                   </p>
                   <h3 className="mt-1 font-serif text-2xl font-normal text-[#FAF9F5]">
                     Dati pronti per pubblicare su Amazon
                   </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-[#A09D96]">
+                  <p className="mt-1 text-sm leading-relaxed text-[#C9C5BC]">
                     Se un familiare ti aiuta a mettere il libro in libreria su Amazon KDP, qui trova titolo, autore e descrizione pronti da copiare in un tocco.
                   </p>
                 </div>
@@ -1246,7 +1246,7 @@ export default function SaveAndSyncView({
               <div className="mt-4 space-y-3 rounded-xl border border-[#33302B] bg-[#252320] p-4">
                 <div className="flex flex-col gap-2 border-b border-[#33302B] pb-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A09D96]">
+                    <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#C9C5BC]">
                       Titolo del libro
                     </p>
                     <p className="mt-0.5 font-serif text-lg font-normal text-[#FAF9F5]">
@@ -1256,7 +1256,7 @@ export default function SaveAndSyncView({
                   <button
                     type="button"
                     onClick={() => void handleCopyKdpField('title', kdpMeta.title)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
                   >
                     {copiedKdpField === 'title' ? (
                       <>
@@ -1275,7 +1275,7 @@ export default function SaveAndSyncView({
                 {kdpMeta.subtitle && (
                   <div className="flex flex-col gap-2 border-b border-[#33302B] pb-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A09D96]">
+                      <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#C9C5BC]">
                         Sottotitolo
                       </p>
                       <p className="mt-0.5 text-sm font-medium text-[#FAF9F5]">
@@ -1285,7 +1285,7 @@ export default function SaveAndSyncView({
                     <button
                       type="button"
                       onClick={() => void handleCopyKdpField('subtitle', kdpMeta.subtitle)}
-                      className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
+                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
                     >
                       {copiedKdpField === 'subtitle' ? (
                         <>
@@ -1304,20 +1304,20 @@ export default function SaveAndSyncView({
 
                 <div className="flex flex-col gap-2 border-b border-[#33302B] pb-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A09D96]">
+                    <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#C9C5BC]">
                       Autore e formato
                     </p>
                     <p className="mt-0.5 text-sm font-medium text-[#FAF9F5]">
                       {kdpMeta.authorName}
                     </p>
-                    <p className="mt-0.5 font-mono text-xs text-[#A09D96]">
+                    <p className="mt-0.5 font-mono text-xs text-[#C9C5BC]">
                       {kdpMeta.trimSizeLabel} · Lingua: {kdpMeta.languageLabel}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void handleCopyKdpField('author', kdpMeta.authorName)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
                   >
                     {copiedKdpField === 'author' ? (
                       <>
@@ -1335,7 +1335,7 @@ export default function SaveAndSyncView({
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A09D96]">
+                    <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#C9C5BC]">
                       Descrizione per i lettori
                     </p>
                     <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#E2DFD8]">
@@ -1345,7 +1345,7 @@ export default function SaveAndSyncView({
                   <button
                     type="button"
                     onClick={() => void handleCopyKdpField('description', kdpMeta.description)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
+                    className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 self-start rounded-xl border border-[#3A3732] bg-[#1F1E1B] px-3 py-1.5 text-sm font-medium text-[#FAF9F5] hover:bg-[#302D29]"
                   >
                     {copiedKdpField === 'description' ? (
                       <>
@@ -1363,14 +1363,14 @@ export default function SaveAndSyncView({
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-[#A09D96]">
+                <p className="text-sm text-[#C9C5BC]">
                   1) Salva su Google Drive · 2) Apri Amazon KDP · 3) Carica PDF e Copertina.
                 </p>
                 <a
                   href="https://kdp.amazon.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F]"
                 >
                   <span>Apri Amazon KDP</span>
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -1379,7 +1379,7 @@ export default function SaveAndSyncView({
             </div>
 
             {/* Controllo coerenza dello stile ed elenco appunti */}
-            <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
+            <div className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
@@ -1389,7 +1389,7 @@ export default function SaveAndSyncView({
                     </span>
                     )
                   </h3>
-                  <p className="mt-1 text-sm text-[#6C6A64]">
+                  <p className="mt-1 text-sm text-[#4E4B45]">
                     Verifica se tutti i capitoli e gli appunti mantengono la tua voce naturale.
                   </p>
                 </div>
@@ -1397,16 +1397,16 @@ export default function SaveAndSyncView({
                   type="button"
                   onClick={() => void onCheckTone()}
                   disabled={isCheckingTone || totalTextsCount === 0}
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413] hover:border-[#CC785C] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413] hover:border-[#7E3A1B] disabled:opacity-50"
                 >
                   {isCheckingTone ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin text-[#CC785C]" aria-hidden="true" />
+                      <Loader2 className="h-4 w-4 animate-spin text-[#7E3A1B]" aria-hidden="true" />
                       <span>Controllo in corso...</span>
                     </>
                   ) : (
                     <>
-                      <BookCheck className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                      <BookCheck className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                       <span>Controlla coerenza dello stile</span>
                     </>
                   )}
@@ -1414,22 +1414,22 @@ export default function SaveAndSyncView({
               </div>
 
               {toneCheckError && (
-                <p className="mt-3 rounded-xl border border-[#C64545]/25 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]">
+                <p className="mt-3 rounded-xl border border-[#8F2D2D]/25 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]">
                   {toneCheckError}
                 </p>
               )}
 
               {toneCheckResult && !isCheckingTone && (
-                <div className="mt-4 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4 text-sm">
+                <div className="mt-4 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4 text-sm">
                   <div className="flex items-center gap-2 font-semibold text-[#141413]">
                     {toneCheckResult.coherence === 'coerente' ? (
-                      <CheckCircle2 className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                      <CheckCircle2 className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                     ) : (
-                      <Info className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                      <Info className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                     )}
                     <span>{toneCheckResult.verdictLabel}</span>
                   </div>
-                  <p className="mt-1.5 leading-relaxed text-[#6C6A64]">
+                  <p className="mt-1.5 leading-relaxed text-[#4E4B45]">
                     {toneCheckResult.shortAnalysis}
                   </p>
                 </div>
@@ -1447,16 +1447,16 @@ export default function SaveAndSyncView({
                       return (
                         <li
                           key={idea.id}
-                          className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4 sm:flex-row sm:items-start"
+                          className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4 sm:flex-row sm:items-start"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+                            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6E3418]">
                               {catLabel === factLabel ? catLabel : `${catLabel} · ${factLabel}`}
                             </p>
                             <p className="mt-0.5 font-serif text-lg font-medium text-[#141413]">
                               {idea.title}
                             </p>
-                            <p className="mt-1 text-sm leading-relaxed text-[#6C6A64]">
+                            <p className="mt-1 text-sm leading-relaxed text-[#4E4B45]">
                               {idea.content}
                             </p>
                           </div>
@@ -1469,14 +1469,14 @@ export default function SaveAndSyncView({
                                   onDeleteIdea(idea.id);
                                   setConfirmDeleteIdeaId(null);
                                 }}
-                                className="min-h-[40px] rounded-xl bg-[#C64545] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+                                className="min-h-[44px] rounded-xl bg-[#8F2D2D] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
                               >
                                 Sì, elimina
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteIdeaId(null)}
-                                className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413]"
+                                className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413]"
                               >
                                 Annulla
                               </button>
@@ -1486,7 +1486,7 @@ export default function SaveAndSyncView({
                               type="button"
                               onClick={() => setConfirmDeleteIdeaId(idea.id)}
                               aria-label={`Elimina appunto ${idea.title}`}
-                              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#6C6A64] hover:border-[#C64545] hover:text-[#A63535]"
+                              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#4E4B45] hover:border-[#8F2D2D] hover:text-[#8F2D2D]"
                             >
                               <Trash2 className="h-4 w-4" aria-hidden="true" />
                               <span>Elimina</span>
@@ -1500,13 +1500,13 @@ export default function SaveAndSyncView({
             </div>
 
             {/* Endpoint MCP gratuito per assistenti e strumenti di famiglia */}
-            <div className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 space-y-3">
+            <div className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
                     Connessione MCP standard per assistenti esterni
                   </h3>
-                  <p className="mt-1 text-sm text-[#6C6A64]">
+                  <p className="mt-1 text-sm text-[#4E4B45]">
                     Client compatibili MCP (es. Claude Desktop o Gemini CLI) possono collegarsi gratuitamente a{' '}
                     <code className="rounded bg-[#F5F0E8] px-1.5 py-0.5 font-mono text-xs text-[#141413]">
                       /api/mcp
@@ -1523,11 +1523,11 @@ export default function SaveAndSyncView({
                   <button
                     type="button"
                     onClick={() => void handleCopyMcpEndpoint()}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                   >
                     {copiedMode === 'mcp' ? (
                       <>
-                        <Check className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                        <Check className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                         <span>Indirizzo copiato</span>
                       </>
                     ) : (
@@ -1540,7 +1540,7 @@ export default function SaveAndSyncView({
                   <button
                     type="button"
                     onClick={() => setShowMcpConfig((prev) => !prev)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#F5F0E8] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                   >
                     <span>{showMcpConfig ? 'Nascondi JSON' : 'Configurazione client'}</span>
                   </button>
@@ -1548,19 +1548,19 @@ export default function SaveAndSyncView({
               </div>
 
               {showMcpConfig && (
-                <div className="space-y-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
+                <div className="space-y-2 rounded-xl border border-[#767066] bg-[#FAF9F5] p-3.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#6C6A64]">
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[#4E4B45]">
                       Snippet JSON per Claude Desktop / Gemini CLI
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleCopyMcpConfig()}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-white px-2.5 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#767066] bg-white px-2.5 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE]"
                     >
                       {copiedMode === 'mcp-config' ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#2E6B46]" aria-hidden="true" />
+                          <Check className="h-3.5 w-3.5 text-[#1F5130]" aria-hidden="true" />
                           <span>JSON copiato</span>
                         </>
                       ) : (
@@ -1571,7 +1571,7 @@ export default function SaveAndSyncView({
                       )}
                     </button>
                   </div>
-                  <pre className="overflow-x-auto rounded-lg border border-[#E6DFD8] bg-white p-3 font-mono text-xs text-[#141413]">
+                  <pre className="overflow-x-auto rounded-lg border border-[#767066] bg-white p-3 font-mono text-xs text-[#141413]">
                     {mcpClientConfigJson}
                   </pre>
                 </div>
@@ -1583,7 +1583,7 @@ export default function SaveAndSyncView({
               <button
                 type="button"
                 onClick={onRequestReset}
-                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-[#A63535] hover:bg-[#FDF2F2]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-medium text-[#8F2D2D] hover:bg-[#FDF2F2]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Ricomincia un progetto da capo</span>

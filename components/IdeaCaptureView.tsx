@@ -220,12 +220,12 @@ export default function IdeaCaptureView({
   return (
     <div className="space-y-5">
       {/* 1. Scheda Scopo e Obiettivi organizzati automaticamente */}
-      <section className="rounded-2xl border border-[#E6DFD8] bg-[#EFE9DE] p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#767066] bg-[#EFE9DE] p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <Target className="mt-1 h-5 w-5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+            <Target className="mt-1 h-5 w-5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
             <div>
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#6C6A64]">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#4E4B45]">
                 Organizzato automaticamente dalle tue parole
               </p>
               <h1 className="mt-0.5 font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413] sm:text-[28px]">
@@ -238,16 +238,16 @@ export default function IdeaCaptureView({
             <button
               type="button"
               onClick={openPurposeEditor}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:border-[#CC785C] sm:text-sm"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:border-[#7E3A1B] sm:text-sm"
             >
-              <Edit3 className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
+              <Edit3 className="h-3.5 w-3.5 text-[#7E3A1B]" aria-hidden="true" />
               <span>Aggiorna scopo</span>
             </button>
           )}
         </div>
 
         {isEditingPurpose ? (
-          <div className="mt-4 space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-4">
+          <div className="mt-4 space-y-3 rounded-xl border border-[#767066] bg-[#FFFFFF] p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="purpose-title" className="mb-1 block text-xs font-medium text-[#141413] sm:text-sm">
@@ -259,7 +259,7 @@ export default function IdeaCaptureView({
                   value={purposeTitle}
                   onChange={(e) => setPurposeTitle(e.target.value)}
                   placeholder="Es. I miei ricordi di una vita"
-                  className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+                  className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
                 />
               </div>
               <div>
@@ -272,7 +272,7 @@ export default function IdeaCaptureView({
                   value={purposeReaders}
                   onChange={(e) => setPurposeReaders(e.target.value)}
                   placeholder="Es. Ai miei figli, ai nipoti e agli amici"
-                  className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+                  className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
                 />
               </div>
             </div>
@@ -287,7 +287,7 @@ export default function IdeaCaptureView({
                 value={purposeMeaning}
                 onChange={(e) => setPurposeMeaning(e.target.value)}
                 placeholder="Es. Lasciare viva la memoria della nostra famiglia"
-                className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+                className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
               />
             </div>
 
@@ -301,7 +301,7 @@ export default function IdeaCaptureView({
                 value={purposeGoals}
                 onChange={(e) => setPurposeGoals(e.target.value)}
                 placeholder="Es. Stampare 10 copie da regalare a Natale"
-                className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
+                className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm text-[#141413]"
               />
             </div>
 
@@ -315,7 +315,7 @@ export default function IdeaCaptureView({
                 value={purposeConcept}
                 onChange={(e) => setPurposeConcept(e.target.value)}
                 placeholder="Una breve sintesi del racconto..."
-                className="w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3 text-sm text-[#141413]"
+                className="w-full rounded-xl border border-[#767066] bg-[#FAF9F5] p-3 text-sm text-[#141413]"
               />
             </div>
 
@@ -323,7 +323,7 @@ export default function IdeaCaptureView({
               <button
                 type="button"
                 onClick={() => void handleSavePurpose()}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#B8674C]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#8A431F]"
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
                 <span>Salva scopo</span>
@@ -331,7 +331,7 @@ export default function IdeaCaptureView({
               <button
                 type="button"
                 onClick={() => setIsEditingPurpose(false)}
-                className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-1.5 text-sm font-medium text-[#141413]"
+                className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FAF9F5] px-4 py-1.5 text-sm font-medium text-[#141413]"
               >
                 Annulla
               </button>
@@ -340,8 +340,8 @@ export default function IdeaCaptureView({
         ) : hasAnyPurposeInfo ? (
           <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {registry?.bookMeaning && (
-              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#A9583E]">
+              <div className="rounded-xl border border-[#767066] bg-[#FAF9F5] p-3.5">
+                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#6E3418]">
                   <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Scopo del libro</span>
                 </dt>
@@ -351,8 +351,8 @@ export default function IdeaCaptureView({
               </div>
             )}
             {registry?.writingGoals && (
-              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
-                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#A9583E]">
+              <div className="rounded-xl border border-[#767066] bg-[#FAF9F5] p-3.5">
+                <dt className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[#6E3418]">
                   <Target className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Obiettivo</span>
                 </dt>
@@ -362,8 +362,8 @@ export default function IdeaCaptureView({
               </div>
             )}
             {registry?.targetReaders && (
-              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
-                <dt className="text-xs font-medium uppercase tracking-wider text-[#6C6A64]">
+              <div className="rounded-xl border border-[#767066] bg-[#FAF9F5] p-3.5">
+                <dt className="text-xs font-medium uppercase tracking-wider text-[#4E4B45]">
                   A chi è dedicato
                 </dt>
                 <dd className="mt-1 text-sm leading-relaxed text-[#141413]">
@@ -372,8 +372,8 @@ export default function IdeaCaptureView({
               </div>
             )}
             {registry?.bookConcept && (
-              <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
-                <dt className="text-xs font-medium uppercase tracking-wider text-[#6C6A64]">
+              <div className="rounded-xl border border-[#767066] bg-[#FAF9F5] p-3.5">
+                <dt className="text-xs font-medium uppercase tracking-wider text-[#4E4B45]">
                   Idea centrale
                 </dt>
                 <dd className="mt-1 text-sm leading-relaxed text-[#141413]">
@@ -390,13 +390,13 @@ export default function IdeaCaptureView({
       </section>
 
       {/* 2. Prendi Nota Veloce (vocale o testo, ZERO classificazioni obbligatorie) */}
-      <section className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413] sm:text-[28px]">
               Prendi Nota Veloce
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#6C6A64] sm:text-[15px]">
+            <p className="mt-1 text-sm leading-relaxed text-[#4E4B45] sm:text-[15px]">
               Ti è venuto in mente un ricordo, un nome o una frase bella? Tocca <strong className="text-[#141413]">Parla</strong> o scrivi subito qui: poi li sistemo io nei capitoli.
             </p>
           </div>
@@ -404,9 +404,9 @@ export default function IdeaCaptureView({
             <button
               type="button"
               onClick={onOpenPhotoMemory}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#CC785C]/35 bg-[#FAF2EE] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#F5E7E0]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#7E3A1B]/35 bg-[#FAF2EE] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#F5E7E0]"
             >
-              <Camera className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+              <Camera className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
               <span>Racconta da una foto</span>
             </button>
           )}
@@ -433,7 +433,7 @@ export default function IdeaCaptureView({
             type="button"
             onClick={() => setShowOptionalDetails((p) => !p)}
             aria-expanded={showOptionalDetails}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-medium text-[#A9583E] hover:text-[#141413] sm:text-sm"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-medium text-[#6E3418] hover:text-[#141413] sm:text-sm"
           >
             {showOptionalDetails ? (
               <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -444,7 +444,7 @@ export default function IdeaCaptureView({
           </button>
 
           {showOptionalDetails && (
-            <div className="mt-2.5 space-y-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+            <div className="mt-2.5 space-y-3 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
               <div>
                 <label
                   htmlFor="idea-title-input"
@@ -458,7 +458,7 @@ export default function IdeaCaptureView({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Es. Il primo giorno di lavoro nel 1974"
-                  className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-sm text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-sm text-[#141413] placeholder:text-[#4E4B45] focus:border-[#7E3A1B] focus:outline-none"
                 />
               </div>
 
@@ -474,10 +474,10 @@ export default function IdeaCaptureView({
                         key={cat.id}
                         type="button"
                         onClick={() => setCategory(cat.id)}
-                        className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        className={`inline-flex min-h-[44px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                           selected
                             ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                            : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#141413] hover:border-[#CC785C]'
+                            : 'border-[#767066] bg-[#FFFFFF] text-[#141413] hover:border-[#7E3A1B]'
                         }`}
                       >
                         {cat.id === 'idea' && <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -497,7 +497,7 @@ export default function IdeaCaptureView({
         {savedBanner && (
           <div
             role="status"
-            className="mt-3 flex items-center gap-2 rounded-xl border border-[#2E6B46]/25 bg-[#F2F8F4] px-3.5 py-2.5 text-sm font-medium text-[#2E6B46]"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-[#1F5130]/25 bg-[#F2F8F4] px-3.5 py-2.5 text-sm font-medium text-[#1F5130]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Nota salvata! La trovi subito qui sotto.</span>
@@ -507,7 +507,7 @@ export default function IdeaCaptureView({
         {errorMessage && (
           <div
             role="alert"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
@@ -515,8 +515,8 @@ export default function IdeaCaptureView({
         )}
 
         {assistantFeedback && (
-          <div className="mt-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-3.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#A9583E] sm:text-sm">
+          <div className="mt-3 rounded-xl border border-[#767066] bg-[#F5F0E8] p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6E3418] sm:text-sm">
               <MessageSquareHeart className="h-4 w-4" aria-hidden="true" />
               <span>Nota dell’assistente:</span>
             </div>
@@ -530,14 +530,14 @@ export default function IdeaCaptureView({
       {importPanel}
 
       {/* 3. Elenco appunti salvati organizzati per tema */}
-      <section className="rounded-2xl border border-[#E6DFD8] bg-[#F5F0E8] p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#767066] bg-[#F5F0E8] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <h2 className="font-serif text-xl font-normal tracking-[-0.015em] text-[#141413] sm:text-2xl">
               I tuoi appunti salvati (<span className="font-mono text-lg tabular-nums">{ideas.length}</span>)
             </h2>
             {ideas.length > 0 && (
-              <p className="mt-0.5 text-xs text-[#6C6A64] sm:text-sm">
+              <p className="mt-0.5 text-xs text-[#4E4B45] sm:text-sm">
                 Tocca <strong className="text-[#141413]">Trasforma in capitolo</strong> su un appunto oppure spuntane diversi per unirli.
               </p>
             )}
@@ -548,7 +548,7 @@ export default function IdeaCaptureView({
               type="button"
               onClick={() => void handleBuildSelected()}
               disabled={isLoading}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F] disabled:opacity-50"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -577,10 +577,10 @@ export default function IdeaCaptureView({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveFilter(tab.id)}
-                className={`min-h-[36px] rounded-xl border px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${
+                className={`min-h-[44px] rounded-xl border px-3 py-1 text-xs font-medium transition-colors sm:text-sm ${
                   active
                     ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                    : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#3D3D3A] hover:border-[#CC785C]'
+                    : 'border-[#767066] bg-[#FFFFFF] text-[#3D3D3A] hover:border-[#7E3A1B]'
                 }`}
               >
                 {tab.label}
@@ -590,7 +590,7 @@ export default function IdeaCaptureView({
         </div>
 
         {filteredIdeas.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-[#E6DFD8] bg-[#FFFFFF] p-5 text-sm text-[#6C6A64]">
+          <p className="mt-4 rounded-xl border border-dashed border-[#767066] bg-[#FFFFFF] p-5 text-sm text-[#4E4B45]">
             {ideas.length === 0
               ? 'Non hai ancora salvato nessun appunto qui. Racconta il primo qui sopra a voce o scrivendo.'
               : 'Nessun appunto in questa sezione al momento.'}
@@ -608,13 +608,13 @@ export default function IdeaCaptureView({
                   key={idea.id}
                   className={`rounded-xl border p-4 transition-colors ${
                     isSelected
-                      ? 'border-[#CC785C] bg-[#FFFDF9]'
-                      : 'border-[#E6DFD8] bg-[#FFFFFF]'
+                      ? 'border-[#7E3A1B] bg-[#FFFDF9]'
+                      : 'border-[#767066] bg-[#FFFFFF]'
                   }`}
                 >
                   {isEditing ? (
                     <div className="space-y-2.5">
-                      <p className="text-xs font-medium text-[#A9583E]">
+                      <p className="text-xs font-medium text-[#6E3418]">
                         Modifica appunto
                       </p>
                       <input
@@ -622,7 +622,7 @@ export default function IdeaCaptureView({
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
                         aria-label="Titolo dell'appunto"
-                        className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413]"
+                        className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413]"
                       />
                       <div className="flex flex-wrap gap-1.5">
                         {CATEGORY_CHOICES.map((c) => (
@@ -630,10 +630,10 @@ export default function IdeaCaptureView({
                             key={c.id}
                             type="button"
                             onClick={() => setEditCategory(c.id)}
-                            className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                            className={`min-h-[44px] rounded-lg border px-2.5 py-1 text-xs font-medium ${
                               editCategory === c.id
                                 ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                                : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413]'
+                                : 'border-[#767066] bg-[#FAF9F5] text-[#141413]'
                             }`}
                           >
                             {c.label}
@@ -645,14 +645,14 @@ export default function IdeaCaptureView({
                         value={editContent}
                         onChange={(e) => setEditContent(e.target.value)}
                         aria-label="Testo dell'appunto"
-                        className="w-full rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3 text-sm leading-relaxed text-[#141413] sm:text-[15px]"
+                        className="w-full rounded-xl border border-[#767066] bg-[#FAF9F5] p-3 text-sm leading-relaxed text-[#141413] sm:text-[15px]"
                       />
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => void handleSaveEdit(idea.id)}
                           disabled={!editContent.trim()}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-3.5 py-1.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-50"
+                          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-3.5 py-1.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F] disabled:opacity-50"
                         >
                           <Save className="h-4 w-4" aria-hidden="true" />
                           <span>Salva</span>
@@ -660,7 +660,7 @@ export default function IdeaCaptureView({
                         <button
                           type="button"
                           onClick={() => setEditingId(null)}
-                          className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
+                          className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413]"
                         >
                           Annulla
                         </button>
@@ -676,17 +676,17 @@ export default function IdeaCaptureView({
                             aria-checked={isSelected}
                             aria-label={`Seleziona "${idea.title}" per creare un capitolo`}
                             onClick={() => toggleSelectIdea(idea.id)}
-                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                            className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors ${
                               isSelected
-                                ? 'border-[#CC785C] bg-[#CC785C] text-[#FFFFFF]'
-                                : 'border-[#E6DFD8] bg-[#FAF9F5] text-transparent hover:border-[#CC785C]'
+                                ? 'border-[#7E3A1B] bg-[#7E3A1B] text-[#FFFFFF]'
+                                : 'border-[#767066] bg-[#FAF9F5] text-transparent hover:border-[#7E3A1B]'
                             }`}
                           >
                             <Check className="h-4 w-4" aria-hidden="true" />
                           </button>
 
                           <div className="min-w-0">
-                            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+                            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6E3418]">
                               {catLabel}
                             </p>
                             <h3 className="mt-0.5 font-serif text-lg font-medium text-[#141413]">
@@ -700,16 +700,16 @@ export default function IdeaCaptureView({
                             type="button"
                             onClick={() => void onTurnIntoChapter(idea)}
                             disabled={isLoading}
-                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#181715] px-3 py-1 text-xs font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-[#181715] px-3 py-1 text-xs font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-50"
                           >
-                            <Sparkles className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
+                            <Sparkles className="h-3.5 w-3.5 text-[#7E3A1B]" aria-hidden="true" />
                             <span>Trasforma in capitolo</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => startEditing(idea)}
-                            className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#767066] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE]"
                           >
                             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Modifica</span>
@@ -723,14 +723,14 @@ export default function IdeaCaptureView({
                                   onDeleteIdea(idea.id);
                                   setConfirmDeleteId(null);
                                 }}
-                                className="min-h-[38px] rounded-lg bg-[#C64545] px-2.5 py-1 text-xs font-semibold text-[#FFFFFF]"
+                                className="min-h-[44px] rounded-lg bg-[#8F2D2D] px-2.5 py-1 text-xs font-semibold text-[#FFFFFF]"
                               >
                                 Elimina
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="min-h-[38px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413]"
+                                className="min-h-[44px] rounded-lg border border-[#767066] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413]"
                               >
                                 Annulla
                               </button>
@@ -740,7 +740,7 @@ export default function IdeaCaptureView({
                               type="button"
                               onClick={() => setConfirmDeleteId(idea.id)}
                               aria-label={`Elimina ${idea.title}`}
-                              className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#6C6A64] hover:border-[#C64545] hover:text-[#A63535]"
+                              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#767066] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#4E4B45] hover:border-[#8F2D2D] hover:text-[#8F2D2D]"
                             >
                               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Elimina</span>

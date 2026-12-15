@@ -65,7 +65,7 @@ export default function MemoryMapLeaflet({
         const icon = L.divIcon({
           className: 'custom-book-map-pin',
           html: `<div style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:${
-            isActive ? '#CC785C' : '#181715'
+            isActive ? '#7E3A1B' : '#181715'
           };color:#FAF9F5;font-size:12px;font-weight:700;border:2px solid #FAF9F5;box-shadow:0 3px 10px rgba(0,0,0,0.28);">${
             idx + 1
           }</div>`,
@@ -78,7 +78,7 @@ export default function MemoryMapLeaflet({
         leafletMarker.bindPopup(
           `<div style="font-family:system-ui,sans-serif;max-width:220px;">
             <strong style="font-size:14px;color:#141413;">${escapeHtml(m.label)}</strong>
-            <p style="margin:4px 0 0;font-size:12px;color:#6C6A64;line-height:1.4;">${escapeHtml(
+            <p style="margin:4px 0 0;font-size:12px;color:#4E4B45;line-height:1.4;">${escapeHtml(
               m.displayName
             )}</p>
           </div>`
@@ -119,7 +119,7 @@ export default function MemoryMapLeaflet({
     <div
       ref={containerRef}
       aria-label="Mappa interattiva dei luoghi del libro"
-      className="relative z-0 h-[270px] w-full overflow-hidden rounded-xl border border-[#E6DFD8] bg-[#F5F0E8]"
+      className="relative z-0 h-[270px] w-full overflow-hidden rounded-xl border border-[#767066] bg-[#F5F0E8]"
     />
   );
 }

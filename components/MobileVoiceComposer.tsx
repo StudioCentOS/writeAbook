@@ -412,7 +412,7 @@ export default function MobileVoiceComposer({
       {voiceError && (
         <p
           role="alert"
-          className={`rounded-lg border border-[#C64545]/30 bg-[#FDF2F2] px-3 py-2 font-medium text-[#A63535] ${
+          className={`rounded-lg border border-[#8F2D2D]/30 bg-[#FDF2F2] px-3 py-2 font-medium text-[#8F2D2D] ${
             largeTextMode ? 'text-[15px]' : 'text-xs sm:text-sm'
           }`}
         >
@@ -424,12 +424,12 @@ export default function MobileVoiceComposer({
       <div
         className={`rounded-2xl border bg-white px-4 py-3 shadow-[0_2px_12px_rgba(20,20,19,0.04)] transition-all ${
           isRecording
-            ? 'border-[#CC785C] ring-[3px] ring-[#CC785C]/15'
-            : 'border-[#E6DFD8] focus-within:border-[#CC785C] focus-within:ring-[3px] focus-within:ring-[#CC785C]/15'
+            ? 'border-[#7E3A1B] ring-[3px] ring-[#7E3A1B]/15'
+            : 'border-[#767066] focus-within:border-[#7E3A1B] focus-within:ring-[3px] focus-within:ring-[#7E3A1B]/15'
         }`}
       >
         {isRecording && (
-          <div className="mb-2.5 flex items-center justify-between gap-2 rounded-lg bg-[#FAF2EE] px-3 py-1.5 text-[#A9583E]">
+          <div className="mb-2.5 flex items-center justify-between gap-2 rounded-lg bg-[#FAF2EE] px-3 py-1.5 text-[#6E3418]">
             <div className="flex items-center gap-2">
               <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="text-xs font-medium sm:text-sm">
@@ -446,7 +446,7 @@ export default function MobileVoiceComposer({
 
         {handsFreeMode && isAssistantSpeaking && !isRecording && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-[#EFE9DE] px-3 py-1.5 text-xs font-medium text-[#141413] sm:text-sm">
-            <Volume2 className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+            <Volume2 className="h-4 w-4 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
             <span>Sto leggendo la risposta... appena finisco apro il microfono per te.</span>
           </div>
         )}
@@ -468,12 +468,12 @@ export default function MobileVoiceComposer({
                 ? 'Le tue parole appariranno qui appena finisci...'
                 : placeholder
           }
-          className={`w-full resize-none bg-transparent py-0.5 leading-[1.6] text-[#141413] placeholder:text-[#8E8B82] focus:outline-none ${
+          className={`w-full resize-none bg-transparent py-0.5 leading-[1.6] text-[#141413] placeholder:text-[#4E4B45] focus:outline-none ${
             largeTextMode ? 'text-[17px] sm:text-[18px]' : 'text-[15px] sm:text-[16px]'
           }`}
         />
 
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#EBE6DF] pt-2.5">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#767066] pt-2.5">
           <div className="flex items-center gap-1.5">
             {typeof autoReadReplies === 'boolean' && onToggleAutoRead && !isRecording && (
               <button
@@ -485,16 +485,16 @@ export default function MobileVoiceComposer({
                     ? 'Disattiva lettura automatica a voce'
                     : 'Attiva lettura automatica a voce'
                 }
-                className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 py-1 text-xs font-medium transition-colors sm:text-[13px] ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 py-1 text-xs font-medium transition-colors sm:text-[13px] ${
                   autoReadReplies
-                    ? 'border-[#CC785C]/40 bg-[#FAF2EE] text-[#A9583E]'
-                    : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#6C6A64] hover:text-[#141413]'
+                    ? 'border-[#7E3A1B]/40 bg-[#FAF2EE] text-[#6E3418]'
+                    : 'border-[#767066] bg-[#FAF9F5] text-[#4E4B45] hover:text-[#141413]'
                 }`}
               >
                 {autoReadReplies ? (
-                  <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                  <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                 ) : (
-                  <VolumeX className="h-3.5 w-3.5 shrink-0 text-[#8E8B82]" aria-hidden="true" />
+                  <VolumeX className="h-3.5 w-3.5 shrink-0 text-[#4E4B45]" aria-hidden="true" />
                 )}
                 <span>{autoReadReplies ? 'Legge a voce: Sì' : 'Legge a voce: No'}</span>
               </button>
@@ -505,10 +505,10 @@ export default function MobileVoiceComposer({
                 type="button"
                 onClick={onToggleHandsFree}
                 aria-pressed={handsFreeMode}
-                className={`inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 py-1 text-xs font-medium transition-colors sm:text-[13px] ${
+                className={`inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-3 py-1 text-xs font-medium transition-colors sm:text-[13px] ${
                   handsFreeMode
-                    ? 'border-[#CC785C] bg-[#CC785C] text-white'
-                    : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#6C6A64] hover:text-[#141413]'
+                    ? 'border-[#7E3A1B] bg-[#7E3A1B] text-white'
+                    : 'border-[#767066] bg-[#FAF9F5] text-[#4E4B45] hover:text-[#141413]'
                 }`}
               >
                 <Radio className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -521,7 +521,7 @@ export default function MobileVoiceComposer({
                 type="button"
                 onClick={onSaveDraftOnly}
                 disabled={isSubmitting || isTranscribing || !hasText}
-                className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-45 sm:text-[13px]"
+                className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-lg border border-[#767066] bg-[#FAF9F5] px-3 py-1 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-45 sm:text-[13px]"
               >
                 <span>{saveDraftLabel}</span>
               </button>
@@ -534,7 +534,7 @@ export default function MobileVoiceComposer({
                 <button
                   type="button"
                   onClick={() => stopRecording(false)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#C64545]/40 bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#A63535] hover:bg-[#FDF2F2]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#8F2D2D]/40 bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#8F2D2D] hover:bg-[#FDF2F2]"
                 >
                   <Square className="h-3.5 w-3.5 fill-current shrink-0" aria-hidden="true" />
                   <span>Ferma</span>
@@ -542,7 +542,7 @@ export default function MobileVoiceComposer({
                 <button
                   type="button"
                   onClick={() => stopRecording(true)}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#CC785C] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#A9583E]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#7E3A1B] px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#6E3418]"
                 >
                   <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Fine! Invia</span>
@@ -555,12 +555,12 @@ export default function MobileVoiceComposer({
                   onClick={() => void startRecording()}
                   disabled={isSubmitting || isTranscribing}
                   aria-label="Tocca e parla al microfono"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] px-4 py-2 text-sm font-semibold text-[#141413] transition-colors hover:border-[#CC785C] hover:bg-[#E8E0D2] disabled:opacity-55"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#767066] bg-[#EFE9DE] px-4 py-2 text-sm font-semibold text-[#141413] transition-colors hover:border-[#7E3A1B] hover:bg-[#E8E0D2] disabled:opacity-55"
                 >
                   {isTranscribing ? (
-                    <Loader2 className="h-4 w-4 animate-spin shrink-0 text-[#CC785C]" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                   ) : (
-                    <Mic className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                    <Mic className="h-4 w-4 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                   )}
                   <span className="sm:hidden">{isTranscribing ? 'Scrivo...' : 'Parla'}</span>
                   <span className="hidden sm:inline">
@@ -576,7 +576,7 @@ export default function MobileVoiceComposer({
                   }}
                   disabled={isSubmitting || isTranscribing || !hasText}
                   aria-label={submitLabel}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#A9583E] disabled:bg-[#E6DFD8] disabled:text-[#6C6A64]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#6E3418] disabled:bg-[#E6DFD8] disabled:text-[#4E4B45]"
                 >
                   {isSubmitting ? (
                     <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />

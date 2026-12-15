@@ -14,13 +14,13 @@
   --claude-surface-dark: #181715;
   --claude-surface-dark-elevated: #252320;
   --claude-surface-dark-soft: #1f1e1b;
-  --claude-primary: #cc785c;
-  --claude-primary-active: #a9583e;
+  --claude-primary: #7E3A1B;
+  --claude-primary-active: #6E3418;
   --claude-ink: #141413;
   --claude-body: #3d3d3a;
-  --claude-muted: #6c6a64;
-  --claude-hairline: #e6dfd8;
-  --claude-hairline-soft: #ebe6df;
+  --claude-muted: #4E4B45;
+  --claude-hairline: #767066;
+  --claude-hairline-soft: #767066;
 }
 
 @layer base {
@@ -42,12 +42,24 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  button:not(:disabled),
+  a[href],
+  [role="button"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
   button:focus-visible,
   a:focus-visible,
   textarea:focus-visible,
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid #cc785c;
+    outline: 3px solid #7E3A1B;
     outline-offset: 2px;
   }
 }
@@ -60,7 +72,7 @@
   float: left;
   padding-top: 0.16rem;
   padding-right: 0.6rem;
-  color: #cc785c;
+  color: #7E3A1B;
 }
 
 .book-3d-stage {
@@ -78,6 +90,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
   .book-3d-volume {
     transition: none;
     transform: rotateY(-18deg);

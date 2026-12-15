@@ -206,7 +206,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
       <div className="flex flex-wrap items-center gap-3">
         <input
           aria-label="Titolo della tavola"
-          className="min-w-0 flex-1 rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+          className="min-w-0 flex-1 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
           value={page.title}
           placeholder={`Tavola ${page.order}`}
           disabled={disabled}
@@ -214,7 +214,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
         />
         <select
           aria-label="Stato della tavola"
-          className="rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+          className="rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
           value={page.status}
           disabled={disabled}
           onChange={(event) => update({ status: event.target.value as ComicPageStatus })}
@@ -231,7 +231,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
       <div
         role="group"
         aria-label="Anteprima della tavola"
-        className="relative w-full overflow-hidden rounded-xl border border-[#E2DACB] bg-[#FAF8F3]"
+        className="relative w-full overflow-hidden rounded-xl border border-[#767066] bg-[#FAF8F3]"
         style={{ aspectRatio: String(getImageAspectRatio(page.imageWidthPx, page.imageHeightPx)) }}
       >
         {imageUrl !== null && (
@@ -313,7 +313,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
         {page.sfx.map((effect) => (
           <div
             key={effect.id}
-            className="font-black uppercase text-[#B3452A]"
+            className="font-black uppercase text-[#7E3A1B]"
             style={{
               position: 'absolute',
               left: (effect.x * 100) + '%',
@@ -327,7 +327,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
       </div>
 
       {uploadError !== null && (
-        <p role="alert" className="text-sm font-semibold text-[#B3452A]">
+        <p role="alert" className="text-sm font-semibold text-[#7E3A1B]">
           {uploadError}
         </p>
       )}
@@ -335,7 +335,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="flex items-center gap-2 rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+          className="flex items-center gap-2 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
           disabled={disabled || page.balloons.length >= COMIC_MAX_BALLOONS_PER_PAGE}
           onClick={addBalloon}
         >
@@ -345,7 +345,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
         </button>
         <button
           type="button"
-          className="flex items-center gap-2 rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+          className="flex items-center gap-2 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
           disabled={disabled || page.captions.length >= COMIC_MAX_CAPTIONS_PER_PAGE}
           onClick={addCaption}
         >
@@ -355,7 +355,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
         </button>
         <button
           type="button"
-          className="flex items-center gap-2 rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+          className="flex items-center gap-2 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
           disabled={disabled || page.sfx.length >= COMIC_MAX_SFX_PER_PAGE}
           onClick={addSfx}
         >
@@ -367,11 +367,11 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
 
       <div className="space-y-3">
         {page.balloons.map((balloon, index) => (
-          <fieldset key={balloon.id} className="space-y-2 rounded-xl border border-[#E2DACB] p-3">
+          <fieldset key={balloon.id} className="space-y-2 rounded-xl border border-[#767066] p-3">
             <legend className="px-1 text-sm font-semibold">{`Balloon ${index + 1}`}</legend>
             <input
               aria-label={'Chi parla nel balloon ' + (index + 1)}
-              className="w-full rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="w-full rounded-lg border border-[#767066] px-2 py-1 text-sm"
               value={balloon.speaker}
               maxLength={80}
               placeholder="Chi parla?"
@@ -380,7 +380,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             />
             <textarea
               aria-label={'Testo del balloon ' + (index + 1)}
-              className="w-full rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="w-full rounded-lg border border-[#767066] px-2 py-1 text-sm"
               rows={3}
               maxLength={600}
               placeholder="Che cosa dice?"
@@ -390,7 +390,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             />
             <select
               aria-label={'Stile del balloon ' + (index + 1)}
-              className="rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="rounded-lg border border-[#767066] px-2 py-1 text-sm"
               value={balloon.style}
               disabled={disabled}
               onChange={(event) =>
@@ -404,7 +404,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             </select>
             <select
               aria-label={'Coda del balloon ' + (index + 1)}
-              className="rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="rounded-lg border border-[#767066] px-2 py-1 text-sm"
               value={balloon.tail}
               disabled={disabled}
               onChange={(event) =>
@@ -419,7 +419,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             <button
               type="button"
               aria-label={'Elimina balloon ' + (index + 1)}
-              className="flex items-center gap-2 rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+              className="flex items-center gap-2 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
               disabled={disabled}
               onClick={() => removeBalloon(balloon.id)}
             >
@@ -432,11 +432,11 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
 
       <div className="space-y-3">
         {page.captions.map((caption, index) => (
-          <fieldset key={caption.id} className="space-y-2 rounded-xl border border-[#E2DACB] p-3">
+          <fieldset key={caption.id} className="space-y-2 rounded-xl border border-[#767066] p-3">
             <legend className="px-1 text-sm font-semibold">{`Didascalia ${index + 1}`}</legend>
             <textarea
               aria-label={'Testo della didascalia ' + (index + 1)}
-              className="w-full rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="w-full rounded-lg border border-[#767066] px-2 py-1 text-sm"
               rows={2}
               maxLength={300}
               value={caption.text}
@@ -445,7 +445,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             />
             <select
               aria-label={'Posizione della didascalia ' + (index + 1)}
-              className="rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="rounded-lg border border-[#767066] px-2 py-1 text-sm"
               value={caption.position}
               disabled={disabled}
               onChange={(event) =>
@@ -460,7 +460,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             <button
               type="button"
               aria-label={'Elimina didascalia ' + (index + 1)}
-              className="flex items-center gap-2 rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+              className="flex items-center gap-2 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
               disabled={disabled}
               onClick={() => removeCaption(caption.id)}
             >
@@ -473,11 +473,11 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
 
       <div className="space-y-3">
         {page.sfx.map((effect, index) => (
-          <fieldset key={effect.id} className="space-y-2 rounded-xl border border-[#E2DACB] p-3">
+          <fieldset key={effect.id} className="space-y-2 rounded-xl border border-[#767066] p-3">
             <legend className="px-1 text-sm font-semibold">{`Effetto ${index + 1}`}</legend>
             <input
               aria-label={'Testo dell\u2019effetto ' + (index + 1)}
-              className="w-full rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="w-full rounded-lg border border-[#767066] px-2 py-1 text-sm"
               value={effect.text}
               maxLength={80}
               disabled={disabled}
@@ -485,7 +485,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             />
             <input
               aria-label={'Rotazione dell\u2019effetto ' + (index + 1)}
-              className="w-full rounded-lg border border-[#E2DACB] px-2 py-1 text-sm"
+              className="w-full rounded-lg border border-[#767066] px-2 py-1 text-sm"
               type="number"
               min={-45}
               max={45}
@@ -496,7 +496,7 @@ export default function ComicPageEditor(props: ComicPageEditorProps) {
             <button
               type="button"
               aria-label={'Elimina effetto ' + (index + 1)}
-              className="flex items-center gap-2 rounded-xl border border-[#E2DACB] px-3 py-2 text-sm font-semibold"
+              className="flex items-center gap-2 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold"
               disabled={disabled}
               onClick={() => removeSfx(effect.id)}
             >

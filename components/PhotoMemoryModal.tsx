@@ -189,8 +189,8 @@ export default function PhotoMemoryModal({
       aria-modal="true"
       aria-labelledby="photo-memory-title"
     >
-      <div className="my-auto w-full max-w-2xl rounded-2xl border border-[#E6DFD8] bg-[#FAF9F5] p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3 border-b border-[#E6DFD8] pb-3.5">
+      <div className="my-auto w-full max-w-2xl rounded-2xl border border-[#767066] bg-[#FAF9F5] p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3 border-b border-[#767066] pb-3.5">
           <div>
             <h2
               id="photo-memory-title"
@@ -198,7 +198,7 @@ export default function PhotoMemoryModal({
             >
               Foto di Famiglia &amp; Ricordo a Voce
             </h2>
-            <p className="mt-1 text-sm text-[#6C6A64]">
+            <p className="mt-1 text-sm text-[#4E4B45]">
               Scegli una vecchia foto di famiglia: guardiamola insieme, rispondi a voce e allegala al tuo capitolo con didascalia.
             </p>
           </div>
@@ -209,15 +209,15 @@ export default function PhotoMemoryModal({
               onClose();
             }}
             aria-label="Chiudi finestra foto ricordo"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E6DFD8] bg-white text-[#141413] hover:bg-[#EFE9DE]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#767066] bg-white text-[#141413] hover:bg-[#EFE9DE]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
         <div className="mt-4 space-y-4">
-          <label className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#CC785C]/50 bg-[#FFFFFF] px-4 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-[#FAF2EE]">
-            <Camera className="h-5 w-5 text-[#CC785C]" aria-hidden="true" />
+          <label className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#7E3A1B]/50 bg-[#FFFFFF] px-4 py-3 text-sm font-semibold text-[#141413] transition-colors hover:bg-[#FAF2EE]">
+            <Camera className="h-5 w-5 text-[#7E3A1B]" aria-hidden="true" />
             <span>{previewUrl ? 'Cambia fotografia' : 'Scegli una fotografia dal telefono o PC'}</span>
             <input
               type="file"
@@ -230,7 +230,7 @@ export default function PhotoMemoryModal({
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+              className="flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMessage}</span>
@@ -238,27 +238,27 @@ export default function PhotoMemoryModal({
           )}
 
           {savedNotice && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#2E6B46]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#2E6B46]">
+            <div className="flex items-center gap-2 rounded-xl border border-[#1F5130]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#1F5130]">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{savedNotice}</span>
             </div>
           )}
 
           {isAnalyzing && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] p-4 text-sm font-medium text-[#141413]">
-              <Loader2 className="h-4 w-4 animate-spin text-[#CC785C]" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 rounded-xl border border-[#767066] bg-[#EFE9DE] p-4 text-sm font-medium text-[#141413]">
+              <Loader2 className="h-4 w-4 animate-spin text-[#7E3A1B]" aria-hidden="true" />
               <span>Guardo la fotografia per preparare qualche domanda gentile...</span>
             </div>
           )}
 
           {previewUrl && (
-            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#E6DFD8] bg-white p-4 sm:grid-cols-12">
+            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#767066] bg-white p-4 sm:grid-cols-12">
               <div className="sm:col-span-5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={previewUrl}
                   alt="Fotografia scelta per il ricordo"
-                  className="max-h-56 w-full rounded-lg border border-[#E6DFD8] object-cover"
+                  className="max-h-56 w-full rounded-lg border border-[#767066] object-cover"
                 />
               </div>
 
@@ -269,13 +269,13 @@ export default function PhotoMemoryModal({
                       {analysis.visualSummary}
                     </p>
                     {analysis.eraOrPlaceHint && (
-                      <p className="text-xs font-medium text-[#A9583E]">
+                      <p className="text-xs font-medium text-[#6E3418]">
                         {analysis.eraOrPlaceHint}
                       </p>
                     )}
-                    <div className="space-y-1.5 border-t border-[#EBE6DF] pt-2">
+                    <div className="space-y-1.5 border-t border-[#767066] pt-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-medium uppercase tracking-wider text-[#6C6A64]">
+                        <p className="text-xs font-medium uppercase tracking-wider text-[#4E4B45]">
                           Rispondi a voce a queste domande:
                         </p>
                         {onSpeakText && (
@@ -289,8 +289,8 @@ export default function PhotoMemoryModal({
                             }
                             className={`inline-flex min-h-[30px] items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs font-medium ${
                               speakingItemId === 'photo-questions'
-                                ? 'border-[#CC785C] bg-[#CC785C] text-white'
-                                : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413]'
+                                ? 'border-[#7E3A1B] bg-[#7E3A1B] text-white'
+                                : 'border-[#767066] bg-[#FAF9F5] text-[#141413]'
                             }`}
                           >
                             <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -308,7 +308,7 @@ export default function PhotoMemoryModal({
                     </div>
                   </>
                 ) : (
-                  <p className="text-sm text-[#6C6A64]">
+                  <p className="text-sm text-[#4E4B45]">
                     Raccontami chi c’è in questa fotografia, dove eravate e cosa ti fa ricordare.
                   </p>
                 )}
@@ -332,7 +332,7 @@ export default function PhotoMemoryModal({
                     value={memoryTitle}
                     onChange={(e) => setMemoryTitle(e.target.value)}
                     placeholder="Es. Estate a Capri con mamma e papà"
-                    className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-white px-3.5 py-2 text-sm text-[#141413]"
+                    className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-white px-3.5 py-2 text-sm text-[#141413]"
                   />
                 </div>
 
@@ -342,14 +342,14 @@ export default function PhotoMemoryModal({
                       htmlFor="photo-chapter-select"
                       className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#141413] sm:text-sm"
                     >
-                      <BookOpen className="h-3.5 w-3.5 text-[#A9583E]" aria-hidden="true" />
+                      <BookOpen className="h-3.5 w-3.5 text-[#6E3418]" aria-hidden="true" />
                       <span>Allega la foto a un capitolo</span>
                     </label>
                     <select
                       id="photo-chapter-select"
                       value={selectedChapterId}
                       onChange={(e) => setChapterOverride(e.target.value)}
-                      className="min-h-[42px] w-full rounded-xl border border-[#E6DFD8] bg-white px-3 py-2 text-sm text-[#141413]"
+                      className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-white px-3 py-2 text-sm text-[#141413]"
                     >
                       <option value="">Salva solo tra i ricordi (o crea nuovo capitolo)</option>
                       {sortedChapters.map((ch) => (
@@ -381,9 +381,9 @@ export default function PhotoMemoryModal({
                     type="checkbox"
                     checked={alsoChapter}
                     onChange={(e) => setAlsoChapter(e.target.checked)}
-                    className="h-4 w-4 accent-[#CC785C]"
+                    className="h-4 w-4 accent-[#7E3A1B]"
                   />
-                  <Sparkles className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                   <span>Trasforma anche subito questo ricordo in una bozza di capitolo</span>
                 </label>
               )}

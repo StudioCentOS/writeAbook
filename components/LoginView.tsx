@@ -121,12 +121,12 @@ export default function LoginView({
     <div className="flex min-h-[100dvh] flex-col justify-between bg-[#FAF9F5] px-4 py-8 text-[#141413] sm:px-8">
       <div className="mx-auto flex w-full max-w-[1040px] items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <BrandSpikeMark size={24} className="text-[#CC785C]" />
+          <BrandSpikeMark size={24} className="text-[#7E3A1B]" />
           <span className="font-serif text-[23px] font-normal tracking-[-0.02em] text-[#141413]">
             Il Mio Libro
           </span>
         </div>
-        <span className="hidden text-xs font-medium uppercase tracking-[0.14em] text-[#6C6A64] sm:inline">
+        <span className="hidden text-xs font-medium uppercase tracking-[0.14em] text-[#4E4B45] sm:inline">
           Dalla voce alle pagine stampate
         </span>
       </div>
@@ -142,8 +142,8 @@ export default function LoginView({
           </p>
 
           <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-            <div className="rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] p-4">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#6C6A64]">
+            <div className="rounded-xl border border-[#767066] bg-[#EFE9DE] p-4">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#4E4B45]">
                 Come un taccuino vocale
               </p>
               <p className="mt-1 font-serif text-xl font-normal tracking-[-0.015em] text-[#141413]">
@@ -151,7 +151,7 @@ export default function LoginView({
               </p>
             </div>
             <div className="rounded-xl border border-[#252320] bg-[#181715] p-4 text-[#FAF9F5]">
-              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#A09D96]">
+              <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#C9C5BC]">
                 Sempre al sicuro
               </p>
               <p className="mt-1 font-serif text-xl font-normal tracking-[-0.015em] text-[#FAF9F5]">
@@ -163,11 +163,11 @@ export default function LoginView({
 
         {/* Colonna destra: scheda accesso */}
         <div className="lg:col-span-6">
-          <div className="mx-auto w-full max-w-md rounded-xl border border-[#E6DFD8] bg-white p-6 shadow-[0_2px_16px_rgba(20,20,19,0.04)] sm:p-8">
+          <div className="mx-auto w-full max-w-md rounded-xl border border-[#767066] bg-white p-6 shadow-[0_2px_16px_rgba(20,20,19,0.04)] sm:p-8">
             <h2 className="font-serif text-[28px] font-normal leading-tight tracking-[-0.02em] text-[#141413]">
               Crea il tuo account o accedi
             </h2>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#6C6A64]">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#4E4B45]">
               Il modo più semplice è usare Google. Al primo accesso creiamo automaticamente il tuo account Firebase e apriamo il tuo spazio privato. Non devi scegliere una password.
             </p>
 
@@ -205,7 +205,7 @@ export default function LoginView({
               )}
             </button>
 
-            <div className="mt-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-4 py-3 text-sm leading-relaxed text-[#625B53]">
+            <div className="mt-3 rounded-xl border border-[#767066] bg-[#F5F0E8] px-4 py-3 text-sm leading-relaxed text-[#625B53]">
               <strong className="font-semibold text-[#292524]">Cosa colleghiamo con Google</strong>
               <p className="mt-1">Google ti chiederà il consenso per salvare i file creati da Il Mio Libro in Drive e per leggere e aggiornare i tuoi taccuini e le relative fonti su NotebookLM. Non chiediamo l’accesso completo a tutti i tuoi file Drive.</p>
             </div>
@@ -219,7 +219,7 @@ export default function LoginView({
             <div
               role="tablist"
               aria-label="Modalità di accesso"
-              className="mt-5 grid grid-cols-2 border-b border-[#E6DFD8]"
+              className="mt-5 grid grid-cols-2 border-b border-[#767066]"
             >
               <button
                 type="button"
@@ -230,10 +230,10 @@ export default function LoginView({
                   setLocalError(null);
                   setInfoMessage(null);
                 }}
-                className={`min-h-[42px] border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                className={`min-h-[44px] border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
                   mode === 'login'
-                    ? 'border-[#CC785C] text-[#141413]'
-                    : 'border-transparent text-[#6C6A64] hover:text-[#141413]'
+                    ? 'border-[#7E3A1B] text-[#141413]'
+                    : 'border-transparent text-[#4E4B45] hover:text-[#141413]'
                 }`}
               >
                 Accedi via email
@@ -247,10 +247,10 @@ export default function LoginView({
                   setLocalError(null);
                   setInfoMessage(null);
                 }}
-                className={`min-h-[42px] border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
+                className={`min-h-[44px] border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
                   mode === 'register'
-                    ? 'border-[#CC785C] text-[#141413]'
-                    : 'border-transparent text-[#6C6A64] hover:text-[#141413]'
+                    ? 'border-[#7E3A1B] text-[#141413]'
+                    : 'border-transparent text-[#4E4B45] hover:text-[#141413]'
                 }`}
               >
                 Registrati via email
@@ -268,7 +268,7 @@ export default function LoginView({
                   </label>
                   <div className="relative">
                     <UserIcon
-                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8B82]"
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E4B45]"
                       aria-hidden="true"
                     />
                     <input
@@ -279,7 +279,7 @@ export default function LoginView({
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder="Es. il tuo nome"
                       disabled={busy}
-                      className="min-h-[44px] w-full rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] py-2.5 pl-10 pr-3.5 text-base text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:bg-white"
+                      className="min-h-[44px] w-full rounded-lg border border-[#767066] bg-[#FAF9F5] py-2.5 pl-10 pr-3.5 text-base text-[#141413] placeholder:text-[#4E4B45] focus:border-[#7E3A1B] focus:bg-white"
                     />
                   </div>
                 </div>
@@ -294,7 +294,7 @@ export default function LoginView({
                 </label>
                 <div className="relative">
                   <Mail
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8B82]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E4B45]"
                     aria-hidden="true"
                   />
                   <input
@@ -308,7 +308,7 @@ export default function LoginView({
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="es. nomeutente oppure nome@email.it"
                     disabled={busy}
-                    className="min-h-[44px] w-full rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] py-2.5 pl-10 pr-3.5 text-base text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:bg-white"
+                    className="min-h-[44px] w-full rounded-lg border border-[#767066] bg-[#FAF9F5] py-2.5 pl-10 pr-3.5 text-base text-[#141413] placeholder:text-[#4E4B45] focus:border-[#7E3A1B] focus:bg-white"
                   />
                 </div>
               </div>
@@ -326,7 +326,7 @@ export default function LoginView({
                       type="button"
                       onClick={() => void handleResetPassword()}
                       disabled={busy}
-                      className="text-xs font-medium text-[#CC785C] underline-offset-4 hover:text-[#A9583E] hover:underline disabled:opacity-50"
+                      className="text-xs font-medium text-[#7E3A1B] underline-offset-4 hover:text-[#6E3418] hover:underline disabled:opacity-50"
                     >
                       Password dimenticata?
                     </button>
@@ -334,7 +334,7 @@ export default function LoginView({
                 </div>
                 <div className="relative">
                   <Lock
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8E8B82]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E4B45]"
                     aria-hidden="true"
                   />
                   <input
@@ -345,13 +345,13 @@ export default function LoginView({
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Inserisci la tua password"
                     disabled={busy}
-                    className="min-h-[44px] w-full rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] py-2.5 pl-10 pr-12 text-base text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:bg-white"
+                    className="min-h-[44px] w-full rounded-lg border border-[#767066] bg-[#FAF9F5] py-2.5 pl-10 pr-12 text-base text-[#141413] placeholder:text-[#4E4B45] focus:border-[#7E3A1B] focus:bg-white"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Nascondi password' : 'Mostra password'}
-                    className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#6C6A64] hover:bg-[#EFE9DE] hover:text-[#141413]"
+                    className="absolute right-1.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-md text-[#4E4B45] hover:bg-[#EFE9DE] hover:text-[#141413]"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -365,7 +365,7 @@ export default function LoginView({
               {activeError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+                  className="flex items-start gap-2 rounded-lg border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{activeError}</span>
@@ -373,7 +373,7 @@ export default function LoginView({
               )}
 
               {infoMessage && (
-                <div className="flex items-start gap-2 rounded-lg border border-[#5DB872]/35 bg-[#F2F8F4] p-3 text-sm font-medium text-[#2E6B46]">
+                <div className="flex items-start gap-2 rounded-lg border border-[#5DB872]/35 bg-[#F2F8F4] p-3 text-sm font-medium text-[#1F5130]">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{infoMessage}</span>
                 </div>
@@ -382,7 +382,7 @@ export default function LoginView({
               <button
                 type="submit"
                 disabled={busy}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#CC785C] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#A9583E] disabled:opacity-60 sm:text-base"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#7E3A1B] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#6E3418] disabled:opacity-60 sm:text-base"
               >
                 {busy ? (
                   <>
@@ -404,7 +404,7 @@ export default function LoginView({
         </div>
       </div>
 
-      <p className="mx-auto w-full max-w-[1040px] text-center text-xs text-[#8E8B82] sm:text-left">
+      <p className="mx-auto w-full max-w-[1040px] text-center text-xs text-[#4E4B45] sm:text-left">
         Il Mio Libro · I tuoi ricordi restano privati e salvati sul tuo account.
       </p>
     </div>
