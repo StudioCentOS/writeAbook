@@ -40,13 +40,14 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 
 ## AB-05 Segreto per le regole Firestore
 
-- Priorità: P1 operativa. Stato: completata il 2026-12-15, con prova CI al merge di questa voce.
+- Priorità: P1 operativa. Stato: completata e provata il 2026-12-15.
 - Fatto: creato l'account di servizio dedicato `writebook-ci@studiocentos-holding.iam.gserviceaccount.com` con il solo ruolo `roles/firebaserules.admin` sul progetto `studiocentos-holding`. La chiave JSON è stata impostata come segreto GitHub `FIREBASE_SERVICE_ACCOUNT` nel repository `StudioCentOS/writeAbook` e distrutta in locale subito dopo. Id chiave `b41c55ef3f0a5431847cd7afbb4fd7a9b6fe41b8`, utile per revocarla in futuro.
 - Prove OBSERVED:
   - Prima del segreto, `gh secret list` era vuoto. Dopo l'impostazione elenca `FIREBASE_SERVICE_ACCOUNT` con data 2026-12-15. Il valore non è mai stato stampato.
   - Le regole vive sulla holding sono byte identiche al file del repository: hash SHA-256 `6780fdea4438c043`, 18.359 byte, release `cloud.firestore` con ruleset `ff90c17d` del 2026-12-14.
   - Con la credenziale CI, in configurazione gcloud temporanea poi rimossa, il server ha creato il ruleset `ff877448` dal contenuto del repo con hash identico. La credenziale è stata revocata dal PC e la chiave locale distrutta.
-  - Il collegamento del ruleset alla release lo esegue il job CI con `firebase deploy`. La prova finale è il run sul push di `main` dopo il merge di questa voce: il job non deve stampare più il messaggio di salto.
+  - Il job CI sul push di `main` ha pubblicato davvero: run `49561265143`, tentativo 2, log con `Deploy complete!` dopo il controllo compilazione di `firestore.rules`. Due intoppi nella corsa, entrambi corretti: il comando puntava al pacchetto SDK `firebase` invece della CLI `firebase-tools`, e l'account CI non poteva leggere i servizi, corretto con il ruolo di sola lettura sui servizi elencato in D-010.
+  - Prova SDK sul percorso vero, 2026-12-15: `PROVA_PASSWORD=<casuale> bun scripts/prova-regole-sdk.mjs` dà 28 controlli su 28 superati, con libro e utenti di prova cancellati dallo script stesso a fine giro.
 - Progetto gemello OBSERVED: `studiocentos-writebook` ha un suo database gratuito con regole più vecchie, 19.508 byte, hash diverso. L'app usa `studiocentos-holding` da configurazione. Pulizia del gemello a decisione di Ciro.
 - Costo OBSERVED: il database della holding è `freeTier: true`, edizione STANDARD, località `europe-west8`, fatturazione disattivata sul progetto. È il piano gratuito Spark. Le regole non cambiano il costo.
 

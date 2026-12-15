@@ -40,7 +40,7 @@ Le 14 rotte API sono `analyze-files`, `audio-overview`, `book-agent`, `editorial
 
 ## Punti aperti già noti, non toccati in questa iterazione
 
-- Il segreto `FIREBASE_SERVICE_ACCOUNT` ora esiste, creato il 2026-12-15 con account dedicato a minimo privilegio. Vedi AB-05 e decisione D-010. La pubblicazione vera si prova con il job CI sul push di `main`, poi con `scripts/prova-regole-sdk.mjs`.
+- Il segreto `FIREBASE_SERVICE_ACCOUNT` esiste e il job CI pubblica le regole davvero dal 2026-12-15, con `Deploy complete!` nel log e prova SDK a 28 su 28. Vedi AB-05 e decisione D-010.
 - La prova di accesso Google con un account vero in produzione resta da fare. Il dominio ora è autorizzato, la prova con credenziali vere non è eseguibile da un agente.
 - MCPFS, Obscura e Rust Agent Runtime sono documenti di confine in `docs/architecture/agent-runtime-integration.md`. Nessun worker risulta distribuito dal repository. Restano fuori dalle rotte Next.js, come scritto nel documento.
 

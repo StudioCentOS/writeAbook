@@ -68,3 +68,10 @@ Su richiesta di Ciro, controllo completo in sola lettura più impostazione del s
 ## Addendum sera - prima corsa del job deploy
 
 Il primo push su `main` con il segreto presente ha fatto fallire il job `deploy-firestore-rules` con `could not determine executable to run for package firebase`. Il comando nel workflow puntava al pacchetto SDK `firebase`, che non ha eseguibili. La correzione in questa pull request usa `firebase-tools`. Verify e rust-builder erano verdi sulla stessa corsa, quindi il difetto era solo nel comando nuovo.
+
+## Addendum sera - AB-05 provata dal vivo
+
+- Run CI `49561265143` su `main`: tentativo 1 fallito per il comando `bunx firebase` del job deploy, corretto in `firebase-tools` con la PR 6. Tentativo 2 riuscito dopo l'aggiunta del ruolo di sola lettura sui servizi all'account CI. Log con `Deploy complete!`.
+- Il ruleset resta `ff90c17d` perché il contenuto non cambia: il deploy è idempotente e non crea una versione nuova per niente.
+- Prova SDK: 28 controlli su 28 superati il 2026-12-15. Un utente di prova rimasto da un giro interrotto veniva prima rimosso via API amministrativa, perché lo script non può più entrare con una password casuale vecchia. Dopo la rimozione il giro è partito pulito e si è ripulito da solo.
+- Costo confermato dal pannello progetto: database holding `freeTier: true`, fatturazione disattivata. Piano gratuito Spark.
