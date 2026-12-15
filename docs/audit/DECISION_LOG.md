@@ -1,4 +1,4 @@
-# Decisioni del programma ablativo - writeAbook
+# Decisioni del programma ablativo - writebook
 
 ## D-001, 2026-12-15 - Modalità ibrida con rimozioni sicure già autorizzate
 
@@ -28,12 +28,12 @@
 ## D-006, 2026-12-15 - Progetti esterni in sola lettura
 
 - Decisione: i quattro percorsi in `~/Projects/flow-runner/` si leggono e si descrivono. Questo ramo non li modifica.
-- Motivo: sono copie sciolte senza git, fuori dal repository writeAbook. Ogni scelta su tenerli, fonderli o rimuoverli chiede Ciro e sta nelle voci AB-13, AB-14, AB-15 e AB-16.
+- Motivo: sono copie sciolte senza git, fuori dal repository writebook. Ogni scelta su tenerli, fonderli o rimuoverli chiede Ciro e sta nelle voci AB-13, AB-14, AB-15 e AB-16.
 - Dettaglio: la mappa completa è in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`.
 
-## D-007, 2026-12-15 - Builder writeAbook come riferimento per il consolidamento
+## D-007, 2026-12-15 - Builder writebook come riferimento per il consolidamento
 
-- Decisione: il builder proposto come unico superstite è `tools/kdp-builder` dentro writeAbook, perché ha il manifest, il font incorporabile, il frontespizio e 8 test Rust verdi in CI.
+- Decisione: il builder proposto come unico superstite è `tools/kdp-builder` dentro writebook, perché ha il manifest, il font incorporabile, il frontespizio e 8 test Rust verdi in CI.
 - Motivo: gli altri due builder attivi non hanno test e usano formati incompatibili. La copia nella cartella della PR vecchia è già superata dalla storia del repository.
 - Resta da decidere: se il server MCP ha un ruolo reale nel flusso quotidiano, va riscritto come involucro sottile sul manifest. Altrimenti esce insieme al builder standalone.
 
@@ -46,8 +46,8 @@
 
 ## D-009, 2026-12-15 - Niente ritiro immediato dei builder esterni
 
-- Decisione: la direzione approvata è un solo builder, quello dentro writeAbook. Il ritiro di `kdp-comic-builder` e di `onde-granata-mcp` NON è immediato.
-- Motivo: la revisione ha trovato capacità esclusive assenti in writeAbook, copertina immagine vera, bonus da colorare Sobel fino a 24 pagine e pagina finale di richiamo. Toglierli prima della migrazione in AB-13 perderebbe output reali.
+- Decisione: la direzione approvata è un solo builder, quello dentro writebook. Il ritiro di `kdp-comic-builder` e di `onde-granata-mcp` NON è immediato.
+- Motivo: la revisione ha trovato capacità esclusive assenti in writebook, copertina immagine vera, bonus da colorare Sobel fino a 24 pagine e pagina finale di richiamo. Toglierli prima della migrazione in AB-13 perderebbe output reali.
 - Conseguenza: il server resta dov'è è finché la migrazione non chiude. La sua configurazione aperta è un rischio solo se risulta davvero distribuito. Il 2026-12-15 l'API Cloud Run risulta mai abilitata nei due progetti Google probabili. Se un deploy esistesse altrove, Ciro lo spegne e revoca il token.
 - Ponte flow-runner: non si attiva. Attivarlo chiederebbe configurazione nuova e un passo dedicato in un progetto generico, per chiamare un server destinato a uscire. Le dichiarazioni del ponte cadono con la cartella del server al ritiro.
 
@@ -57,3 +57,13 @@
 - Motivo: il job di deploy deve solo pubblicare le regole. Un ruolo stretto limita il danno se il segreto esce. La chiave vive solo in GitHub Secrets. In locale è stata distrutta dopo l'impostazione.
 - Revoca futura: chiave `b41c55ef3f0a5431847cd7afbb4fd7a9b6fe41b8`. Si cancella con `gcloud iam service-accounts keys delete` sull'account `writebook-ci`, poi si ruota il segreto.
 - Verifica: il job `deploy-firestore-rules` sul primo push su `main` dopo il merge deve pubblicare davvero, senza il messaggio di salto. Il probe `scripts/prova-regole-sdk.mjs` resta la prova SDK con 28 controlli richiesta dopo ogni pubblicazione vera sul database.
+
+## D-011, 2026-12-15 - Rinomina totale in writebook, con tre eccezioni persistite
+
+- Decisione: il nome tecnico unico è `writebook` minuscolo. Repository GitHub, cartelle di lavoro, nome pacchetto, progetto Compose, directory ambiente su soliso, immagine e contenitore seguono lo stesso nome.
+- Eccezioni volute, perché cambiarle perderebbe dati già salvati presso gli utenti:
+  - Il nome del database IndexedDB delle tavole fumetto resta `writeAbook_comic_assets_v1`. Rinominarlo creerebbe un archivio vuoto e perderebbe le immagini locali già caricate.
+  - La chiave di proprietà delle cartelle Drive resta `writeAbookIdentity`. Rinominarla farebbe perdere il riconoscimento delle cartelle già create.
+  - Lo schema delle URI risorse MCP resta `writeabook://`. È un contratto verso clienti esterni che conservano quegli indirizzi.
+- Titoli a schermo: il nome visibile dell'app resta "Laboratorio Editoriale" in layout, manifest PWA e `metadata.json`. Cambiarlo è una scelta di prodotto separata, non un identificatore tecnico.
+- Documenti storici delle squadre restano com'erano scritti. Gli zip e le cartelle di archivio fuori dal repository sono stati rinominati in `writebook`.

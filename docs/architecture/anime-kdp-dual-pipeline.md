@@ -1,6 +1,6 @@
 # Dual-Format Anime/Comic & Organic KDP Pipeline
 
-Architettura operativa per integrare in **writeAbook** la produzione seriale dual-format (Fumetto/Manga + Cartone Animato 10-12 min) e la monetizzazione organica su Amazon KDP con toolchain **100% Rust**.
+Architettura operativa per integrare in **writebook** la produzione seriale dual-format (Fumetto/Manga + Cartone Animato 10-12 min) e la monetizzazione organica su Amazon KDP con toolchain **100% Rust**.
 
 ## 1. Catena "Create Once, Monetize Everywhere"
 

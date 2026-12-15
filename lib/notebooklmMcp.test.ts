@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createInitialProjectState } from './editorial';
 import {
   attachNotebookLmMcpProtocolMetadata,
-  buildWriteAbookNotebookTitle,
+  buildWritebookNotebookTitle,
   buildNotebookLmMcpRequestHeaders,
   buildNotebookLmWebUrl,
   buildNotebookSourcePayloads,
@@ -13,14 +13,14 @@ import {
 } from './notebooklmMcp';
 
 test('NotebookLM titles include a stable per-book identity marker', () => {
-  const first = buildWriteAbookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718');
-  const second = buildWriteAbookNotebookTitle('Storie di famiglia', '1122334455667788');
+  const first = buildWritebookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718');
+  const second = buildWritebookNotebookTitle('Storie di famiglia', '1122334455667788');
 
   assert.notEqual(first, second);
   assert.match(first, /WBK-a1b2c3d4e5f60718$/);
   assert.match(second, /WBK-1122334455667788$/);
   assert.equal(
-    buildWriteAbookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718'),
+    buildWritebookNotebookTitle('Storie di famiglia', 'a1b2c3d4e5f60718'),
     first
   );
 });
@@ -141,11 +141,11 @@ test('Gemini Notebook MCP requests use the documented protocol version and metho
 
 test('app-managed NotebookLM names are distinct from a user notebook with the same book title', () => {
   assert.equal(
-    buildWriteAbookNotebookTitle('La mia storia'),
+    buildWritebookNotebookTitle('La mia storia'),
     'Il Mio Libro · La mia storia'
   );
   assert.equal(
-    buildWriteAbookNotebookTitle('   '),
+    buildWritebookNotebookTitle('   '),
     'Il Mio Libro · Nuovo Libro'
   );
 });

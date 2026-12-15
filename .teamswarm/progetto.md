@@ -1,4 +1,4 @@
-# writeAbook worker rules
+# writebook worker rules
 
 - Next.js 15 App Router, React 19, TypeScript strict, Tailwind CSS 4, Bun.
 - Tests are `*.test.ts` files run with `jiti`, never vitest. Import `test` from `node:test` and `assert` from `node:assert/strict`.

@@ -1,4 +1,4 @@
-# Registro delle iterazioni - writeAbook
+# Registro delle iterazioni - writebook
 
 ## Iterazione 1, 2026-12-15
 
@@ -6,7 +6,7 @@ Richiesta: programma ablativo completo con la skill `ablative-codebase-engineeri
 
 Fatti raccolti in sola lettura prima di ogni modifica:
 
-- Repository in `~/Work/writeAbook`, ramo `main` allineato a `origin/main`, HEAD `fc2de3e`, albero pulito, nessuna pull request aperta, nessun altro ramo remoto.
+- Repository in `~/Work/writebook`, ramo `main` allineato a `origin/main`, HEAD `fc2de3e`, albero pulito, nessuna pull request aperta, nessun altro ramo remoto.
 - Istruzioni del repository: nessuna `AGENTS.md` o `CLAUDE.md` locale. Le regole per gli agenti stanno in `.teamswarm/progetto.md` e nelle regole globali caricate dalla sessione. La documentazione di prodotto è `README.md`, gli handoff in `docs/HANDOFF-2026-12-14*.md` e i documenti di architettura in `docs/architecture/`.
 - Inventario tracciato: 162 file, 33.504 righe di codice, test e script. Esclusi dall'inventario perché ignorati e generati: `.next/`, `node_modules/`, `.aistudio/`, `tools/kdp-builder/target/`, `tsconfig.tsbuildinfo`.
 - Baseline eseguita con i comandi documentati: `tsc` verde, `lint` verde con due avvisi su `<img>`, test verdi su 18 file, build verde, `cargo fmt`, `cargo clippy -D warnings` e `cargo test` verdi, `gitleaks` senza ritrovamenti.
@@ -36,7 +36,7 @@ Misure:
 - `flow-runner`: 95 righe di CLI, passi trends, video in tre parti, leads e seo. Zero occorrenze di libro, fumetto, KDP o Onde Granata in `src/`, `.mcp.json` e `config/`. Il `.mcp.json` registra TrendRadar, Google Maps e Advanced GSC.
 - `kdp-comic-builder`: 392 righe, modalità comic e coloring, ingresso con sceneggiatura propria, zero test, dipendenza `image` 0.24.
 - `onde-granata-mcp`: 498 righe, quattro strumenti MCP, zero test, token assente che spegne il controllo alle righe 327 e 481, CORS `Any` alla riga 485, due `.unwrap()` alle righe 386 e 402.
-- `writeabook-pr-files(1)`: contiene la PR 3 già fusa nel commit `ee9faa5`. Skill identiche, una riga di differenza in `editorialSkills.ts`, builder cresciuto da 173 a 782 righe nel repository attuale.
+- `writebook-pr-files-1`: contiene la PR 3 già fusa nel commit `ee9faa5`. Skill identiche, una riga di differenza in `editorialSkills.ts`, builder cresciuto da 173 a 782 righe nel repository attuale.
 
 Esito: mappa scritta in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`. Nel backlog entrano AB-13 sul builder unico, AB-14 sul server senza protezione obbligatoria, AB-15 sul ponte assente in flow-runner e AB-16 sull'archivio della PR vecchia. Nessun file dei quattro progetti esterni è stato modificato.
 
@@ -75,3 +75,7 @@ Il primo push su `main` con il segreto presente ha fatto fallire il job `deploy-
 - Il ruleset resta `ff90c17d` perché il contenuto non cambia: il deploy è idempotente e non crea una versione nuova per niente.
 - Prova SDK: 28 controlli su 28 superati il 2026-12-15. Un utente di prova rimasto da un giro interrotto veniva prima rimosso via API amministrativa, perché lo script non può più entrare con una password casuale vecchia. Dopo la rimozione il giro è partito pulito e si è ripulito da solo.
 - Costo confermato dal pannello progetto: database holding `freeTier: true`, fatturazione disattivata. Piano gratuito Spark.
+
+## Addendum sera - rinomina writebook
+
+Su ordine diretto di Ciro, `writeAbook` diventa `writebook` ovunque negli identificatori tecnici. Repository, cartelle locali e su soliso, pacchetto, Compose e directory ambiente seguono. Tre identificatori persistiti restano invariati per non perdere dati, decisione D-011.

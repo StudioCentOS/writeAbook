@@ -14,7 +14,7 @@ import {
 import {
   NOTEBOOKLM_MCP_URL,
   attachNotebookLmMcpProtocolMetadata,
-  buildWriteAbookNotebookTitle,
+  buildWritebookNotebookTitle,
   buildNotebookLmMcpRequestHeaders,
   buildNotebookLmWebUrl,
   buildNotebookSourcePayloads,
@@ -216,7 +216,7 @@ export async function POST(req: NextRequest) {
 
       const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
       const identityMarker = getNotebookIdentityMarker(identity.uid, bookId);
-      const desiredTitle = buildWriteAbookNotebookTitle(
+      const desiredTitle = buildWritebookNotebookTitle(
         getDisplayBookTitle(state.registry.bookWorkingTitle),
         identityMarker
       );
@@ -280,7 +280,7 @@ export async function POST(req: NextRequest) {
 
       const state = await loadBookProjectState(bookId, firebaseIdToken, identity);
       const identityMarker = getNotebookIdentityMarker(identity.uid, bookId);
-      const desiredTitle = buildWriteAbookNotebookTitle(
+      const desiredTitle = buildWritebookNotebookTitle(
         getDisplayBookTitle(state.registry.bookWorkingTitle),
         identityMarker
       );

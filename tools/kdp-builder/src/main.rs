@@ -698,7 +698,7 @@ fn main() -> Result<()> {
         .max(args.min_pages);
 
     let (doc, first_page, first_layer) = PdfDocument::new(
-        "writeAbook - KDP Print Ready",
+        "writebook - KDP Print Ready",
         Mm(page_width),
         Mm(page_height),
         "Layer 1",

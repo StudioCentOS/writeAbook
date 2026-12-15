@@ -3,29 +3,29 @@
 Data della misura: 2026-12-15, pomeriggio.
 Fonti lette in sola lettura:
 
-- `writeAbook` in questo repository, revisione `fc2de3e`.
+- `writebook` in questo repository, revisione `fc2de3e`.
 - `~/Projects/flow-runner/flow-runner`
 - `~/Projects/flow-runner/kdp-comic-builder`
 - `~/Projects/flow-runner/onde-granata-mcp`
-- `~/Projects/flow-runner/writeabook-pr-files(1)`
+- `~/Projects/flow-runner/writebook-pr-files-1`
 
 I quattro percorsi esterni sono estratti dagli zip del 2026-12-13. Nessuno dei quattro è una repository git. Nessuno ha cronologia, rami o firme. Sono copie di lavoro sciolte su disco.
 
 ## Risposta breve
 
-La divisione libri e fumetti vive dentro writeAbook. Fuori da writeAbook esistono tre copie diverse del builder fumetto, con tre formati di ingresso incompatibili. Nessuno dei quattro progetti esterni sa impaginare un libro di testo. `flow-runner` non cita mai libri, fumetti o KDP nel codice.
+La divisione libri e fumetti vive dentro writebook. Fuori da writebook esistono tre copie diverse del builder fumetto, con tre formati di ingresso incompatibili. Nessuno dei quattro progetti esterni sa impaginare un libro di testo. `flow-runner` non cita mai libri, fumetti o KDP nel codice.
 
-La tabella seguente usa quattro righe di progetti esterni e una riga per writeAbook.
+La tabella seguente usa quattro righe di progetti esterni e una riga per writebook.
 
 | Progetto | Libri | Fumetti e album da colorare | Altro |
 | --- | --- | --- | --- |
-| writeAbook | EPUB, DOCX, Markdown ZIP e stampa HTML in TypeScript | Tavole in IndexedDB, ZIP con manifest, PDF Rust a 300 DPI | Intervista, memoria, Drive, NotebookLM, MCP autenticato |
+| writebook | EPUB, DOCX, Markdown ZIP e stampa HTML in TypeScript | Tavole in IndexedDB, ZIP con manifest, PDF Rust a 300 DPI | Intervista, memoria, Drive, NotebookLM, MCP autenticato |
 | flow-runner | niente | niente nel codice | Pipeline contenuti giornaliera, lead, SEO |
 | kdp-comic-builder | niente | volume fumetto e album da colorare in Rust | riempimento a 24 pagine con bonus e richiamo al club |
 | onde-granata-mcp | niente | volume fumetto e album da colorare via MCP | continuità di serie e metadati KDP scritti nel sorgente |
-| writeabook-pr-files(1) | niente di nuovo | antenato del builder già fuso in writeAbook | quattro skill editoriali |
+| writebook-pr-files-1 | niente di nuovo | antenato del builder già fuso in writebook | quattro skill editoriali |
 
-## Come writeAbook divide libri e fumetti
+## Come writebook divide libri e fumetti
 
 ### La scelta nasce all'avvio del libro
 
@@ -86,7 +86,7 @@ L'ingresso fumetto è una cartella di immagini pulite senza testo più un file d
 
 Il file `dialogues_vol1.json` nella stessa cartella è un esempio reale della serie Lollo e Andy, episodio «La Sfida del Lungomare». Il builder riempie i libri sotto le 24 pagine con pagine bonus da colorare e richiama il club dei fan nell'ultima pagina. Le costanti di formato sono copiate nel sorgente. La dipendenza `image` è 0.24. Il progetto non ha test.
 
-Giudizio ablativo: duplicato del percorso fumetto di writeAbook, con formato diverso e serie fissata nei dati di esempio. Candidato REMOVE dopo conferma, voce AB-13.
+Giudizio ablativo: duplicato del percorso fumetto di writebook, con formato diverso e serie fissata nei dati di esempio. Candidato REMOVE dopo conferma, voce AB-13.
 
 ## onde-granata-mcp, solo fumetti via rete
 
@@ -106,11 +106,11 @@ Due punti di sicurezza misurati nel sorgente:
 
 Il progetto non ha test e usa due `.unwrap()` nel percorso di risposta alle chiamate, alle righe 386 e 402. Il documento di avvio prescrive il deploy con `--allow-unauthenticated` più il token. Con il token dimenticato il servizio resta aperto.
 
-Giudizio ablativo: o diventa un involucro sottile sul builder di writeAbook con autenticazione obbligatoria, oppure esce. Voce AB-14 nel backlog.
+Giudizio ablativo: o diventa un involucro sottile sul builder di writebook con autenticazione obbligatoria, oppure esce. Voce AB-14 nel backlog.
 
-## writeabook-pr-files(1), fotografia vecchia della PR già fusa
+## writebook-pr-files-1, fotografia vecchia della PR già fusa
 
-La cartella contiene i file della pull request numero 3, fusa in writeAbook nel commit `ee9faa5`. La patch omonima nella cartella padre tocca gli stessi dodici file. Confronto riga per riga con writeAbook al 2026-12-15:
+La cartella contiene i file della pull request numero 3, fusa in writebook nel commit `ee9faa5`. La patch omonima nella cartella padre tocca gli stessi dodici file. Confronto riga per riga con writebook al 2026-12-15:
 
 - Le quattro skill in `.agents/skills/` sono identiche byte per byte.
 - `lib/server/editorialSkills.ts` conta 225 righe in entrambe le copie e differisce in una riga. La copia vecchia ha il confine di parola dopo `testo`, la copia attuale lo ha perso.
@@ -127,21 +127,21 @@ Lo stesso oggetto, un volume da impaginare, entra in tre modi diversi:
 
 | Builder | Ingresso testi | Ingresso immagini | Geometria dei testi |
 | --- | --- | --- | --- |
-| writeAbook attuale | manifest `kdp-manifest.v1` oppure dialoghi storici con nome file e didascalia | cartella di tavole esportata dall'app | palloncini, didascalie ed effetti con coordinate |
+| writebook attuale | manifest `kdp-manifest.v1` oppure dialoghi storici con nome file e didascalia | cartella di tavole esportata dall'app | palloncini, didascalie ed effetti con coordinate |
 | standalone | sceneggiatura con battute per personaggio | cartella di immagini pulite indicata nella sceneggiatura | pila di battute senza coordinate, disegnata dal builder |
 | server MCP | una didascalia per immagine | immagini in base64 nella richiesta | una riga di testo in basso, senza palloncini |
 
-Tre formati vuol dire tre punti di rottura. Un cambio nelle tavole di writeAbook non arriva mai agli altri due senza riscrittura a mano. Il builder dentro writeAbook è l'unico con test, 8 nel binario Rust più i test TypeScript su manifest ed export. Gli altri due builder non hanno test.
+Tre formati vuol dire tre punti di rottura. Un cambio nelle tavole di writebook non arriva mai agli altri due senza riscrittura a mano. Il builder dentro writebook è l'unico con test, 8 nel binario Rust più i test TypeScript su manifest ed export. Gli altri due builder non hanno test.
 
-## Libri fuori da writeAbook
+## Libri fuori da writebook
 
-Nessuno dei quattro percorsi esterni impagina un libro di testo. `flow-runner` produce video e contatti. I tre builder producono solo fumetti e album da colorare. L'EPUB, il DOCX e la stampa del manoscritto esistono soltanto in writeAbook.
+Nessuno dei quattro percorsi esterni impagina un libro di testo. `flow-runner` produce video e contatti. I tre builder producono solo fumetti e album da colorare. L'EPUB, il DOCX e la stampa del manoscritto esistono soltanto in writebook.
 
 La divisione reale è questa:
 
-- I libri sono una capacità di writeAbook, in TypeScript.
-- I fumetti sono una capacità di writeAbook, con un piede in TypeScript e un piede in Rust.
-- Fuori da writeAbook i fumetti hanno altre due implementazioni scollegate, legate alla serie Onde Granata.
+- I libri sono una capacità di writebook, in TypeScript.
+- I fumetti sono una capacità di writebook, con un piede in TypeScript e un piede in Rust.
+- Fuori da writebook i fumetti hanno altre due implementazioni scollegate, legate alla serie Onde Granata.
 
 ## Voci aperte in questa mappa
 
@@ -155,7 +155,7 @@ La divisione reale è questa:
 Tre revisioni in sola lettura hanno chiuso i dubbi aperti qui sopra:
 
 - Il confronto di parità conferma tre capacità esclusive delle copie esterne, copertina immagine, bonus Sobel e pagina di richiamo. Il ritiro immediato è stato bocciato. Prima serve la migrazione in AB-13.
-- La revisione di sicurezza conferma token facoltativo, CORS aperto, font non incorporato e zero test sul server esterno, con zero consumatori in writeAbook e in flow-runner.
+- La revisione di sicurezza conferma token facoltativo, CORS aperto, font non incorporato e zero test sul server esterno, con zero consumatori in writebook e in flow-runner.
 - Il ponte in flow-runner non è solo non registrato nel `.mcp.json`. Il binario Rust non legge quel file. URL e token arrivano da `AppConfig`. Attivare il ponte vorrebbe dire codice nuovo, configurazione nuova e un passo nuovo.
 
 Stato delle voci: AB-15 chiusa con decisione di non attivare il ponte. AB-16 completata con lo spostamento in `archivio-2026-12-15`. AB-13 e AB-14 restano aperte sulla migrazione e sul ritiro.
