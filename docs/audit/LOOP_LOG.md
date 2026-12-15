@@ -64,3 +64,7 @@ Su richiesta di Ciro, controllo completo in sola lettura più impostazione del s
 - Regole vive sulla holding byte identiche al repo, hash `6780fdea4438c043` su 18.359 byte.
 - Creato l'account `writebook-ci` con solo `roles/firebaserules.admin`. Chiave impostata come segreto GitHub e distrutta in locale. Credenziale provata con ruleset creato via API con hash identico, poi revocata dal PC.
 - Resta da vedere il job CI sul push di `main` dopo il merge: deve pubblicare senza saltare.
+
+## Addendum sera - prima corsa del job deploy
+
+Il primo push su `main` con il segreto presente ha fatto fallire il job `deploy-firestore-rules` con `could not determine executable to run for package firebase`. Il comando nel workflow puntava al pacchetto SDK `firebase`, che non ha eseguibili. La correzione in questa pull request usa `firebase-tools`. Verify e rust-builder erano verdi sulla stessa corsa, quindi il difetto era solo nel comando nuovo.
