@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowRight,
   BookImage,
@@ -62,22 +62,41 @@ export default function BackofficeConsole({
   onOpenPhoto,
   onOpenExport,
 }: BackofficeConsoleProps) {
-  const [copied, setCopied] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [liveMessage, setLiveMessage] = useState('');
+  const copyTimerRef = useRef<number | null>(null);
+  const lastAnnounceRef = useRef('');
   const readiness = getBookReadinessSummary(projectState);
   const isComic = getWorkType(projectState.registry.workType) === 'fumetto';
   const ideasCount = projectState.ideas.length;
   const pagesCount = projectState.pages?.length ?? 0;
 
+  const announceCopy = (message: string) => {
+    // VoiceOver salta i messaggi identici al precedente: uno spazio indivisibile
+    // rende il testo diverso senza cambiare ciò che viene letto.
+    const next = message === lastAnnounceRef.current ? message + '\u00A0' : message;
+    lastAnnounceRef.current = next;
+    setLiveMessage(next);
+  };
+
   const handleCopyEndpoint = async () => {
+    if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    let ok = true;
     try {
       await navigator.clipboard.writeText(
         `${window.location.origin}/api/mcp?bookId=${projectState.id}`
       );
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
     } catch {
-      setCopied(false);
+      ok = false;
     }
+    setCopyFeedback(ok ? 'copied' : 'failed');
+    announceCopy(
+      ok ? 'Indirizzo copiato' : 'Copia non riuscita: seleziona l’indirizzo a mano'
+    );
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopyFeedback('idle');
+      setLiveMessage('');
+    }, 2500);
   };
 
   const checks: Array<{
@@ -346,9 +365,13 @@ export default function BackofficeConsole({
             onClick={handleCopyEndpoint}
             className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-lg border border-[#D6CEBE] bg-[#FAF9F5] px-4 text-sm font-medium text-[#1C1917] transition-colors hover:bg-[#F3EFE6]"
           >
-            {copied ? (
+            {copyFeedback === 'copied' ? (
               <>
                 <Check className="h-4 w-4 text-[#4D7C0F]" aria-hidden="true" /> Copiato
+              </>
+            ) : copyFeedback === 'failed' ? (
+              <>
+                <Copy className="h-4 w-4" aria-hidden="true" /> Riprova a copiare
               </>
             ) : (
               <>
@@ -356,6 +379,9 @@ export default function BackofficeConsole({
               </>
             )}
           </button>
+          <span role="status" aria-live="polite" className="sr-only">
+            {liveMessage}
+          </span>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-[#6C6A64]">
           Strumenti disponibili per gli assistenti collegati:{' '}

@@ -2549,6 +2549,7 @@ export default function EditorialWorkspace() {
             <button
               type="button"
               onClick={() => selectTab('talk')}
+              aria-current={activeTab === 'talk' ? 'page' : undefined}
               className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'talk'
                   ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
@@ -2560,6 +2561,7 @@ export default function EditorialWorkspace() {
             <button
               type="button"
               onClick={() => selectTab('ideas')}
+              aria-current={activeTab === 'ideas' ? 'page' : undefined}
               className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'ideas'
                   ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
@@ -2571,6 +2573,7 @@ export default function EditorialWorkspace() {
             <button
               type="button"
               onClick={() => selectTab('book')}
+              aria-current={activeTab === 'book' ? 'page' : undefined}
               className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'book'
                   ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
@@ -2583,7 +2586,8 @@ export default function EditorialWorkspace() {
               <button
                 type="button"
                 onClick={() => selectTab('comic')}
-                className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+                aria-current={activeTab === 'comic' ? 'page' : undefined}
+              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                   activeTab === 'comic'
                     ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
                     : 'hover:text-[#141413]'
@@ -2595,6 +2599,7 @@ export default function EditorialWorkspace() {
             <button
               type="button"
               onClick={() => selectTab('save')}
+              aria-current={activeTab === 'save' ? 'page' : undefined}
               className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'save'
                   ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
@@ -2606,6 +2611,7 @@ export default function EditorialWorkspace() {
             <button
               type="button"
               onClick={() => selectTab('console')}
+              aria-current={activeTab === 'console' ? 'page' : undefined}
               className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'console'
                   ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
@@ -2947,6 +2953,7 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('talk')}
+            aria-current={activeTab === 'talk' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'talk'
                 ? 'bg-[#EFE9DE] text-[#141413]'
@@ -2963,6 +2970,7 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('ideas')}
+            aria-current={activeTab === 'ideas' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'ideas'
                 ? 'bg-[#EFE9DE] text-[#141413]'
@@ -2979,6 +2987,7 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('book')}
+            aria-current={activeTab === 'book' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'book'
                 ? 'bg-[#EFE9DE] text-[#141413]'
@@ -2998,7 +3007,8 @@ export default function EditorialWorkspace() {
             <button
               type="button"
               onClick={() => selectTab('comic')}
-              className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
+              aria-current={activeTab === 'comic' ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                 activeTab === 'comic'
                   ? 'bg-[#EFE9DE] text-[#141413]'
                   : 'text-[#6C6A64]'
@@ -3017,6 +3027,7 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('save')}
+            aria-current={activeTab === 'save' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'save'
                 ? 'bg-[#EFE9DE] text-[#141413]'
@@ -3033,6 +3044,7 @@ export default function EditorialWorkspace() {
           <button
             type="button"
             onClick={() => selectTab('console')}
+            aria-current={activeTab === 'console' ? 'page' : undefined}
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'console'
                 ? 'bg-[#EFE9DE] text-[#141413]'
