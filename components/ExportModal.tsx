@@ -151,8 +151,8 @@ export default function ExportModal({
       aria-modal="true"
       aria-labelledby="export-modal-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-[#E6DFD8] bg-[#FAF9F5]">
-        <div className="flex items-center justify-between gap-3 border-b border-[#E6DFD8] px-4 py-4 sm:px-6">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-2xl border border-[#767066] bg-[#FAF9F5]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#767066] px-4 py-4 sm:px-6">
           <div>
             <h2
               id="export-modal-title"
@@ -160,7 +160,7 @@ export default function ExportModal({
             >
               Esporta, Stampa o Salva PDF
             </h2>
-            <p className="mt-0.5 text-sm text-[#6C6A64]">
+            <p className="mt-0.5 text-sm text-[#4E4B45]">
               Il tuo libro pronto da stampare su carta, salvare in PDF, Word (.docx) o eBook (.epub).
             </p>
           </div>
@@ -168,21 +168,21 @@ export default function ExportModal({
             type="button"
             onClick={onClose}
             aria-label="Chiudi finestra di esportazione"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] text-[#141413] hover:bg-[#EFE9DE]"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#767066] bg-[#FFFFFF] text-[#141413] hover:bg-[#EFE9DE]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E6DFD8] bg-[#FFFFFF] px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#767066] bg-[#FFFFFF] px-4 py-3 sm:px-6">
           <div className="flex items-center gap-1 rounded-xl bg-[#EFE9DE] p-1">
             <button
               type="button"
               onClick={() => setFormat('txt')}
-              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[44px] rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                 format === 'txt'
                   ? 'bg-[#181715] text-[#FAF9F5]'
-                  : 'text-[#6C6A64] hover:text-[#141413]'
+                  : 'text-[#4E4B45] hover:text-[#141413]'
               }`}
             >
               Testo semplice (.txt)
@@ -190,10 +190,10 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => setFormat('md')}
-              className={`min-h-[38px] rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[44px] rounded-lg px-3 py-1 text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                 format === 'md'
                   ? 'bg-[#181715] text-[#FAF9F5]'
-                  : 'text-[#6C6A64] hover:text-[#141413]'
+                  : 'text-[#4E4B45] hover:text-[#141413]'
               }`}
             >
               Ordinato (.md)
@@ -204,7 +204,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={handlePrintPdf}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-3.5 py-1.5 text-sm font-semibold text-[#FFFFFF] whitespace-nowrap shrink-0 hover:bg-[#B8674C]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-3.5 py-1.5 text-sm font-semibold text-[#FFFFFF] whitespace-nowrap shrink-0 hover:bg-[#8A431F]"
             >
               <Printer className="h-4 w-4" aria-hidden="true" />
               <span>Stampa / PDF</span>
@@ -214,12 +214,12 @@ export default function ExportModal({
               type="button"
               onClick={() => void handleDownloadBinary('docx')}
               disabled={downloadingExt !== null}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#181715] px-3.5 py-1.5 text-sm font-medium text-[#FAF9F5] whitespace-nowrap shrink-0 hover:bg-[#252320] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#181715] px-3.5 py-1.5 text-sm font-medium text-[#FAF9F5] whitespace-nowrap shrink-0 hover:bg-[#252320] disabled:opacity-50"
             >
               {downloadingExt === 'docx' ? (
-                <Loader2 className="h-4 w-4 animate-spin text-[#CC785C]" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#7E3A1B]" aria-hidden="true" />
               ) : (
-                <Download className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                <Download className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
               )}
               <span>.docx</span>
             </button>
@@ -228,12 +228,12 @@ export default function ExportModal({
               type="button"
               onClick={() => void handleDownloadBinary('epub')}
               disabled={downloadingExt !== null}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE] disabled:opacity-50"
             >
               {downloadingExt === 'epub' ? (
-                <Loader2 className="h-4 w-4 animate-spin text-[#A9583E]" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#6E3418]" aria-hidden="true" />
               ) : (
-                <Download className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                <Download className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
               )}
               <span>.epub</span>
             </button>
@@ -241,11 +241,11 @@ export default function ExportModal({
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
             >
               {copied ? (
                 <>
-                  <Check className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                  <Check className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                   <span>Copiato!</span>
                 </>
               ) : (
@@ -259,7 +259,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => handleDownload('txt')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>.txt</span>
@@ -268,7 +268,7 @@ export default function ExportModal({
             <button
               type="button"
               onClick={() => handleDownload('md')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>.md</span>
@@ -278,12 +278,12 @@ export default function ExportModal({
               type="button"
               onClick={() => void handleDownloadBinary('zip')}
               disabled={downloadingExt !== null}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-1.5 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE] disabled:opacity-50"
             >
               {downloadingExt === 'zip' ? (
-                <Loader2 className="h-4 w-4 animate-spin text-[#2E6B46]" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin text-[#1F5130]" aria-hidden="true" />
               ) : (
-                <Download className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                <Download className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
               )}
               <span>Backup Vault (.zip)</span>
             </button>
@@ -293,7 +293,7 @@ export default function ExportModal({
                 type="button"
                 onClick={() => void handleDownloadComicPackage()}
                 disabled={downloadingExt !== null}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#2B4C7E] px-3.5 py-1.5 text-sm font-medium text-white whitespace-nowrap shrink-0 hover:bg-[#22385E] disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#2B4C7E] px-3.5 py-1.5 text-sm font-medium text-white whitespace-nowrap shrink-0 hover:bg-[#22385E] disabled:opacity-50"
               >
                 {downloadingExt === 'comic' ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -310,19 +310,19 @@ export default function ExportModal({
           {copyError && (
             <p
               role="alert"
-              className="mb-3 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] px-3.5 py-2 text-sm font-medium text-[#A63535]"
+              className="mb-3 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] px-3.5 py-2 text-sm font-medium text-[#8F2D2D]"
             >
               {copyError}
             </p>
           )}
-          <pre className="whitespace-pre-wrap rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-4 font-mono text-xs leading-relaxed text-[#252523] sm:text-sm">
+          <pre className="whitespace-pre-wrap rounded-xl border border-[#767066] bg-[#FFFFFF] p-4 font-mono text-xs leading-relaxed text-[#252523] sm:text-sm">
             {content}
           </pre>
         </div>
 
-        <div className="border-t border-[#E6DFD8] bg-[#EFE9DE] px-4 py-3.5 sm:px-6">
-          <div className="flex items-start gap-2.5 text-sm leading-relaxed text-[#6C6A64]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
+        <div className="border-t border-[#767066] bg-[#EFE9DE] px-4 py-3.5 sm:px-6">
+          <div className="flex items-start gap-2.5 text-sm leading-relaxed text-[#4E4B45]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#6E3418]" aria-hidden="true" />
             <div>
               <p className="font-semibold text-[#141413]">
                 Come salvare su Google Drive o pubblicare su Amazon KDP

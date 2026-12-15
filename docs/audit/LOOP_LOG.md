@@ -94,3 +94,7 @@ Su rilievo di Ciro, due lavori nello stesso giro:
 
 - Scheda `Aiuto automatico` costruita e provata dal vivo in produzione con utente di prova usa-e-getta, poi rimosso con i suoi documenti. La console non aggiunge backend: apre le schede e i pannelli già esistenti e legge lo stato reale del workspace.
 - Il nome e cognome di una persona reale, usato come esempio, era finito in sei chiavi `localStorage`, in due segnaposto dei form e negli esempi di test. Sostituito ovunque con nomi neutri. Le chiavi vecchie nei browser migrano da sole alla prima apertura, senza perdere preferenze e collegamenti salvati. Dettaglio in D-011 e nel modulo `lib/legacyStorageMigration.ts`.
+
+## Addendum sera - passaggio AAA su colori, focus e bersagli
+
+Su ordine di Ciro («rendi tutto AAA»), con libreria di accessibilità antislop-human e guida modern-web-guidance consultate all'inizio del lavoro: rapporti di contrasto calcolati e corretti come in AB-20, focus globale rafforzato, movimento ridotto rispettato ovunque, skip link e bersagli minimi 44 px. Vecchi colori di testo e bordi azzerati nel sorgente, verificato con grep. Dettaglio e residui in AB-20 e AB-21.

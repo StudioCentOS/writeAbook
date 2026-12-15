@@ -2493,8 +2493,8 @@ export default function EditorialWorkspace() {
   if (!authReady) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-[#FAF9F5] px-4 text-[#141413]">
-        <div className="flex items-center gap-3 rounded-xl border border-[#E6DFD8] bg-white px-6 py-4">
-          <BrandSpikeMark size={22} className="text-[#CC785C]" />
+        <div className="flex items-center gap-3 rounded-xl border border-[#767066] bg-white px-6 py-4">
+          <BrandSpikeMark size={22} className="text-[#7E3A1B]" />
           <span className="font-serif text-lg font-normal tracking-[-0.02em] text-[#141413]">
             Apertura de Il Mio Libro...
           </span>
@@ -2518,6 +2518,12 @@ export default function EditorialWorkspace() {
 
   return (
     <div className="min-h-[100dvh] bg-[#FAF9F5] pb-[calc(72px+env(safe-area-inset-bottom))] text-[#141413] md:pb-12">
+      <a
+        href="#contenuto"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[#1E3A8A] focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Salta al contenuto
+      </a>
       {showFirstBookOnboarding && isBookDataReady && isBookOwner && bookId && (
         <FirstBookOnboarding
           initialState={projectState}
@@ -2529,14 +2535,14 @@ export default function EditorialWorkspace() {
         />
       )}
       {/* Barra superiore semplice e ariosa */}
-      <header className="sticky top-0 z-30 shrink-0 border-b border-[#E6DFD8] bg-[#FAF9F5]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-[#767066] bg-[#FAF9F5]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-[58px] max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6 md:h-[64px]">
           <button
             type="button"
             onClick={() => selectTab('talk')}
             className="flex min-w-0 max-w-[200px] shrink-0 items-center gap-2.5 text-left transition-opacity hover:opacity-80 sm:max-w-[260px]"
           >
-            <BrandSpikeMark size={22} className="text-[#CC785C]" />
+            <BrandSpikeMark size={22} className="text-[#7E3A1B]" />
             <span className="truncate whitespace-nowrap font-serif text-[20px] font-normal tracking-[-0.02em] text-[#141413] md:text-[22px]">
               {getDisplayBookTitle(projectState.registry.bookWorkingTitle)}
             </span>
@@ -2544,15 +2550,15 @@ export default function EditorialWorkspace() {
 
           <nav
             aria-label="Navigazione principale"
-            className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#6C6A64]"
+            className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#4E4B45]"
           >
             <button
               type="button"
               onClick={() => selectTab('talk')}
               aria-current={activeTab === 'talk' ? 'page' : undefined}
-              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative inline-flex min-h-[44px] items-center py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'talk'
-                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#7E3A1B]'
                   : 'hover:text-[#141413]'
               }`}
             >
@@ -2562,9 +2568,9 @@ export default function EditorialWorkspace() {
               type="button"
               onClick={() => selectTab('ideas')}
               aria-current={activeTab === 'ideas' ? 'page' : undefined}
-              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative inline-flex min-h-[44px] items-center py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'ideas'
-                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#7E3A1B]'
                   : 'hover:text-[#141413]'
               }`}
             >
@@ -2574,9 +2580,9 @@ export default function EditorialWorkspace() {
               type="button"
               onClick={() => selectTab('book')}
               aria-current={activeTab === 'book' ? 'page' : undefined}
-              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative inline-flex min-h-[44px] items-center py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'book'
-                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#7E3A1B]'
                   : 'hover:text-[#141413]'
               }`}
             >
@@ -2587,9 +2593,9 @@ export default function EditorialWorkspace() {
                 type="button"
                 onClick={() => selectTab('comic')}
                 aria-current={activeTab === 'comic' ? 'page' : undefined}
-              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative inline-flex min-h-[44px] items-center py-2 whitespace-nowrap shrink-0 transition-colors ${
                   activeTab === 'comic'
-                    ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                    ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#7E3A1B]'
                     : 'hover:text-[#141413]'
                 }`}
               >
@@ -2600,9 +2606,9 @@ export default function EditorialWorkspace() {
               type="button"
               onClick={() => selectTab('save')}
               aria-current={activeTab === 'save' ? 'page' : undefined}
-              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative inline-flex min-h-[44px] items-center py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'save'
-                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#7E3A1B]'
                   : 'hover:text-[#141413]'
               }`}
             >
@@ -2612,9 +2618,9 @@ export default function EditorialWorkspace() {
               type="button"
               onClick={() => selectTab('console')}
               aria-current={activeTab === 'console' ? 'page' : undefined}
-              className={`relative py-2 whitespace-nowrap shrink-0 transition-colors ${
+              className={`relative inline-flex min-h-[44px] items-center py-2 whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'console'
-                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#CC785C]'
+                  ? 'text-[#141413] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#7E3A1B]'
                   : 'hover:text-[#141413]'
               }`}
             >
@@ -2628,10 +2634,10 @@ export default function EditorialWorkspace() {
               onClick={() => setLargeTextMode((prev) => !prev)}
               aria-pressed={largeTextMode}
               title="Ingrandisci i caratteri"
-              className={`inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+              className={`inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                 largeTextMode
                   ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                  : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#141413] hover:bg-[#EFE9DE]'
+                  : 'border-[#767066] bg-[#FFFFFF] text-[#141413] hover:bg-[#EFE9DE]'
               }`}
             >
               <TypeIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -2642,7 +2648,7 @@ export default function EditorialWorkspace() {
               type="button"
               onClick={() => setIsBookAgentOpen(true)}
               aria-label="Apri Assistente completo del libro"
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#CC785C] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#A9583E] sm:px-4 sm:text-[14px]"
+              className="inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#7E3A1B] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#6E3418] sm:px-4 sm:text-[14px]"
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Assistente</span>
@@ -2652,7 +2658,7 @@ export default function EditorialWorkspace() {
               type="button"
               onClick={() => void handleSignOut()}
               aria-label="Esci dall'account"
-              className="hidden h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#6C6A64] transition-colors hover:bg-[#EFE9DE] hover:text-[#141413] lg:inline-flex"
+              className="hidden h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#4E4B45] transition-colors hover:bg-[#EFE9DE] hover:text-[#141413] lg:inline-flex"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Esci</span>
@@ -2662,7 +2668,7 @@ export default function EditorialWorkspace() {
       </header>
 
       {/* Contenuto principale */}
-      <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
+      <main id="contenuto" tabIndex={-1} className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
         <AnimatePresence mode="wait">
           {activeTab === 'talk' && (
             <motion.div
@@ -2947,7 +2953,7 @@ export default function EditorialWorkspace() {
       {/* 4 schede pulite in basso per smartphone */}
       <nav
         aria-label="Schede principali smartphone"
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E6DFD8] bg-[#FAF9F5]/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#767066] bg-[#FAF9F5]/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="mx-auto grid h-[60px] max-w-lg grid-cols-5">
           <button
@@ -2957,11 +2963,11 @@ export default function EditorialWorkspace() {
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'talk'
                 ? 'bg-[#EFE9DE] text-[#141413]'
-                : 'text-[#6C6A64]'
+                : 'text-[#4E4B45]'
             }`}
           >
             <MessageSquareText
-              className={`h-5 w-5 shrink-0 ${activeTab === 'talk' ? 'text-[#CC785C]' : ''}`}
+              className={`h-5 w-5 shrink-0 ${activeTab === 'talk' ? 'text-[#7E3A1B]' : ''}`}
               aria-hidden="true"
             />
             <span>Racconta</span>
@@ -2974,11 +2980,11 @@ export default function EditorialWorkspace() {
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'ideas'
                 ? 'bg-[#EFE9DE] text-[#141413]'
-                : 'text-[#6C6A64]'
+                : 'text-[#4E4B45]'
             }`}
           >
             <Lightbulb
-              className={`h-5 w-5 shrink-0 ${activeTab === 'ideas' ? 'text-[#CC785C]' : ''}`}
+              className={`h-5 w-5 shrink-0 ${activeTab === 'ideas' ? 'text-[#7E3A1B]' : ''}`}
               aria-hidden="true"
             />
             <span>Appunti</span>
@@ -2991,11 +2997,11 @@ export default function EditorialWorkspace() {
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'book'
                 ? 'bg-[#EFE9DE] text-[#141413]'
-                : 'text-[#6C6A64]'
+                : 'text-[#4E4B45]'
             }`}
           >
             <BookOpen
-              className={`h-5 w-5 shrink-0 ${activeTab === 'book' ? 'text-[#CC785C]' : ''}`}
+              className={`h-5 w-5 shrink-0 ${activeTab === 'book' ? 'text-[#7E3A1B]' : ''}`}
               aria-hidden="true"
             />
             <span>
@@ -3011,11 +3017,11 @@ export default function EditorialWorkspace() {
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
                 activeTab === 'comic'
                   ? 'bg-[#EFE9DE] text-[#141413]'
-                  : 'text-[#6C6A64]'
+                  : 'text-[#4E4B45]'
               }`}
             >
               <BookImage
-                className={`h-5 w-5 shrink-0 ${activeTab === 'comic' ? 'text-[#CC785C]' : ''}`}
+                className={`h-5 w-5 shrink-0 ${activeTab === 'comic' ? 'text-[#7E3A1B]' : ''}`}
                 aria-hidden="true"
               />
               <span>
@@ -3031,11 +3037,11 @@ export default function EditorialWorkspace() {
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'save'
                 ? 'bg-[#EFE9DE] text-[#141413]'
-                : 'text-[#6C6A64]'
+                : 'text-[#4E4B45]'
             }`}
           >
             <Download
-              className={`h-5 w-5 shrink-0 ${activeTab === 'save' ? 'text-[#CC785C]' : ''}`}
+              className={`h-5 w-5 shrink-0 ${activeTab === 'save' ? 'text-[#7E3A1B]' : ''}`}
               aria-hidden="true"
             />
             <span>Stampa</span>
@@ -3048,11 +3054,11 @@ export default function EditorialWorkspace() {
             className={`flex flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
               activeTab === 'console'
                 ? 'bg-[#EFE9DE] text-[#141413]'
-                : 'text-[#6C6A64]'
+                : 'text-[#4E4B45]'
             }`}
           >
             <Sparkles
-              className={`h-5 w-5 shrink-0 ${activeTab === 'console' ? 'text-[#CC785C]' : ''}`}
+              className={`h-5 w-5 shrink-0 ${activeTab === 'console' ? 'text-[#7E3A1B]' : ''}`}
               aria-hidden="true"
             />
             <span>Aiuto</span>
@@ -3091,7 +3097,7 @@ export default function EditorialWorkspace() {
           aria-modal="true"
           aria-labelledby="reset-dialog-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-6">
+          <div className="w-full max-w-md rounded-xl border border-[#767066] bg-[#FAF9F5] p-6">
             <h2
               id="reset-dialog-title"
               className="font-serif text-[26px] font-normal tracking-[-0.02em] text-[#141413]"
@@ -3106,14 +3112,14 @@ export default function EditorialWorkspace() {
               <button
                 type="button"
                 onClick={() => setIsResetModalOpen(false)}
-                className="min-h-[40px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                className="min-h-[44px] rounded-lg border border-[#767066] bg-[#FAF9F5] px-4 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
               >
                 Annulla, conserva tutto
               </button>
               <button
                 type="button"
                 onClick={handleConfirmReset}
-                className="min-h-[40px] rounded-lg bg-[#C64545] px-4 py-2 text-sm font-medium text-white hover:bg-[#A63535]"
+                className="min-h-[44px] rounded-lg bg-[#8F2D2D] px-4 py-2 text-sm font-medium text-white hover:bg-[#8F2D2D]"
               >
                 Sì, ricomincia da zero
               </button>
@@ -3133,7 +3139,7 @@ export default function EditorialWorkspace() {
               <button
                 type="button"
                 onClick={() => setIsBookAgentOpen(false)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
                 <span>Chiudi</span>

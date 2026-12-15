@@ -212,7 +212,7 @@ export default function FirstBookOnboarding({
       aria-labelledby="first-book-onboarding-title"
     >
       <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 py-5 sm:px-7 sm:py-8">
-        <header className="flex items-center justify-between gap-3 border-b border-[#E2DACB] pb-4">
+        <header className="flex items-center justify-between gap-3 border-b border-[#767066] pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
               <BookOpen className="h-6 w-6 text-[#2B4C7E]" aria-hidden="true" />
@@ -245,7 +245,7 @@ export default function FirstBookOnboarding({
           </div>
         </div>
 
-        <main className="mt-5 flex-1 rounded-2xl border border-[#E2DACB] bg-white p-5 shadow-sm sm:p-7">
+        <main className="mt-5 flex-1 rounded-2xl border border-[#767066] bg-white p-5 shadow-sm sm:p-7">
           {step === 1 && (
             <section className="space-y-5">
               <div>
@@ -282,7 +282,7 @@ export default function FirstBookOnboarding({
                   setStep(2);
                 }}
                 disabled={isBusy}
-                className="min-h-[48px] w-full rounded-xl border border-[#E2DACB] bg-[#F6F2EA] px-4 py-3 text-base font-semibold text-[#3F3A34] disabled:opacity-50"
+                className="min-h-[48px] w-full rounded-xl border border-[#767066] bg-[#F6F2EA] px-4 py-3 text-base font-semibold text-[#3F3A34] disabled:opacity-50"
               >
                 Non ho ancora un’idea precisa
               </button>
@@ -318,7 +318,7 @@ export default function FirstBookOnboarding({
                         'min-h-[58px] rounded-xl border px-4 py-3 text-left text-base font-semibold transition-colors ' +
                         (selected
                           ? 'border-[#2B4C7E] bg-[#EDF2F8] text-[#203B61]'
-                          : 'border-[#E2DACB] bg-[#FAF8F3] text-[#3F3A34]')
+                          : 'border-[#767066] bg-[#FAF8F3] text-[#3F3A34]')
                       }
                     >
                       <span className="flex items-center gap-2">
@@ -361,7 +361,7 @@ export default function FirstBookOnboarding({
                         className={`min-h-[52px] rounded-xl border px-4 py-3 text-left text-base font-semibold transition-colors ${
                           selected
                             ? 'border-[#2B4C7E] bg-[#2B4C7E] text-[#FCFBF7]'
-                            : 'border-[#E2DACB] bg-[#FAF8F3] text-[#3F3A34]'
+                            : 'border-[#767066] bg-[#FAF8F3] text-[#3F3A34]'
                         }`}
                       >
                         {WORK_TYPE_LABELS[option]}
@@ -446,7 +446,7 @@ export default function FirstBookOnboarding({
                         'flex min-h-[50px] items-center justify-between rounded-xl border px-4 py-3 text-left text-base font-semibold ' +
                         (projectFormat === format
                           ? 'border-[#2B4C7E] bg-[#EDF2F8] text-[#203B61]'
-                          : 'border-[#E2DACB] bg-[#FAF8F3] text-[#3F3A34]')
+                          : 'border-[#767066] bg-[#FAF8F3] text-[#3F3A34]')
                       }
                     >
                       <span>{PROJECT_FORMAT_LABELS[format]}</span>
@@ -471,7 +471,7 @@ export default function FirstBookOnboarding({
                         'min-h-[52px] rounded-xl border px-3 py-3 text-left text-sm font-semibold ' +
                         (writingStyle === style
                           ? 'border-[#2F6649] bg-[#EDF4EE] text-[#244C36]'
-                          : 'border-[#E2DACB] bg-[#FAF8F3] text-[#3F3A34]')
+                          : 'border-[#767066] bg-[#FAF8F3] text-[#3F3A34]')
                       }
                     >
                       {style}
@@ -480,7 +480,7 @@ export default function FirstBookOnboarding({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[#E2DACB] bg-[#F6F2EA] p-4 text-sm leading-relaxed text-[#625B53]">
+              <div className="rounded-xl border border-[#767066] bg-[#F6F2EA] p-4 text-sm leading-relaxed text-[#625B53]">
                 <span className="flex items-center gap-2 font-semibold text-[#292524]">
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   Ci occupiamo noi della preparazione
@@ -488,7 +488,7 @@ export default function FirstBookOnboarding({
                 Prepareremo la prima scaletta e la scheda del libro. Potrai correggere o cambiare ogni scelta.
               </div>
 
-              <div className="rounded-xl border border-[#E2DACB] bg-white p-4 text-sm leading-relaxed text-[#625B53]">
+              <div className="rounded-xl border border-[#767066] bg-white p-4 text-sm leading-relaxed text-[#625B53]">
                 <span className="font-semibold text-[#292524]">Il tuo archivio Google</span>
                 {googleWorkspaceAuthorized ? (
                   <p className="mt-1">

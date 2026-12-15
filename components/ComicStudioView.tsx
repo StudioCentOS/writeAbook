@@ -319,7 +319,7 @@ export default function ComicStudioView({
           type="button"
           onClick={() => void handleExport()}
           disabled={isExporting || pages.length === 0}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#B9664C] disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#B9664C] disabled:opacity-50"
         >
           {isExporting ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -335,7 +335,7 @@ export default function ComicStudioView({
           role={exportError ? 'alert' : 'status'}
           className={`mt-3 rounded-xl border px-4 py-3 text-sm ${
             exportError
-              ? 'border-[#B3452A]/30 bg-[#B3452A]/5 text-[#7A2E1C]'
+              ? 'border-[#7E3A1B]/30 bg-[#7E3A1B]/5 text-[#7A2E1C]'
               : 'border-[#2B4C7E]/20 bg-[#2B4C7E]/5 text-[#22385E]'
           }`}
         >
@@ -345,23 +345,23 @@ export default function ComicStudioView({
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
         <aside className="space-y-4 lg:col-span-4">
-          <section className="rounded-2xl border border-[#E6DFD8] bg-white p-4">
+          <section className="rounded-2xl border border-[#767066] bg-white p-4">
             <h2 className="text-sm font-semibold text-[#141413]">Riepilogo di stampa</h2>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
               <div>
-                <dt className="text-[#6C6A64]">Tavole</dt>
+                <dt className="text-[#4E4B45]">Tavole</dt>
                 <dd className="font-serif text-xl text-[#141413]">{pages.length}</dd>
               </div>
               <div>
-                <dt className="text-[#6C6A64]">Pagine PDF</dt>
+                <dt className="text-[#4E4B45]">Pagine PDF</dt>
                 <dd className="font-serif text-xl text-[#141413]">{printPageCount}</dd>
               </div>
               <div>
-                <dt className="text-[#6C6A64]">Con immagine</dt>
+                <dt className="text-[#4E4B45]">Con immagine</dt>
                 <dd className="font-serif text-xl text-[#141413]">{pagesWithImage}</dd>
               </div>
               <div>
-                <dt className="text-[#6C6A64]">Minimo KDP</dt>
+                <dt className="text-[#4E4B45]">Minimo KDP</dt>
                 <dd className="font-serif text-xl text-[#141413]">{COMIC_MIN_PRINT_PAGES}</dd>
               </div>
             </dl>
@@ -370,7 +370,7 @@ export default function ComicStudioView({
                 {printPageCount >= COMIC_MIN_PRINT_PAGES ? (
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2F6F4E]" aria-hidden="true" />
                 ) : (
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B3452A]" aria-hidden="true" />
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                 )}
                 <span>
                   {printPageCount >= COMIC_MIN_PRINT_PAGES
@@ -380,23 +380,23 @@ export default function ComicStudioView({
               </li>
               {lowDpiPages.length > 0 && (
                 <li className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B3452A]" aria-hidden="true" />
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                   <span>{lowDpiPages.length} tavole sotto i 300 DPI: la stampa può risultare morbida.</span>
                 </li>
               )}
               {unassignedPages.length > 0 && (
                 <li className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B3452A]" aria-hidden="true" />
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                   <span>{unassignedPages.length} tavole senza episodio restano fuori dal pacchetto.</span>
                 </li>
               )}
             </ul>
           </section>
 
-          <section className="rounded-2xl border border-[#E6DFD8] bg-white p-4">
+          <section className="rounded-2xl border border-[#767066] bg-white p-4">
             <h2 className="text-sm font-semibold text-[#141413]">Episodi</h2>
             {episodes.length === 0 ? (
-              <p className="mt-2 text-sm text-[#6C6A64]">
+              <p className="mt-2 text-sm text-[#4E4B45]">
                 Crea il primo episodio: sarà il capitolo che raccoglie le tavole.
               </p>
             ) : (
@@ -412,7 +412,7 @@ export default function ComicStudioView({
                         <button
                           type="button"
                           onClick={() => handleCreatePage(episode.id)}
-                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#E6DFD8] px-2 py-1 text-xs font-semibold text-[#141413] hover:bg-[#F0EBE3]"
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-[#767066] px-2 py-1 text-xs font-semibold text-[#141413] hover:bg-[#F0EBE3]"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           Tavola
@@ -439,7 +439,7 @@ export default function ComicStudioView({
                                     Tavola {page.order}
                                     {page.title ? ' · ' + page.title : ''}
                                   </span>
-                                  <span className="shrink-0 text-[11px] text-[#6C6A64]">
+                                  <span className="shrink-0 text-[11px] text-[#4E4B45]">
                                     {COMIC_PAGE_STATUS_LABELS[page.status]}
                                   </span>
                                 </button>
@@ -464,11 +464,11 @@ export default function ComicStudioView({
                   value={newEpisodeTitle}
                   onChange={(event) => setNewEpisodeTitle(event.target.value)}
                   placeholder="Titolo dell’episodio"
-                  className="min-h-[40px] w-full rounded-xl border border-[#E6DFD8] px-3 py-2 text-sm focus:border-[#CC785C] focus:outline-none"
+                  className="min-h-[44px] w-full rounded-xl border border-[#767066] px-3 py-2 text-sm focus:border-[#7E3A1B] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E6DFD8] px-3 py-2 text-sm font-semibold hover:bg-[#F0EBE3]"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#767066] px-3 py-2 text-sm font-semibold hover:bg-[#F0EBE3]"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                   Crea
@@ -487,7 +487,7 @@ export default function ComicStudioView({
           {selectedPage ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-[#6C6A64]">
+                <p className="text-sm text-[#4E4B45]">
                   Episodio{' '}
                   {episodes.find((episode) => episode.id === selectedPage.chapterId)?.order ?? '?'}
                   {' · '}
@@ -496,7 +496,7 @@ export default function ComicStudioView({
                 <button
                   type="button"
                   onClick={() => void handleDeletePage(selectedPage)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] px-2.5 py-1.5 text-xs font-semibold text-[#7A2E1C] hover:bg-[#B3452A]/5"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#767066] px-2.5 py-1.5 text-xs font-semibold text-[#7A2E1C] hover:bg-[#7E3A1B]/5"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   Elimina tavola
@@ -511,12 +511,12 @@ export default function ComicStudioView({
                 onRemoveImage={() => void handleRemoveImage(selectedPage)}
               />
 
-              <div className="rounded-2xl border border-[#E6DFD8] bg-white p-4">
+              <div className="rounded-2xl border border-[#767066] bg-white p-4">
                 <h2 className="text-sm font-semibold text-[#141413]">Controlli della tavola</h2>
                 <ul className="mt-2 space-y-1 text-xs text-[#5B5852]">
                   {getComicPageReadiness(selectedPage).blocking.map((item) => (
                     <li key={item} className="flex items-start gap-2">
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B3452A]" aria-hidden="true" />
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -538,9 +538,9 @@ export default function ComicStudioView({
             </div>
           ) : (
             <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#D8D0C4] bg-white p-8 text-center">
-              <Images className="h-10 w-10 text-[#8A857D]" aria-hidden="true" />
+              <Images className="h-11 w-11 text-[#8A857D]" aria-hidden="true" />
               <h2 className="mt-3 font-serif text-xl text-[#141413]">La prima tavola parte da qui</h2>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-[#6C6A64]">
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-[#4E4B45]">
                 {episodes.length === 0
                   ? 'Crea un episodio nella colonna a sinistra, poi aggiungi la prima tavola.'
                   : 'Scegli un episodio e premi «Tavola» per creare la prima pagina del fumetto.'}

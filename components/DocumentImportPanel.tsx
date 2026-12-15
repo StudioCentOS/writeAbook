@@ -286,10 +286,10 @@ export default function DocumentImportPanel({
     <section
       id="document-ocr-uploader"
       aria-label="Aggiungi foto di pagine o documenti"
-      className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 sm:p-6"
+      className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-5 sm:p-6"
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFE9DE] text-[#A9583E]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFE9DE] text-[#6E3418]">
           <FileUp className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -297,7 +297,7 @@ export default function DocumentImportPanel({
             Aggiungi Foto di Pagine o Documenti
           </h2>
           <p
-            className={`mt-1 leading-relaxed text-[#6C6A64] ${
+            className={`mt-1 leading-relaxed text-[#4E4B45] ${
               largeTextMode ? 'text-[15px] sm:text-base' : 'text-sm'
             }`}
           >
@@ -328,9 +328,9 @@ export default function DocumentImportPanel({
           type="button"
           onClick={() => cameraInputRef.current?.click()}
           disabled={isPreparing || isAnalyzing}
-          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-55"
+          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#767066] bg-[#F5F0E8] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-55"
         >
-          <Camera className="h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
+          <Camera className="h-4 w-4 shrink-0 text-[#6E3418]" aria-hidden="true" />
           <span>Scatta foto a una pagina</span>
         </button>
 
@@ -341,9 +341,9 @@ export default function DocumentImportPanel({
           className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#181715] px-3.5 py-2 text-sm font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-55"
         >
           {isPreparing ? (
-            <Loader2 className="h-4 w-4 animate-spin shrink-0 text-[#CC785C]" aria-hidden="true" />
+            <Loader2 className="h-4 w-4 animate-spin shrink-0 text-[#7E3A1B]" aria-hidden="true" />
           ) : (
-            <FileUp className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+            <FileUp className="h-4 w-4 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
           )}
           <span>{isPreparing ? 'Preparo i file...' : 'Scegli foto o documento'}</span>
         </button>
@@ -352,7 +352,7 @@ export default function DocumentImportPanel({
       {fileError && (
         <div
           role="alert"
-          className="mt-3 flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+          className="mt-3 flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{fileError}</span>
@@ -362,7 +362,7 @@ export default function DocumentImportPanel({
       {importSuccessMessage && (
         <div
           role="status"
-          className="mt-3 flex items-start gap-2 rounded-xl border border-[#2E6B46]/30 bg-[#F2F8F4] p-3 text-sm font-medium text-[#2E6B46]"
+          className="mt-3 flex items-start gap-2 rounded-xl border border-[#1F5130]/30 bg-[#F2F8F4] p-3 text-sm font-medium text-[#1F5130]"
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{importSuccessMessage}</span>
@@ -370,7 +370,7 @@ export default function DocumentImportPanel({
       )}
 
       {queuedFiles.length > 0 && !analysis && (
-        <div className="mt-4 space-y-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+        <div className="mt-4 space-y-3 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-[#141413]">
               Pagine pronte da leggere (<span className="font-mono tabular-nums">{queuedFiles.length}/8</span>):
@@ -378,7 +378,7 @@ export default function DocumentImportPanel({
             <button
               type="button"
               onClick={() => setQueuedFiles([])}
-              className="min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-medium text-[#A63535] hover:bg-[#FFFFFF]"
+              className="min-h-[44px] rounded-lg px-2.5 py-1 text-xs font-medium text-[#8F2D2D] hover:bg-[#FFFFFF]"
             >
               Svuota elenco
             </button>
@@ -388,13 +388,13 @@ export default function DocumentImportPanel({
             {queuedFiles.map((file) => (
               <li
                 key={file.id}
-                className="flex min-h-[42px] items-center justify-between gap-2 rounded-lg border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5"
+                className="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-[#767066] bg-[#FFFFFF] px-3 py-1.5"
               >
                 <div className="flex min-w-0 items-center gap-2">
                   {file.kind === 'image' ? (
-                    <ImageIcon className="h-4 w-4 shrink-0 text-[#A9583E]" aria-hidden="true" />
+                    <ImageIcon className="h-4 w-4 shrink-0 text-[#6E3418]" aria-hidden="true" />
                   ) : (
-                    <FileText className="h-4 w-4 shrink-0 text-[#2E6B46]" aria-hidden="true" />
+                    <FileText className="h-4 w-4 shrink-0 text-[#1F5130]" aria-hidden="true" />
                   )}
                   <span className="truncate text-sm font-medium text-[#141413]">
                     {file.fileName}
@@ -406,7 +406,7 @@ export default function DocumentImportPanel({
                     setQueuedFiles((prev) => prev.filter((item) => item.id !== file.id))
                   }
                   aria-label={`Rimuovi ${file.fileName}`}
-                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-[#E6DFD8] px-2.5 py-1 text-xs font-medium text-[#A63535] hover:bg-[#FDF2F2]"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-[#767066] px-2.5 py-1 text-xs font-medium text-[#8F2D2D] hover:bg-[#FDF2F2]"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Togli</span>
@@ -436,13 +436,13 @@ export default function DocumentImportPanel({
             role="checkbox"
             aria-checked={generateChapters}
             onClick={() => setGenerateChapters((prev) => !prev)}
-            className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-2 text-left text-sm font-medium text-[#141413]"
+            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-2 text-left text-sm font-medium text-[#141413]"
           >
             <span
               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                 generateChapters
-                  ? 'border-[#CC785C] bg-[#CC785C] text-[#FFFFFF]'
-                  : 'border-[#8E8B82] bg-[#FFFFFF] text-transparent'
+                  ? 'border-[#7E3A1B] bg-[#7E3A1B] text-[#FFFFFF]'
+                  : 'border-[#4E4B45] bg-[#FFFFFF] text-transparent'
               }`}
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -454,7 +454,7 @@ export default function DocumentImportPanel({
             type="button"
             onClick={() => void handleReadPages()}
             disabled={isAnalyzing}
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-60"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#7E3A1B] px-4 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F] disabled:opacity-60"
           >
             {isAnalyzing ? (
               <>
@@ -472,10 +472,10 @@ export default function DocumentImportPanel({
       )}
 
       {analysis && (
-        <div className="mt-4 space-y-3.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+        <div className="mt-4 space-y-3.5 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
           <div className="flex flex-wrap items-start justify-between gap-2.5">
             <div className="space-y-0.5">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#2E6B46]">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#1F5130]">
                 Pagine lette · Controlla e salva
               </p>
               <h3 className="font-serif text-xl font-normal text-[#141413]">
@@ -486,13 +486,13 @@ export default function DocumentImportPanel({
             <button
               type="button"
               onClick={() => onSpeakText(analysis.summaryForUncle, 'page-analysis-summary')}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium sm:text-sm ${
+              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium sm:text-sm ${
                 speakingItemId === 'page-analysis-summary'
                   ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                  : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#141413]'
+                  : 'border-[#767066] bg-[#FFFFFF] text-[#141413]'
               }`}
             >
-              <Volume2 className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+              <Volume2 className="h-4 w-4 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
               <span>
                 {speakingItemId === 'page-analysis-summary'
                   ? 'Ferma audio'
@@ -510,7 +510,7 @@ export default function DocumentImportPanel({
           </p>
 
           {analysis.suggestedOrderNote && (
-            <p className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-2 text-sm text-[#6C6A64]">
+            <p className="rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-2 text-sm text-[#4E4B45]">
               <strong className="text-[#141413]">Ordine consigliato:</strong> {analysis.suggestedOrderNote}
             </p>
           )}
@@ -521,7 +521,7 @@ export default function DocumentImportPanel({
                 type="button"
                 onClick={() => setShowReadTranscript((p) => !p)}
                 aria-expanded={showReadTranscript}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413] sm:text-sm"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#141413] sm:text-sm"
               >
                 {showReadTranscript ? (
                   <ChevronUp className="h-4 w-4" aria-hidden="true" />
@@ -540,16 +540,16 @@ export default function DocumentImportPanel({
                   {analysis.filesReport.map((rep, idx) => (
                     <div
                       key={`${rep.fileName}-${idx}`}
-                      className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5"
+                      className="rounded-xl border border-[#767066] bg-[#FFFFFF] p-3.5"
                     >
-                      <p className="font-mono text-xs font-medium text-[#A9583E]">
+                      <p className="font-mono text-xs font-medium text-[#6E3418]">
                         {rep.fileName} · {rep.detectedDateOrPeriod}
                       </p>
                       <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-[#3D3D3A]">
                         {rep.ocrTranscript}
                       </p>
                       {rep.missingDetails.length > 0 && (
-                        <p className="mt-1.5 text-xs font-medium text-[#A63535]">
+                        <p className="mt-1.5 text-xs font-medium text-[#8F2D2D]">
                           Da chiarire: {rep.missingDetails.join(' · ')}
                         </p>
                       )}
@@ -578,27 +578,27 @@ export default function DocumentImportPanel({
                       onClick={() => toggleSourceIndex(idx)}
                       className={`flex min-h-[48px] w-full items-start gap-2.5 rounded-xl border p-3 text-left transition-colors ${
                         checked
-                          ? 'border-[#CC785C] bg-[#FFFFFF]'
-                          : 'border-[#E6DFD8] bg-[#FAF9F5] opacity-75'
+                          ? 'border-[#7E3A1B] bg-[#FFFFFF]'
+                          : 'border-[#767066] bg-[#FAF9F5] opacity-75'
                       }`}
                     >
                       <span
                         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
                           checked
-                            ? 'border-[#CC785C] bg-[#CC785C] text-[#FFFFFF]'
-                            : 'border-[#8E8B82] bg-[#FFFFFF] text-transparent'
+                            ? 'border-[#7E3A1B] bg-[#7E3A1B] text-[#FFFFFF]'
+                            : 'border-[#4E4B45] bg-[#FFFFFF] text-transparent'
                         }`}
                       >
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+                        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6E3418]">
                           {IDEA_CATEGORY_LABELS[src.category]}
                         </p>
                         <p className="font-serif text-base font-medium text-[#141413]">
                           {src.title}
                         </p>
-                        <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-[#6C6A64] sm:text-sm">
+                        <p className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-[#4E4B45] sm:text-sm">
                           {src.content}
                         </p>
                       </div>
@@ -610,8 +610,8 @@ export default function DocumentImportPanel({
           )}
 
           {generateChapters && analysis.proposedChapters.length > 0 && (
-            <div className="space-y-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5">
-              <div className="flex items-center gap-1.5 text-sm font-medium text-[#A9583E]">
+            <div className="space-y-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] p-3.5">
+              <div className="flex items-center gap-1.5 text-sm font-medium text-[#6E3418]">
                 <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   Capitoli pronti per «Il Mio Libro» (
@@ -636,7 +636,7 @@ export default function DocumentImportPanel({
               (selectedSourceIndices.length === 0 &&
                 (!generateChapters || analysis.proposedChapters.length === 0))
             }
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-55"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F] disabled:opacity-55"
           >
             {isApplying ? (
               <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
@@ -651,7 +651,7 @@ export default function DocumentImportPanel({
               type="button"
               onClick={() => setAnalysis(null)}
               disabled={isApplying}
-              className="min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-medium text-[#6C6A64] underline underline-offset-4 hover:text-[#141413]"
+              className="min-h-[44px] rounded-lg px-2.5 py-1 text-xs font-medium text-[#4E4B45] underline underline-offset-4 hover:text-[#141413]"
             >
               Annulla e scegli altre pagine
             </button>

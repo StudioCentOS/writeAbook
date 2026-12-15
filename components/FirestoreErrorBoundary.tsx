@@ -49,20 +49,20 @@ export default class FirestoreErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="mx-auto my-8 max-w-xl rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-6 text-[#141413] shadow-sm">
+        <div className="mx-auto my-8 max-w-xl rounded-2xl border border-[#767066] bg-[#FFFFFF] p-6 text-[#141413] shadow-sm">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-[#A63535]" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 h-6 w-6 shrink-0 text-[#8F2D2D]" aria-hidden="true" />
             <div>
               <h2 className="font-serif text-2xl font-normal tracking-[-0.02em]">
                 Piccolo intoppo di collegamento
               </h2>
-              <p className="mt-2 text-base leading-relaxed text-[#6C6A64]">
+              <p className="mt-2 text-base leading-relaxed text-[#4E4B45]">
                 {this.state.message}
               </p>
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, message: '' })}
-                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C]"
+                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F]"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Riprova</span>

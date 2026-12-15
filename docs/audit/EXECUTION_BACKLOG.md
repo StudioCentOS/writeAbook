@@ -157,3 +157,16 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 - Fatto: nuova scheda `Aiuto automatico` in alto su desktop e in basso su mobile. Controlli automatici sul libro da `getBookReadinessSummary`, schede strumento verso i pannelli esistenti, stato Drive e NotebookLM reale, sezione assistenti esterni con indirizzo `/api/mcp` copiabile e nomi dei 7 strumenti veri.
 - Prova OBSERVED: accesso dal vivo con utente di prova usa-e-getta in Chrome senza finestre. Scheda aperta con checklist, strumenti e sezione assistenti presenti. Pulsante proposte con drawer aperto. Deep link a Racconta funzionante. Utente e libro di prova rimossi dopo la prova.
 - Nota privacy nello stesso giro: il nome proprio usato come esempio è stato rimosso da chiavi di memoria, segnaposto ed esempi nei test, con migrazione automatica delle vecchie chiavi nei browser esistenti. Zero occorrenze nell'albero tracciato dopo il cambio.
+
+## AB-20 Passaggio accessibilità AAA sui colori, focus, bersagli e struttura
+
+- Priorità: P1. Stato: completata il 2026-12-15 con prova di build e bundle dal vivo.
+- Misure adottate, con rapporti calcolati sulla formula WCAG:
+  - Testi secondari da `#6C6A64` (5,13:1) e segnaposto da `#8E8B82` (3,23:1) a `#4E4B45`, sopra 8:1 su fondo pagina e bianco.
+  - Accento da `#CC785C` (3,11:1) a `#7E3A1B` (7,95:1), con variante chiara `#E8A37C` solo per i testi sui pannelli scuri, hover primario `#8A431F` e attivo `#6E3418`, tutti sopra 7:1 col testo bianco o scuro previsto.
+  - Bordi essenziali da `#E6DFD8`, `#D6CEBE`, `#E5DEC9`, `#E2DACB` e `#EBE6DF` a `#767066`, sopra 4,5:1 su bianco e su fondo pagina. Restano chiari solo il binario decorativo della barra di progresso in onboarding e lo sfondo del pulsante disabilitato, esente dai requisiti di contrasto.
+  - Verdi e rossi di stato scuriti a `#365314`, `#1F5130`, `#8F2D2D`, tutti sopra 7:1 sui fondi dove compaiono.
+  - Focus visibile globale a 3 px con colore sopra 7:1, cursore pointer sui controlli attivi dalla base CSS, blocco globale del movimento con `prefers-reduced-motion`.
+  - Bersagli: altezze minime 40, 42, 38, 36 e 34 px portate a 44 px in tutto il sorgente, quadrati 36 e 40 px portati a 44, navigazione principale con altezza minima 44 px.
+  - Skip link «Salta al contenuto» come primo elemento focussabile e `main` con `id="contenuto"` e `tabIndex={-1}`. Landmark `header`, `nav` con nomi distinti e un solo `main` erano già presenti.
+- Residui dichiarati, voce AB-21: trascinamento palloncini in redattore fumetto da verificare con sola tastiera, riflusso a 320 px e spaziatura testo non provati col browser in questo giro, inventario completo dei bersagli residui sotto 44 px dentro i pannelli densi. Nessuna conformità AAA dichiarata senza audit completo con tecnologie assistive.

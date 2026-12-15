@@ -549,13 +549,13 @@ export default function BookPreviewView({
   return (
     <div className="space-y-5">
       {/* Intestazione editoriale pulita + 4 sotto-schede */}
-      <section className="border-b border-[#E6DFD8] pb-5">
+      <section className="border-b border-[#767066] pb-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h1 className="font-serif text-3xl font-normal tracking-[-0.025em] text-[#141413] sm:text-[34px]">
               Il Mio Libro
             </h1>
-            <p className="mt-1.5 font-mono text-xs text-[#6C6A64] tabular-nums sm:text-[13px]">
+            <p className="mt-1.5 font-mono text-xs text-[#4E4B45] tabular-nums sm:text-[13px]">
               {sortedChapters.length > 0
                 ? `${sortedChapters.length} ${sortedChapters.length === 1 ? 'capitolo' : 'capitoli'} · ${approvedCount} ${approvedCount === 1 ? 'confermato' : 'confermati'} · ${totalWords.toLocaleString('it-IT')} parole`
                 : 'Capitoli, copertina illustrata, date e persone, racconto audio.'}
@@ -565,14 +565,14 @@ export default function BookPreviewView({
           <div
             role="tablist"
             aria-label="Sezioni de Il Mio Libro"
-            className="grid grid-cols-2 gap-1 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE] p-1 sm:flex sm:flex-wrap"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-[#767066] bg-[#EFE9DE] p-1 sm:flex sm:flex-wrap"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeSubTab === 'chapters'}
               onClick={() => onChangeSubTab('chapters')}
-              className={`min-h-[40px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
+              className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'chapters'
                   ? 'bg-[#181715] text-[#FAF9F5]'
                   : 'text-[#3D3D3A] hover:bg-[#FAF9F5]/80 hover:text-[#141413]'
@@ -586,7 +586,7 @@ export default function BookPreviewView({
               role="tab"
               aria-selected={activeSubTab === 'cover'}
               onClick={() => onChangeSubTab('cover')}
-              className={`min-h-[40px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
+              className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'cover'
                   ? 'bg-[#181715] text-[#FAF9F5]'
                   : 'text-[#3D3D3A] hover:bg-[#FAF9F5]/80 hover:text-[#141413]'
@@ -600,7 +600,7 @@ export default function BookPreviewView({
               role="tab"
               aria-selected={activeSubTab === 'studio'}
               onClick={() => onChangeSubTab('studio')}
-              className={`min-h-[40px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
+              className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'studio'
                   ? 'bg-[#181715] text-[#FAF9F5]'
                   : 'text-[#3D3D3A] hover:bg-[#FAF9F5]/80 hover:text-[#141413]'
@@ -614,7 +614,7 @@ export default function BookPreviewView({
               role="tab"
               aria-selected={activeSubTab === 'audio'}
               onClick={() => onChangeSubTab('audio')}
-              className={`min-h-[40px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
+              className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'audio'
                   ? 'bg-[#181715] text-[#FAF9F5]'
                   : 'text-[#3D3D3A] hover:bg-[#FAF9F5]/80 hover:text-[#141413]'
@@ -628,7 +628,7 @@ export default function BookPreviewView({
         {errorMessage && (
           <div
             role="alert"
-            className="mt-3 flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
@@ -643,7 +643,7 @@ export default function BookPreviewView({
             <button
               type="button"
               onClick={() => onToggleNewChapterBuilder(!isNewChapterBuilderOpen)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] whitespace-nowrap shrink-0 transition-colors hover:bg-[#B8674C] active:bg-[#A9583E] sm:text-[15px]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] whitespace-nowrap shrink-0 transition-colors hover:bg-[#8A431F] active:bg-[#6E3418] sm:text-[15px]"
             >
               <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
@@ -655,16 +655,16 @@ export default function BookPreviewView({
               type="button"
               onClick={() => void onBuildFullBook()}
               disabled={isBuildingFullBook || (ideas.length === 0 && sortedChapters.length === 0)}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 transition-colors hover:bg-[#EFE9DE] disabled:opacity-50 sm:text-[15px]"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#767066] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 transition-colors hover:bg-[#EFE9DE] disabled:opacity-50 sm:text-[15px]"
             >
               {isBuildingFullBook ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin shrink-0 text-[#CC785C]" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 animate-spin shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                   <span>Preparo i capitoli...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#7E3A1B]" aria-hidden="true" />
                   <span>Prepara capitoli dagli appunti</span>
                 </>
               )}
@@ -672,11 +672,11 @@ export default function BookPreviewView({
           </div>
 
           {isNewChapterBuilderOpen && (
-            <section className="rounded-2xl border border-[#E6DFD8] bg-[#F5F0E8] p-4 sm:p-6">
+            <section className="rounded-2xl border border-[#767066] bg-[#F5F0E8] p-4 sm:p-6">
               <h2 className="font-serif text-xl font-normal tracking-[-0.015em] text-[#141413] sm:text-2xl">
                 Crea un nuovo capitolo
               </h2>
-              <p className="mt-1 text-sm text-[#6C6A64] sm:text-[15px]">
+              <p className="mt-1 text-sm text-[#4E4B45] sm:text-[15px]">
                 Di che cosa parla questo capitolo? Puoi parlare al microfono, scrivere due righe o scegliere alcuni ricordi salvati.
               </p>
 
@@ -694,7 +694,7 @@ export default function BookPreviewView({
                     value={newManualTitle}
                     onChange={(e) => setNewManualTitle(e.target.value)}
                     placeholder="Es. Gli anni della gioventù al porto"
-                    className="min-h-[44px] w-full rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:outline-none sm:text-[15px]"
+                    className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#141413] placeholder:text-[#4E4B45] focus:border-[#7E3A1B] focus:outline-none sm:text-[15px]"
                   />
                 </div>
 
@@ -711,13 +711,13 @@ export default function BookPreviewView({
                             key={idea.id}
                             type="button"
                             onClick={() => toggleSourceChoice(idea.id)}
-                            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
+                            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-medium transition-colors ${
                               checked
                                 ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                                : 'border-[#E6DFD8] bg-[#FFFFFF] text-[#141413] hover:border-[#CC785C]'
+                                : 'border-[#767066] bg-[#FFFFFF] text-[#141413] hover:border-[#7E3A1B]'
                             }`}
                           >
-                            {checked && <Check className="h-4 w-4 shrink-0 text-[#CC785C]" aria-hidden="true" />}
+                            {checked && <Check className="h-4 w-4 shrink-0 text-[#7E3A1B]" aria-hidden="true" />}
                             <span className="max-w-[220px] truncate">{idea.title}</span>
                           </button>
                         );
@@ -746,19 +746,19 @@ export default function BookPreviewView({
           )}
 
           {sortedChapters.length === 0 ? (
-            <section className="rounded-2xl border border-dashed border-[#E6DFD8] bg-[#F5F0E8] p-6 text-center sm:p-10">
-              <BookOpen className="mx-auto h-9 w-9 text-[#CC785C]" aria-hidden="true" />
+            <section className="rounded-2xl border border-dashed border-[#767066] bg-[#F5F0E8] p-6 text-center sm:p-10">
+              <BookOpen className="mx-auto h-11 w-11 text-[#7E3A1B]" aria-hidden="true" />
               <h2 className="mt-3 font-serif text-2xl font-normal tracking-[-0.015em] text-[#141413]">
                 Il tuo libro aspetta il primo capitolo
               </h2>
-              <p className="mx-auto mt-1.5 max-w-lg text-sm leading-relaxed text-[#6C6A64] sm:text-[15px]">
+              <p className="mx-auto mt-1.5 max-w-lg text-sm leading-relaxed text-[#4E4B45] sm:text-[15px]">
                 Premi <strong className="text-[#141413]">Scrivi nuovo capitolo</strong> qui sopra oppure racconta il tuo primo ricordo in <strong className="text-[#141413]">Racconta</strong>.
               </p>
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => onToggleNewChapterBuilder(true)}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#CC785C] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] sm:text-[15px]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7E3A1B] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F] sm:text-[15px]"
                 >
                   <PlusCircle className="h-4 w-4" aria-hidden="true" />
                   <span>Scrivi primo capitolo qui</span>
@@ -777,15 +777,15 @@ export default function BookPreviewView({
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Indice dei capitoli */}
               <aside className="lg:col-span-4">
-                <div className="border-b border-[#E6DFD8] pb-3">
+                <div className="border-b border-[#767066] pb-3">
                   <h2 className="font-serif text-xl font-normal tracking-[-0.015em] text-[#141413]">
                     Indice del volume
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#6C6A64]">
+                  <p className="mt-0.5 text-xs text-[#4E4B45]">
                     Tocca un capitolo per leggerlo sulla pagina stampabile.
                   </p>
                 </div>
-                <ol className="mt-2.5 divide-y divide-[#EBE6DF]">
+                <ol className="mt-2.5 divide-y divide-[#767066]">
                   {sortedChapters.map((chapter) => {
                     const isSelected = activeChapter?.id === chapter.id;
                     const isApproved = chapter.status === 'approvata';
@@ -812,7 +812,7 @@ export default function BookPreviewView({
                           <div className="min-w-0">
                             <p
                               className={`font-mono text-[11px] font-medium uppercase tracking-wider ${
-                                isSelected ? 'text-[#A9583E]' : 'text-[#8E8B82]'
+                                isSelected ? 'text-[#6E3418]' : 'text-[#4E4B45]'
                               }`}
                             >
                               Capitolo {chapter.order} ·{' '}
@@ -823,13 +823,13 @@ export default function BookPreviewView({
                             <p className="mt-0.5 font-serif text-[17px] font-medium leading-snug text-[#141413]">
                               {chapter.title}
                             </p>
-                            <p className="mt-0.5 text-xs text-[#6C6A64]">
+                            <p className="mt-0.5 text-xs text-[#4E4B45]">
                               {BOOK_CHAPTER_STATUS_LABELS[chapter.status]}
                             </p>
                           </div>
                           {isApproved && (
                             <CheckCircle2
-                              className="mt-1 h-4 w-4 shrink-0 text-[#2E6B46]"
+                              className="mt-1 h-4 w-4 shrink-0 text-[#1F5130]"
                               aria-label="Approvato"
                             />
                           )}
@@ -842,17 +842,17 @@ export default function BookPreviewView({
 
               {/* Foglio d'archivio per la lettura e revisione del capitolo */}
               {activeChapter && (
-                <article className="rounded-2xl border border-[#E6DFD8] bg-[#FFFFFF] p-6 shadow-[0_8px_30px_rgba(20,20,19,0.04)] sm:p-10 lg:col-span-8">
+                <article className="rounded-2xl border border-[#767066] bg-[#FFFFFF] p-6 shadow-[0_8px_30px_rgba(20,20,19,0.04)] sm:p-10 lg:col-span-8">
                   <div className="mx-auto max-w-2xl">
-                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EBE6DF] pb-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#767066] pb-5">
                       <div>
-                        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#A9583E]">
+                        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#6E3418]">
                           Capitolo {activeChapter.order} di {sortedChapters.length}
                         </span>
                         <h2 className="mt-1.5 font-serif text-3xl font-normal leading-[1.12] tracking-[-0.02em] text-[#141413] sm:text-[34px]">
                           {activeChapter.title}
                         </h2>
-                        <p className="mt-2 font-mono text-xs text-[#6C6A64] tabular-nums">
+                        <p className="mt-2 font-mono text-xs text-[#4E4B45] tabular-nums">
                           {BOOK_CHAPTER_STATUS_LABELS[activeChapter.status]} ·{' '}
                           {getChapterWordCount(activeChapter.content)} parole
                         </p>
@@ -867,17 +867,17 @@ export default function BookPreviewView({
                               activeChapter.id
                             )
                           }
-                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                          className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
                             speakingItemId === activeChapter.id
                               ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                              : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:bg-[#EFE9DE]'
+                              : 'border-[#767066] bg-[#FAF9F5] text-[#141413] hover:bg-[#EFE9DE]'
                           }`}
                         >
                           <Volume2
                             className={`h-4 w-4 ${
                               speakingItemId === activeChapter.id
-                                ? 'text-[#CC785C]'
-                                : 'text-[#A9583E]'
+                                ? 'text-[#7E3A1B]'
+                                : 'text-[#6E3418]'
                             }`}
                             aria-hidden="true"
                           />
@@ -892,9 +892,9 @@ export default function BookPreviewView({
                           <button
                             type="button"
                             onClick={() => onOpenPhotoForChapter(activeChapter.id)}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE] sm:text-sm"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE] sm:text-sm"
                           >
-                            <Camera className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                            <Camera className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                             <span>Allega foto di famiglia</span>
                           </button>
                         )}
@@ -907,9 +907,9 @@ export default function BookPreviewView({
                                 ? setManualEditingId(null)
                                 : handleStartManualEdit(activeChapter)
                             }
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE] sm:text-sm"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-xs font-medium text-[#141413] hover:bg-[#EFE9DE] sm:text-sm"
                           >
-                            <PenLine className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                            <PenLine className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                             <span>
                               {manualEditingId === activeChapter.id
                                 ? 'Chiudi editor'
@@ -921,8 +921,8 @@ export default function BookPreviewView({
                     </div>
 
                     {manualEditingId === activeChapter.id ? (
-                      <div className="mt-5 space-y-3.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4 sm:p-5">
-                        <p className="text-sm font-medium text-[#A9583E]">
+                      <div className="mt-5 space-y-3.5 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4 sm:p-5">
+                        <p className="text-sm font-medium text-[#6E3418]">
                           Modifica liberamente titolo e testo del capitolo
                         </p>
                         <div>
@@ -937,7 +937,7 @@ export default function BookPreviewView({
                             type="text"
                             value={manualTitle}
                             onChange={(e) => setManualTitle(e.target.value)}
-                            className="min-h-[44px] w-full rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-2 text-base font-medium text-[#141413]"
+                            className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-2 text-base font-medium text-[#141413]"
                           />
                         </div>
 
@@ -953,7 +953,7 @@ export default function BookPreviewView({
                             type="text"
                             value={manualSummary}
                             onChange={(e) => setManualSummary(e.target.value)}
-                            className="min-h-[44px] w-full rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#141413] sm:text-[15px]"
+                            className="min-h-[44px] w-full rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#141413] sm:text-[15px]"
                           />
                         </div>
 
@@ -969,7 +969,7 @@ export default function BookPreviewView({
                             rows={12}
                             value={manualContent}
                             onChange={(e) => setManualContent(e.target.value)}
-                            className="w-full rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5 font-serif text-base leading-[1.8] text-[#141413]"
+                            className="w-full rounded-xl border border-[#767066] bg-[#FFFFFF] p-3.5 font-serif text-base leading-[1.8] text-[#141413]"
                           />
                         </div>
 
@@ -977,7 +977,7 @@ export default function BookPreviewView({
                           <button
                             type="button"
                             onClick={() => void handleSaveManualEdit(activeChapter.id)}
-                            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C]"
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F]"
                           >
                             <Save className="h-4 w-4" aria-hidden="true" />
                             <span>Salva modifiche</span>
@@ -985,7 +985,7 @@ export default function BookPreviewView({
                           <button
                             type="button"
                             onClick={() => setManualEditingId(null)}
-                            className="min-h-[44px] rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413]"
+                            className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FFFFFF] px-4 py-2 text-sm font-medium text-[#141413]"
                           >
                             Annulla
                           </button>
@@ -994,7 +994,7 @@ export default function BookPreviewView({
                     ) : (
                       <>
                         {activeChapter.summary && (
-                          <p className="mt-5 border-b border-[#EBE6DF] pb-4 font-serif text-base italic leading-relaxed text-[#6C6A64]">
+                          <p className="mt-5 border-b border-[#767066] pb-4 font-serif text-base italic leading-relaxed text-[#4E4B45]">
                             {activeChapter.summary}
                           </p>
                         )}
@@ -1023,18 +1023,18 @@ export default function BookPreviewView({
                                 </p>
                               ))
                           ) : (
-                            <p className="text-[16px] italic text-[#6C6A64]">
+                            <p className="text-[16px] italic text-[#4E4B45]">
                               Questo capitolo è ancora vuoto. Tocca <strong className="text-[#141413]">Modifica testo</strong> o chiedi di scriverlo qui sotto dai tuoi appunti.
                             </p>
                           )}
                         </div>
 
                         {activeChapterPhotos.length > 0 && (
-                          <div className="mt-7 space-y-3 border-t border-[#EBE6DF] pt-5">
+                          <div className="mt-7 space-y-3 border-t border-[#767066] pt-5">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <Camera className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
-                                <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+                                <Camera className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
+                                <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6E3418]">
                                   Album di famiglia del capitolo ({activeChapterPhotos.length})
                                 </p>
                               </div>
@@ -1043,7 +1043,7 @@ export default function BookPreviewView({
                               {activeChapterPhotos.map((photo) => (
                                 <figure
                                   key={photo.id}
-                                  className="overflow-hidden rounded-xl border border-[#E6DFD8] bg-[#FAF9F5]"
+                                  className="overflow-hidden rounded-xl border border-[#767066] bg-[#FAF9F5]"
                                 >
                                   {/* eslint-disable-next-line @next/next/no-img-element */}
                                   <img
@@ -1061,14 +1061,14 @@ export default function BookPreviewView({
                                           type="button"
                                           onClick={() => void onDeleteChapterPhoto(photo.id)}
                                           aria-label={`Rimuovi foto ${photo.title}`}
-                                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#6C6A64] hover:bg-[#FDF2F2] hover:text-[#A63535]"
+                                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#4E4B45] hover:bg-[#FDF2F2] hover:text-[#8F2D2D]"
                                         >
                                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                         </button>
                                       )}
                                     </div>
                                     {photo.eraOrPlaceHint && (
-                                      <p className="text-xs font-medium text-[#A9583E]">
+                                      <p className="text-xs font-medium text-[#6E3418]">
                                         {photo.eraOrPlaceHint}
                                       </p>
                                     )}
@@ -1089,11 +1089,11 @@ export default function BookPreviewView({
                         <div className="mt-7 rounded-xl border border-[#E8A55A]/45 bg-[#FFF9F2] p-4">
                           <div className="flex items-start gap-2.5">
                             <AlertCircle
-                              className="mt-0.5 h-5 w-5 shrink-0 text-[#A9583E]"
+                              className="mt-0.5 h-5 w-5 shrink-0 text-[#6E3418]"
                               aria-hidden="true"
                             />
                             <div className="flex-1">
-                              <p className="text-sm font-semibold text-[#A9583E] sm:text-[15px]">
+                              <p className="text-sm font-semibold text-[#6E3418] sm:text-[15px]">
                                 Dettagli da chiarire con l’autore:
                               </p>
                               <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-[#3D3D3A] sm:text-[15px]">
@@ -1120,8 +1120,8 @@ export default function BookPreviewView({
                       )}
 
                     {studyQuestions.length > 0 && activeChapter.status !== 'approvata' && (
-                      <div className="mt-6 border-t border-[#EBE6DF] pt-4">
-                        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+                      <div className="mt-6 border-t border-[#767066] pt-4">
+                        <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6E3418]">
                           Spunti per approfondire questo capitolo
                         </p>
                         <div className="mt-2.5 flex flex-col gap-2">
@@ -1133,7 +1133,7 @@ export default function BookPreviewView({
                                 setAiEditingId(activeChapter.id);
                                 setRevisionNote(`Risposta alla domanda "${q}": `);
                               }}
-                              className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-left text-sm font-medium text-[#141413] hover:border-[#CC785C] hover:bg-[#F5F0E8]"
+                              className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-left text-sm font-medium text-[#141413] hover:border-[#7E3A1B] hover:bg-[#F5F0E8]"
                             >
                               {q}
                             </button>
@@ -1143,17 +1143,17 @@ export default function BookPreviewView({
                     )}
 
                     {/* Barra inferiore capitolo */}
-                    <div className="mt-7 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#EBE6DF] pt-5">
+                    <div className="mt-7 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#767066] pt-5">
                       {activeChapter.status === 'approvata' ? (
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="inline-flex min-h-[42px] items-center gap-2 text-sm font-semibold text-[#2E6B46]">
+                          <span className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-[#1F5130]">
                             <Lock className="h-4 w-4" aria-hidden="true" />
                             <span>Approvato e protetto</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => onUnlockChapter(activeChapter.id)}
-                            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                           >
                             <Unlock className="h-4 w-4" aria-hidden="true" />
                             <span>Sblocca</span>
@@ -1165,7 +1165,7 @@ export default function BookPreviewView({
                             type="button"
                             onClick={() => onApproveChapter(activeChapter.id)}
                             disabled={!activeChapter.content.trim()}
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-50"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F] disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                             <span>Mi piace, confermo</span>
@@ -1180,9 +1180,9 @@ export default function BookPreviewView({
                               setManualEditingId(null);
                               setConfirmDeleteId(null);
                             }}
-                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#F5F0E8] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE]"
                           >
-                            <Edit3 className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                            <Edit3 className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                             <span>Migliora o allunga</span>
                           </button>
 
@@ -1191,16 +1191,16 @@ export default function BookPreviewView({
                               type="button"
                               onClick={() => void handleProofreadChapter(activeChapter)}
                               disabled={isProofreading}
-                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-50"
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-50"
                             >
                               {isProofreading && proofreadChapterId === activeChapter.id ? (
                                 <>
-                                  <Loader2 className="h-4 w-4 animate-spin text-[#2E6B46]" aria-hidden="true" />
+                                  <Loader2 className="h-4 w-4 animate-spin text-[#1F5130]" aria-hidden="true" />
                                   <span>Controllo bozze...</span>
                                 </>
                               ) : (
                                 <>
-                                  <CheckCheck className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                                  <CheckCheck className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                                   <span>Controlla ortografia</span>
                                 </>
                               )}
@@ -1215,14 +1215,14 @@ export default function BookPreviewView({
                                   void onDeleteChapter(activeChapter.id);
                                   setConfirmDeleteId(null);
                                 }}
-                                className="min-h-[44px] rounded-xl bg-[#C64545] px-3.5 py-2 text-sm font-semibold text-[#FFFFFF]"
+                                className="min-h-[44px] rounded-xl bg-[#8F2D2D] px-3.5 py-2 text-sm font-semibold text-[#FFFFFF]"
                               >
                                 Sì, elimina
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
-                                className="min-h-[44px] rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413]"
+                                className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#141413]"
                               >
                                 Annulla
                               </button>
@@ -1232,7 +1232,7 @@ export default function BookPreviewView({
                               type="button"
                               onClick={() => setConfirmDeleteId(activeChapter.id)}
                               aria-label={`Elimina capitolo ${activeChapter.title}`}
-                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#6C6A64] hover:border-[#C64545] hover:text-[#A63535]"
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-[#4E4B45] hover:border-[#8F2D2D] hover:text-[#8F2D2D]"
                             >
                               <Trash2 className="h-4 w-4" aria-hidden="true" />
                               <span>Elimina</span>
@@ -1249,7 +1249,7 @@ export default function BookPreviewView({
                               onClick={() => void onMoveChapter(activeChapter.id, 'up')}
                               disabled={safeIndex === 0}
                               aria-label={`Sposta prima nell'indice ${activeChapter.title}`}
-                              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
+                              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
                             >
                               <ArrowUp className="h-4 w-4" aria-hidden="true" />
                               <span>Su</span>
@@ -1259,7 +1259,7 @@ export default function BookPreviewView({
                               onClick={() => void onMoveChapter(activeChapter.id, 'down')}
                               disabled={safeIndex >= sortedChapters.length - 1}
                               aria-label={`Sposta dopo nell'indice ${activeChapter.title}`}
-                              className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
+                              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3 py-1.5 text-sm font-medium text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
                             >
                               <ArrowDown className="h-4 w-4" aria-hidden="true" />
                               <span>Giù</span>
@@ -1274,7 +1274,7 @@ export default function BookPreviewView({
                           }}
                           disabled={safeIndex === 0}
                           aria-label="Capitolo precedente"
-                          className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
+                          className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-[#767066] bg-[#FAF9F5] text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
                         >
                           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -1286,7 +1286,7 @@ export default function BookPreviewView({
                           }}
                           disabled={safeIndex >= sortedChapters.length - 1}
                           aria-label="Capitolo successivo"
-                          className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
+                          className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-[#767066] bg-[#FAF9F5] text-[#141413] hover:bg-[#EFE9DE] disabled:opacity-40"
                         >
                           <ChevronRight className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -1294,7 +1294,7 @@ export default function BookPreviewView({
                     </div>
 
                     {aiEditingId === activeChapter.id && (
-                      <div className="mt-4 space-y-3 rounded-xl border border-[#E6DFD8] bg-[#F5F0E8] p-4">
+                      <div className="mt-4 space-y-3 rounded-xl border border-[#767066] bg-[#F5F0E8] p-4">
                         <p className="text-sm font-medium text-[#141413]">
                           Scegli un miglioramento oppure scrivimi cosa cambiare:
                         </p>
@@ -1311,7 +1311,7 @@ export default function BookPreviewView({
                                   'expand_chapter'
                                 )
                               }
-                              className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#141413] hover:border-[#CC785C] disabled:opacity-50"
+                              className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FFFFFF] px-3 py-1.5 text-sm font-medium text-[#141413] hover:border-[#7E3A1B] disabled:opacity-50"
                             >
                               {preset.label}
                             </button>
@@ -1336,7 +1336,7 @@ export default function BookPreviewView({
                           <button
                             type="button"
                             onClick={() => setAiEditingId(null)}
-                            className="min-h-[40px] rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-4 py-1.5 text-sm font-medium text-[#141413]"
+                            className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FFFFFF] px-4 py-1.5 text-sm font-medium text-[#141413]"
                           >
                             Chiudi
                           </button>
@@ -1346,10 +1346,10 @@ export default function BookPreviewView({
 
                     {proofreadChapterId === activeChapter.id &&
                       (proofreadError || proofreadCleanMessage || proofreadIssues.length > 0) && (
-                        <div className="mt-4 space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-4">
+                        <div className="mt-4 space-y-3 rounded-xl border border-[#767066] bg-[#FAF9F5] p-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <CheckCheck className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                              <CheckCheck className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                               <p className="text-sm font-semibold text-[#141413]">
                                 Correttore bozze gratuito (italiano)
                               </p>
@@ -1362,7 +1362,7 @@ export default function BookPreviewView({
                                 setProofreadError(null);
                                 setProofreadCleanMessage(null);
                               }}
-                              className="min-h-[36px] rounded-lg border border-[#E6DFD8] bg-[#FFFFFF] px-3 py-1 text-xs font-medium text-[#141413]"
+                              className="min-h-[44px] rounded-lg border border-[#767066] bg-[#FFFFFF] px-3 py-1 text-xs font-medium text-[#141413]"
                             >
                               Chiudi
                             </button>
@@ -1371,14 +1371,14 @@ export default function BookPreviewView({
                           {proofreadError && (
                             <p
                               role="alert"
-                              className="rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm text-[#A63535]"
+                              className="rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm text-[#8F2D2D]"
                             >
                               {proofreadError}
                             </p>
                           )}
 
                           {proofreadCleanMessage && (
-                            <p className="rounded-xl border border-[#2E6B46]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#2E6B46]">
+                            <p className="rounded-xl border border-[#1F5130]/25 bg-[#F2F8F4] p-3 text-sm font-medium text-[#1F5130]">
                               {proofreadCleanMessage}
                             </p>
                           )}
@@ -1388,17 +1388,17 @@ export default function BookPreviewView({
                               {proofreadIssues.map((issue) => (
                                 <li
                                   key={issue.id}
-                                  className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3.5 text-sm"
+                                  className="rounded-xl border border-[#767066] bg-[#FFFFFF] p-3.5 text-sm"
                                 >
                                   <p className="font-medium text-[#141413]">
-                                    <span className="rounded bg-[#FDF2F2] px-1.5 py-0.5 font-mono text-xs text-[#A63535]">
+                                    <span className="rounded bg-[#FDF2F2] px-1.5 py-0.5 font-mono text-xs text-[#8F2D2D]">
                                       {issue.badText || '…'}
                                     </span>{' '}
                                     — {issue.message}
                                   </p>
                                   {issue.replacements.length > 0 && (
                                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                      <span className="text-xs text-[#6C6A64]">Correggi con:</span>
+                                      <span className="text-xs text-[#4E4B45]">Correggi con:</span>
                                       {issue.replacements.map((rep) => (
                                         <button
                                           key={rep}
@@ -1410,7 +1410,7 @@ export default function BookPreviewView({
                                               rep
                                             )
                                           }
-                                          className="min-h-[34px] rounded-lg border border-[#2E6B46]/35 bg-[#F2F8F4] px-2.5 py-1 text-xs font-semibold text-[#2E6B46] hover:bg-[#2E6B46] hover:text-white"
+                                          className="min-h-[44px] rounded-lg border border-[#1F5130]/35 bg-[#F2F8F4] px-2.5 py-1 text-xs font-semibold text-[#1F5130] hover:bg-[#1F5130] hover:text-white"
                                         >
                                           {rep}
                                         </button>
@@ -1459,10 +1459,10 @@ export default function BookPreviewView({
 
       {/* SOTTO-SCHEDA 3: STUDIO & RICERCA (NOTEBOOKLM STUDIO + GOOGLE SEARCH) */}
       {activeSubTab === 'studio' && (
-        <section className="rounded-2xl border border-[#E6DFD8] bg-[#F5F0E8] p-5 sm:p-6 space-y-6">
-          <div className="flex flex-col gap-3 border-b border-[#E6DFD8] pb-4 sm:flex-row sm:items-start sm:justify-between">
+        <section className="rounded-2xl border border-[#767066] bg-[#F5F0E8] p-5 sm:p-6 space-y-6">
+          <div className="flex flex-col gap-3 border-b border-[#767066] pb-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <div className="flex items-center gap-2 text-[#A9583E]">
+              <div className="flex items-center gap-2 text-[#6E3418]">
                 <Compass className="h-4 w-4" aria-hidden="true" />
                 <span className="font-mono text-[11px] font-medium uppercase tracking-[0.16em]">
                   Ordine e Verifiche
@@ -1471,7 +1471,7 @@ export default function BookPreviewView({
               <h2 className="mt-1.5 font-serif text-2xl font-normal tracking-[-0.02em] text-[#141413] sm:text-[28px]">
                 Date, Persone e Fatti del Libro
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-[#6C6A64] sm:text-[15px]">
+              <p className="mt-1 text-sm leading-relaxed text-[#4E4B45] sm:text-[15px]">
                 Riordina automaticamente date, persone, luoghi e controlla se manca qualche dettaglio storico.
               </p>
             </div>
@@ -1481,10 +1481,10 @@ export default function BookPreviewView({
                 href={linkedNotebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#767066] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#141413] whitespace-nowrap shrink-0 hover:bg-[#EFE9DE]"
               >
                 <span>Apri taccuino esterno</span>
-                <ExternalLink className="h-3.5 w-3.5 text-[#A9583E]" aria-hidden="true" />
+                <ExternalLink className="h-3.5 w-3.5 text-[#6E3418]" aria-hidden="true" />
               </a>
             )}
           </div>
@@ -1495,7 +1495,7 @@ export default function BookPreviewView({
                 type="checkbox"
                 checked={includeWebResearch}
                 onChange={(e) => setIncludeWebResearch(e.target.checked)}
-                className="h-4 w-4 accent-[#CC785C]"
+                className="h-4 w-4 accent-[#7E3A1B]"
               />
               <span>Controlla anche date storiche e luoghi</span>
             </label>
@@ -1506,7 +1506,7 @@ export default function BookPreviewView({
                 isGeneratingStudio || (ideas.length === 0 && sortedChapters.length === 0)
               }
               onClick={() => void onGenerateStudioReport(includeWebResearch)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#CC785C] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] whitespace-nowrap shrink-0 hover:bg-[#B8674C] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#7E3A1B] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] whitespace-nowrap shrink-0 hover:bg-[#8A431F] disabled:opacity-50"
             >
               {isGeneratingStudio ? (
                 <>
@@ -1529,7 +1529,7 @@ export default function BookPreviewView({
           {studioError && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#A63535]"
+              className="flex items-start gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-sm font-medium text-[#8F2D2D]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{studioError}</span>
@@ -1539,15 +1539,15 @@ export default function BookPreviewView({
           {studioReport ? (
             <div className="space-y-6">
               {/* Ritratto editoriale */}
-              <div className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#A9583E]">
+              <div className="rounded-xl border border-[#767066] bg-[#FFFFFF] p-5">
+                <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6E3418]">
                   Ritratto dell’opera
                 </p>
                 <p className="mt-2 font-serif text-lg leading-relaxed text-[#141413]">
                   {studioReport.executiveSummary}
                 </p>
                 {studioReport.narrativeThemes.length > 0 && (
-                  <p className="mt-3 text-xs font-medium text-[#6C6A64] sm:text-sm">
+                  <p className="mt-3 text-xs font-medium text-[#4E4B45] sm:text-sm">
                     Temi chiave: {studioReport.narrativeThemes.join(' · ')}
                   </p>
                 )}
@@ -1555,22 +1555,22 @@ export default function BookPreviewView({
 
               {/* Cronologia + Personaggi e Luoghi */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <div className="space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
-                  <div className="flex items-center gap-2 border-b border-[#EBE6DF] pb-2.5">
-                    <Calendar className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                <div className="space-y-3 rounded-xl border border-[#767066] bg-[#FFFFFF] p-5">
+                  <div className="flex items-center gap-2 border-b border-[#767066] pb-2.5">
+                    <Calendar className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                     <h3 className="font-serif text-xl font-normal text-[#141413]">
                       Cronologia dell’opera
                     </h3>
                   </div>
                   {studioReport.timeline.length === 0 ? (
-                    <p className="text-sm text-[#6C6A64]">
+                    <p className="text-sm text-[#4E4B45]">
                       Nessuna data o sequenza temporale estratta ancora.
                     </p>
                   ) : (
-                    <ol className="divide-y divide-[#EBE6DF]">
+                    <ol className="divide-y divide-[#767066]">
                       {studioReport.timeline.map((item, idx) => (
                         <li key={idx} className="py-2.5">
-                          <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#A9583E] tabular-nums">
+                          <p className="font-mono text-[11px] font-medium uppercase tracking-wide text-[#6E3418] tabular-nums">
                             {item.period} · {item.sourceTitle}
                           </p>
                           <p className="mt-0.5 text-sm leading-relaxed text-[#3D3D3A]">
@@ -1582,28 +1582,28 @@ export default function BookPreviewView({
                   )}
                 </div>
 
-                <div className="space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
-                  <div className="flex items-center gap-2 border-b border-[#EBE6DF] pb-2.5">
-                    <Users className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                <div className="space-y-3 rounded-xl border border-[#767066] bg-[#FFFFFF] p-5">
+                  <div className="flex items-center gap-2 border-b border-[#767066] pb-2.5">
+                    <Users className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                     <h3 className="font-serif text-xl font-normal text-[#141413]">
                       Personaggi e Luoghi
                     </h3>
                   </div>
                   {studioReport.peopleAndPlaces.length === 0 ? (
-                    <p className="text-sm text-[#6C6A64]">
+                    <p className="text-sm text-[#4E4B45]">
                       Nessun personaggio o luogo registrato ancora.
                     </p>
                   ) : (
-                    <ul className="divide-y divide-[#EBE6DF]">
+                    <ul className="divide-y divide-[#767066]">
                       {studioReport.peopleAndPlaces.map((ent, idx) => (
                         <li key={idx} className="py-2.5">
                           <p className="font-serif text-[17px] font-medium text-[#141413]">
                             {ent.name}{' '}
-                            <span className="font-sans text-xs font-normal text-[#6C6A64]">
+                            <span className="font-sans text-xs font-normal text-[#4E4B45]">
                               · {ent.roleOrPlace}
                             </span>
                           </p>
-                          <p className="mt-0.5 text-sm text-[#6C6A64]">{ent.detail}</p>
+                          <p className="mt-0.5 text-sm text-[#4E4B45]">{ent.detail}</p>
                         </li>
                       ))}
                     </ul>
@@ -1613,11 +1613,11 @@ export default function BookPreviewView({
 
               {/* Verifiche storiche & Fatti */}
               {studioReport.factualChecks.length > 0 && (
-                <div className="space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
+                <div className="space-y-3 rounded-xl border border-[#767066] bg-[#FFFFFF] p-5">
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
                     Verifiche di coerenza e contesto
                   </h3>
-                  <ul className="divide-y divide-[#EBE6DF]">
+                  <ul className="divide-y divide-[#767066]">
                     {studioReport.factualChecks.map((chk, idx) => (
                       <li key={idx} className="py-2.5">
                         <p className="text-sm font-semibold text-[#141413]">
@@ -1625,10 +1625,10 @@ export default function BookPreviewView({
                           <span
                             className={`text-xs font-medium ${
                               chk.confidence === 'confermato'
-                                ? 'text-[#2E6B46]'
+                                ? 'text-[#1F5130]'
                                 : chk.confidence === 'da_chiarire'
-                                  ? 'text-[#A63535]'
-                                  : 'text-[#A9583E]'
+                                  ? 'text-[#8F2D2D]'
+                                  : 'text-[#6E3418]'
                             }`}
                           >
                             ·{' '}
@@ -1639,7 +1639,7 @@ export default function BookPreviewView({
                                 : 'Contesto verificato'}
                           </span>
                         </p>
-                        <p className="mt-0.5 text-sm text-[#6C6A64]">
+                        <p className="mt-0.5 text-sm text-[#4E4B45]">
                           {chk.verificationNote}
                         </p>
                       </li>
@@ -1650,8 +1650,8 @@ export default function BookPreviewView({
 
               {/* Fonti Web verificate tramite Google Search */}
               {studioReport.webSources.length > 0 && (
-                <div className="space-y-2 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-4">
-                  <div className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-wide text-[#A9583E]">
+                <div className="space-y-2 rounded-xl border border-[#767066] bg-[#FFFFFF] p-4">
+                  <div className="flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-wide text-[#6E3418]">
                     <Globe className="h-4 w-4" aria-hidden="true" />
                     <span>Fonti consultate tramite Ricerca Google</span>
                   </div>
@@ -1662,7 +1662,7 @@ export default function BookPreviewView({
                           href={src.uri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 font-medium text-[#A9583E] underline underline-offset-2 hover:text-[#141413]"
+                          className="inline-flex items-center gap-1.5 font-medium text-[#6E3418] underline underline-offset-2 hover:text-[#141413]"
                         >
                           <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           <span>{src.title}</span>
@@ -1675,9 +1675,9 @@ export default function BookPreviewView({
 
               {/* Domande mirate per l'autore */}
               {studioReport.authorQuestions.length > 0 && (
-                <div className="space-y-3 border-t border-[#E6DFD8] pt-4">
+                <div className="space-y-3 border-t border-[#767066] pt-4">
                   <div className="flex items-center gap-2">
-                    <HelpCircle className="h-4 w-4 text-[#A9583E]" aria-hidden="true" />
+                    <HelpCircle className="h-4 w-4 text-[#6E3418]" aria-hidden="true" />
                     <h3 className="font-serif text-xl font-normal text-[#141413]">
                       Domande mirate per arricchire il libro (tocca per rispondere in Parla)
                     </h3>
@@ -1688,7 +1688,7 @@ export default function BookPreviewView({
                         key={idx}
                         type="button"
                         onClick={() => onAnswerStudioQuestion(q)}
-                        className="min-h-[44px] rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-3 text-left text-sm font-medium text-[#141413] transition-colors hover:border-[#CC785C] hover:bg-[#FAF9F5]"
+                        className="min-h-[44px] rounded-xl border border-[#767066] bg-[#FFFFFF] p-3 text-left text-sm font-medium text-[#141413] transition-colors hover:border-[#7E3A1B] hover:bg-[#FAF9F5]"
                       >
                         {q}
                       </button>
@@ -1698,11 +1698,11 @@ export default function BookPreviewView({
               )}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-[#E6DFD8] bg-[#FFFFFF] p-6 text-center">
+            <div className="rounded-xl border border-dashed border-[#767066] bg-[#FFFFFF] p-6 text-center">
               <p className="font-serif text-xl font-normal text-[#141413]">
                 La tua cronologia ti aspetta qui
               </p>
-              <p className="mx-auto mt-1.5 max-w-lg text-sm text-[#6C6A64]">
+              <p className="mx-auto mt-1.5 max-w-lg text-sm text-[#4E4B45]">
                 Con un tocco metto in ordine anni, persone, luoghi e verifico eventuali dettagli storici dei tuoi appunti.
               </p>
             </div>
@@ -1710,17 +1710,17 @@ export default function BookPreviewView({
 
           {/* Scheda automatica istantanea: Persone e Anni del tuo Libro */}
           {(localHints.people.length > 0 || localHints.years.length > 0) && (
-            <div className="rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE6DF] pb-3">
+            <div className="rounded-xl border border-[#767066] bg-[#FFFFFF] p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#767066] pb-3">
                 <div>
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#2E6B46]">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#1F5130]">
                     Estratto automatico dai tuoi testi
                   </p>
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
                     Persone e Anni del tuo Libro
                   </h3>
                 </div>
-                <span className="font-mono text-xs text-[#6C6A64] tabular-nums">
+                <span className="font-mono text-xs text-[#4E4B45] tabular-nums">
                   {localHints.people.length} legami · {localHints.years.length} anni
                 </span>
               </div>
@@ -1728,11 +1728,11 @@ export default function BookPreviewView({
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <div>
                   <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[#141413]">
-                    <Users className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+                    <Users className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                     <span>Persone e familiari citati</span>
                   </p>
                   {localHints.people.length === 0 ? (
-                    <p className="text-sm text-[#6C6A64]">
+                    <p className="text-sm text-[#4E4B45]">
                       Nomina genitori, nonni, amici o parenti nei ricordi per vederli qui in automatico.
                     </p>
                   ) : (
@@ -1740,15 +1740,15 @@ export default function BookPreviewView({
                       {localHints.people.map((person) => (
                         <li
                           key={person.name}
-                          className="flex items-start justify-between gap-2 rounded-lg border border-[#EBE6DF] bg-[#FAF9F5] px-3 py-2 text-sm"
+                          className="flex items-start justify-between gap-2 rounded-lg border border-[#767066] bg-[#FAF9F5] px-3 py-2 text-sm"
                         >
                           <div>
                             <p className="font-medium text-[#141413]">{person.name}</p>
-                            <p className="text-xs text-[#6C6A64]">
+                            <p className="text-xs text-[#4E4B45]">
                               Citato in: {person.sources.join(', ')}
                             </p>
                           </div>
-                          <span className="shrink-0 font-mono text-xs text-[#A9583E] tabular-nums">
+                          <span className="shrink-0 font-mono text-xs text-[#6E3418] tabular-nums">
                             {person.mentions}x
                           </span>
                         </li>
@@ -1759,11 +1759,11 @@ export default function BookPreviewView({
 
                 <div>
                   <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-[#141413]">
-                    <Calendar className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                    <Calendar className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                     <span>Anni individuati nella storia</span>
                   </p>
                   {localHints.years.length === 0 ? (
-                    <p className="text-sm text-[#6C6A64]">
+                    <p className="text-sm text-[#4E4B45]">
                       Quando nomini un anno (es. 1968, 1982) lo aggiungo subito alla tua linea del tempo.
                     </p>
                   ) : (
@@ -1771,9 +1771,9 @@ export default function BookPreviewView({
                       {localHints.years.map((item) => (
                         <li
                           key={item.year}
-                          className="rounded-lg border border-[#EBE6DF] bg-[#FAF9F5] px-3 py-2 text-sm"
+                          className="rounded-lg border border-[#767066] bg-[#FAF9F5] px-3 py-2 text-sm"
                         >
-                          <p className="font-mono text-xs font-semibold text-[#A9583E] tabular-nums">
+                          <p className="font-mono text-xs font-semibold text-[#6E3418] tabular-nums">
                             {item.year} · {item.sourceTitle}
                           </p>
                           <p className="mt-0.5 text-xs leading-relaxed text-[#3D3D3A]">
@@ -1791,10 +1791,10 @@ export default function BookPreviewView({
           {/* Mappa dei Ricordi (OpenStreetMap + Leaflet gratuita) + Verifica storica Wikipedia & Wikidata Italia */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {/* Mappa dei Ricordi */}
-            <div className="space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EBE6DF] pb-2.5">
+            <div className="space-y-3 rounded-xl border border-[#767066] bg-[#FFFFFF] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#767066] pb-2.5">
                 <div className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                  <MapPin className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                   <h3 className="font-serif text-xl font-normal text-[#141413]">
                     Mappa dei Ricordi (Leaflet &amp; OpenStreetMap)
                   </h3>
@@ -1808,13 +1808,13 @@ export default function BookPreviewView({
                       setPlaceInput(joined);
                       void handleGeocodePlaces(joined);
                     }}
-                    className="min-h-[34px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#A9583E] hover:border-[#CC785C] disabled:opacity-50"
+                    className="min-h-[44px] rounded-lg border border-[#767066] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#6E3418] hover:border-[#7E3A1B] disabled:opacity-50"
                   >
                     Trova luoghi dai ricordi
                   </button>
                 )}
               </div>
-              <p className="text-sm text-[#6C6A64]">
+              <p className="text-sm text-[#4E4B45]">
                 Inserisci città, paesi o quartieri del tuo libro separati da virgola, oppure estraili automaticamente dai tuoi ricordi.
               </p>
 
@@ -1828,13 +1828,13 @@ export default function BookPreviewView({
                   value={placeInput}
                   onChange={(e) => setPlaceInput(e.target.value)}
                   placeholder="Es. Napoli, Sorrento, Roma"
-                  className="min-h-[42px] flex-1 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413]"
+                  className="min-h-[44px] flex-1 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413]"
                 />
                 <button
                   type="button"
                   onClick={() => void handleGeocodePlaces()}
                   disabled={isGeocodingPlaces}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#181715] px-4 py-2 text-sm font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#181715] px-4 py-2 text-sm font-medium text-[#FAF9F5] hover:bg-[#252320] disabled:opacity-50"
                 >
                   {isGeocodingPlaces ? (
                     <>
@@ -1843,7 +1843,7 @@ export default function BookPreviewView({
                     </>
                   ) : (
                     <>
-                      <MapPin className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                      <MapPin className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                       <span>Mostra su mappa</span>
                     </>
                   )}
@@ -1851,7 +1851,7 @@ export default function BookPreviewView({
               </div>
 
               {placeError && (
-                <p className="rounded-xl border border-[#C64545]/25 bg-[#FDF2F2] p-3 text-sm text-[#A63535]">
+                <p className="rounded-xl border border-[#8F2D2D]/25 bg-[#FDF2F2] p-3 text-sm text-[#8F2D2D]">
                   {placeError}
                 </p>
               )}
@@ -1866,10 +1866,10 @@ export default function BookPreviewView({
                           key={`${m.label}-${idx}`}
                           type="button"
                           onClick={() => setSelectedPlaceIdx(idx)}
-                          className={`min-h-[36px] rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                          className={`min-h-[44px] rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                             idx === selectedPlaceIdx
                               ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                              : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:border-[#CC785C]'
+                              : 'border-[#767066] bg-[#FAF9F5] text-[#141413] hover:border-[#7E3A1B]'
                           }`}
                         >
                           {idx + 1}. {m.label}
@@ -1883,13 +1883,13 @@ export default function BookPreviewView({
                       onSelectMarker={setSelectedPlaceIdx}
                     />
 
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#6C6A64]">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#4E4B45]">
                       <span className="truncate">{activeMarker.displayName}</span>
                       <a
                         href={activeMarker.osmUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1 font-medium text-[#A9583E] underline"
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-[#6E3418] underline"
                       >
                         <span>Apri su OpenStreetMap</span>
                         <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -1901,14 +1901,14 @@ export default function BookPreviewView({
             </div>
 
             {/* Wikipedia & Wikidata Italia Storica */}
-            <div className="space-y-3 rounded-xl border border-[#E6DFD8] bg-[#FFFFFF] p-5">
-              <div className="flex items-center gap-2 border-b border-[#EBE6DF] pb-2.5">
-                <Globe className="h-4 w-4 text-[#2E6B46]" aria-hidden="true" />
+            <div className="space-y-3 rounded-xl border border-[#767066] bg-[#FFFFFF] p-5">
+              <div className="flex items-center gap-2 border-b border-[#767066] pb-2.5">
+                <Globe className="h-4 w-4 text-[#1F5130]" aria-hidden="true" />
                 <h3 className="font-serif text-xl font-normal text-[#141413]">
                   Verifica su Wikipedia &amp; Wikidata Italia
                 </h3>
               </div>
-              <p className="text-sm text-[#6C6A64]">
+              <p className="text-sm text-[#4E4B45]">
                 Controlla gratuitamente date storiche, grafia dei luoghi, canzoni o personaggi citati nei tuoi ricordi.
               </p>
 
@@ -1928,13 +1928,13 @@ export default function BookPreviewView({
                     }
                   }}
                   placeholder="Es. Terremoto dell'Irpinia 1980, Fiat 500..."
-                  className="min-h-[42px] flex-1 rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413]"
+                  className="min-h-[44px] flex-1 rounded-xl border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413]"
                 />
                 <button
                   type="button"
                   onClick={() => void handleSearchWikipedia()}
                   disabled={isSearchingWiki || !wikiQuery.trim()}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#CC785C] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#B8674C] disabled:opacity-50"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#7E3A1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#8A431F] disabled:opacity-50"
                 >
                   {isSearchingWiki ? (
                     <>
@@ -1957,7 +1957,7 @@ export default function BookPreviewView({
                       key={theme}
                       type="button"
                       onClick={() => void handleSearchWikipedia(theme)}
-                      className="min-h-[34px] rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413] hover:border-[#CC785C]"
+                      className="min-h-[44px] rounded-lg border border-[#767066] bg-[#FAF9F5] px-2.5 py-1 text-xs font-medium text-[#141413] hover:border-[#7E3A1B]"
                     >
                       {theme}
                     </button>
@@ -1966,18 +1966,18 @@ export default function BookPreviewView({
               )}
 
               {wikiError && (
-                <p className="rounded-xl border border-[#C64545]/25 bg-[#FDF2F2] p-3 text-sm text-[#A63535]">
+                <p className="rounded-xl border border-[#8F2D2D]/25 bg-[#FDF2F2] p-3 text-sm text-[#8F2D2D]">
                   {wikiError}
                 </p>
               )}
 
               {wikiInsight && (
-                <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-4">
+                <div className="rounded-xl border border-[#767066] bg-[#FAF9F5] p-4">
                   <p className="font-serif text-lg font-medium text-[#141413]">
                     {wikiInsight.title}
                   </p>
                   {wikiInsight.description && (
-                    <p className="mt-0.5 text-xs font-medium text-[#A9583E]">
+                    <p className="mt-0.5 text-xs font-medium text-[#6E3418]">
                       {wikiInsight.description}
                     </p>
                   )}
@@ -1988,7 +1988,7 @@ export default function BookPreviewView({
                     href={wikiInsight.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#2E6B46] underline"
+                    className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1F5130] underline"
                   >
                     <span>Leggi scheda completa su Wikipedia Italia</span>
                     <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1997,8 +1997,8 @@ export default function BookPreviewView({
               )}
 
               {wikidataInsights.length > 0 && (
-                <div className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-3.5">
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#6C6A64]">
+                <div className="rounded-xl border border-[#767066] bg-[#FAF9F5] p-3.5">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#4E4B45]">
                     Voci correlate su Wikidata Italia
                   </p>
                   <ul className="mt-2 space-y-1.5">
@@ -2008,12 +2008,12 @@ export default function BookPreviewView({
                           href={wd.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-[#141413] underline underline-offset-2 hover:text-[#A9583E]"
+                          className="font-semibold text-[#141413] underline underline-offset-2 hover:text-[#6E3418]"
                         >
                           {wd.label} ({wd.id})
                         </a>
                         {wd.description ? (
-                          <span className="text-[#6C6A64]"> — {wd.description}</span>
+                          <span className="text-[#4E4B45]"> — {wd.description}</span>
                         ) : null}
                       </li>
                     ))}
@@ -2028,13 +2028,13 @@ export default function BookPreviewView({
       {/* SOTTO-SCHEDA 4: RACCONTO AUDIO */}
       {activeSubTab === 'audio' && (
         <section className="rounded-2xl bg-[#181715] p-5 text-[#FAF9F5] sm:p-8">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#CC785C]">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#E8A37C]">
             Ascolto del Libro · Due voci
           </p>
           <h2 className="mt-1.5 font-serif text-2xl font-normal tracking-[-0.02em] text-[#FAF9F5] sm:text-3xl">
             Racconto Audio del tuo libro (Marco &amp; Elena)
           </h2>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#A09D96] sm:text-[15px]">
+          <p className="mt-1.5 text-sm leading-relaxed text-[#C9C5BC] sm:text-[15px]">
             Scegli se ascoltare una conversazione su <strong className="text-[#FAF9F5]">tutto il libro</strong> oppure su <strong className="text-[#FAF9F5]">un singolo capitolo</strong>.
           </p>
 
@@ -2042,10 +2042,10 @@ export default function BookPreviewView({
             <button
               type="button"
               onClick={() => setAudioFocusChapterId('')}
-              className={`min-h-[40px] rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+              className={`min-h-[44px] rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                 audioFocusChapterId === ''
-                  ? 'border-[#CC785C] bg-[#CC785C] text-[#FFFFFF]'
-                  : 'border-[#33302B] bg-[#252320] text-[#FAF9F5] hover:border-[#6C6A64]'
+                  ? 'border-[#7E3A1B] bg-[#7E3A1B] text-[#FFFFFF]'
+                  : 'border-[#33302B] bg-[#252320] text-[#FAF9F5] hover:border-[#4E4B45]'
               }`}
             >
               Tutto il libro
@@ -2055,10 +2055,10 @@ export default function BookPreviewView({
                 key={c.id}
                 type="button"
                 onClick={() => setAudioFocusChapterId(c.id)}
-                className={`min-h-[40px] rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                className={`min-h-[44px] rounded-xl border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                   audioFocusChapterId === c.id
-                    ? 'border-[#CC785C] bg-[#CC785C] text-[#FFFFFF]'
-                    : 'border-[#33302B] bg-[#252320] text-[#FAF9F5] hover:border-[#6C6A64]'
+                    ? 'border-[#7E3A1B] bg-[#7E3A1B] text-[#FFFFFF]'
+                    : 'border-[#33302B] bg-[#252320] text-[#FAF9F5] hover:border-[#4E4B45]'
                 }`}
               >
                 Cap. {c.order}: {c.title}
@@ -2076,7 +2076,7 @@ export default function BookPreviewView({
                 isGeneratingOverviewAudio ||
                 (ideas.length === 0 && sortedChapters.length === 0)
               }
-              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#CC785C] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#B8674C] disabled:opacity-50 sm:text-[15px]"
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#7E3A1B] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#8A431F] disabled:opacity-50 sm:text-[15px]"
             >
               {isGeneratingOverviewAudio ? (
                 <>
@@ -2099,7 +2099,7 @@ export default function BookPreviewView({
           {overviewAudioError && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2 rounded-xl border border-[#C64545]/40 bg-[#2C1A1A] p-3 text-sm font-medium text-[#F5B5B5]"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-[#8F2D2D]/40 bg-[#2C1A1A] p-3 text-sm font-medium text-[#F5B5B5]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{overviewAudioError}</span>
@@ -2115,9 +2115,9 @@ export default function BookPreviewView({
                 <a
                   href={overviewAudioSrc}
                   download="podcast-del-libro.wav"
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#3A3732] bg-[#1F1E1B] px-3 py-1 text-xs font-medium text-[#FAF9F5] hover:bg-[#302D29]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#3A3732] bg-[#1F1E1B] px-3 py-1 text-xs font-medium text-[#FAF9F5] hover:bg-[#302D29]"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
+                  <Download className="h-3.5 w-3.5 text-[#E8A37C]" aria-hidden="true" />
                   <span>Scarica audio (.wav)</span>
                 </a>
               </div>
@@ -2126,7 +2126,7 @@ export default function BookPreviewView({
                 <div className="mt-4 space-y-2.5 border-t border-[#33302B] pt-4 text-sm leading-relaxed text-[#E2DFD8] sm:text-[15px]">
                   {overviewTurns.map((t, idx) => (
                     <p key={idx}>
-                      <strong className="text-[#CC785C]">{t.speaker}:</strong> {t.line}
+                      <strong className="text-[#E8A37C]">{t.speaker}:</strong> {t.line}
                     </p>
                   ))}
                 </div>

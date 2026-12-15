@@ -13,7 +13,7 @@ export default function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[66px] left-3 right-3 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xl border border-[#C64545]/30 bg-[#FDF2F2] px-3.5 py-2.5 text-xs font-medium text-[#A63535] shadow-md md:bottom-4 md:left-4 md:right-auto md:text-sm"
+      className="fixed bottom-[66px] left-3 right-3 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xl border border-[#8F2D2D]/30 bg-[#FDF2F2] px-3.5 py-2.5 text-xs font-medium text-[#8F2D2D] shadow-md md:bottom-4 md:left-4 md:right-auto md:text-sm"
     >
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span>Sei senza internet: i tuoi testi salvati restano al sicuro qui.</span>

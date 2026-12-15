@@ -237,7 +237,7 @@ export default function BookCoverStudio({
           {displayAuthor}
         </p>
         <div
-          className="mx-auto mt-2 h-px w-10 opacity-75"
+          className="mx-auto mt-2 h-px w-11 opacity-75"
           style={{ backgroundColor: theme.accentHex }}
         />
       </div>
@@ -313,7 +313,7 @@ export default function BookCoverStudio({
           Quarta di copertina
         </p>
         <div
-          className="h-px w-10 opacity-60"
+          className="h-px w-11 opacity-60"
           style={{ backgroundColor: theme.accentHex }}
         />
         <p
@@ -355,7 +355,7 @@ export default function BookCoverStudio({
   );
 
   return (
-    <section className="rounded-xl border border-[#E6DFD8] bg-[#FAF9F5] p-5 sm:p-6">
+    <section className="rounded-xl border border-[#767066] bg-[#FAF9F5] p-5 sm:p-6">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         {/* COLONNA SINISTRA: VETRINA 3D SU SUPERFICIE DARK OBSIDIAN (#181715) */}
         <div className="mx-auto w-full max-w-[300px] shrink-0 rounded-xl border border-[#252320] bg-[#181715] p-5 text-[#FAF9F5] lg:mx-0">
@@ -377,10 +377,10 @@ export default function BookCoverStudio({
                 role="tab"
                 aria-selected={previewAngle === angle}
                 onClick={() => setPreviewAngle(angle)}
-                className={`min-h-[34px] rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
                   previewAngle === angle
-                    ? 'bg-[#CC785C] text-white'
-                    : 'text-[#A09D96] hover:text-[#FAF9F5]'
+                    ? 'bg-[#7E3A1B] text-white'
+                    : 'text-[#C9C5BC] hover:text-[#FAF9F5]'
                 }`}
               >
                 {label}
@@ -441,7 +441,7 @@ export default function BookCoverStudio({
           )}
 
           {coverAsset?.artTitle && (
-            <p className="mt-4 text-center text-xs text-[#A09D96]">
+            <p className="mt-4 text-center text-xs text-[#C9C5BC]">
               Tavola: <strong className="font-medium text-[#FAF9F5]">{coverAsset.artTitle}</strong> ·{' '}
               {COVER_ART_STYLE_LABELS[coverAsset.artStyle]}
             </p>
@@ -451,12 +451,12 @@ export default function BookCoverStudio({
             type="button"
             disabled={isExportingPng}
             onClick={() => void handleDownloadPng()}
-            className="mt-4 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-[#35322E] bg-[#252320] px-4 py-2 text-xs font-medium text-[#FAF9F5] transition-colors hover:bg-[#312E2A] disabled:opacity-60 sm:text-sm"
+            className="mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#35322E] bg-[#252320] px-4 py-2 text-xs font-medium text-[#FAF9F5] transition-colors hover:bg-[#312E2A] disabled:opacity-60 sm:text-sm"
           >
             {isExportingPng ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#CC785C]" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#E8A37C]" aria-hidden="true" />
             ) : (
-              <Download className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+              <Download className="h-4 w-4 text-[#E8A37C]" aria-hidden="true" />
             )}
             <span>Scarica immagine copertina</span>
           </button>
@@ -470,12 +470,12 @@ export default function BookCoverStudio({
 
         {/* COLONNA DESTRA: ATELIER ILLUSTRATIVO + DATI EDITORIALI */}
         <div className="flex-1 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6DFD8] pb-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#767066] pb-4">
             <div>
               <h2 className="font-serif text-[28px] font-normal tracking-[-0.02em] text-[#141413]">
                 Copertina del Libro
               </h2>
-              <p className="mt-1 text-sm leading-relaxed text-[#6C6A64]">
+              <p className="mt-1 text-sm leading-relaxed text-[#4E4B45]">
                 Crea un’illustrazione su misura tratta dalle tue storie oppure scegli una foto dal tuo dispositivo.
               </p>
             </div>
@@ -483,16 +483,16 @@ export default function BookCoverStudio({
               type="button"
               onClick={onRequestCoverProposals}
               disabled={isGeneratingCovers}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#E6DFD8] bg-[#EFE9DE] px-4 py-2 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E8E0D2] disabled:opacity-60"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#767066] bg-[#EFE9DE] px-4 py-2 text-sm font-medium text-[#141413] whitespace-nowrap shrink-0 transition-colors hover:bg-[#E8E0D2] disabled:opacity-60"
             >
               {isGeneratingCovers ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin text-[#CC785C]" aria-hidden="true" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#7E3A1B]" aria-hidden="true" />
                   <span>Cerco 3 idee...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                   <span>Proponi 3 idee complete</span>
                 </>
               )}
@@ -500,10 +500,10 @@ export default function BookCoverStudio({
           </div>
 
           {/* SEZIONE 1: ILLUSTRAZIONE SU MISURA CON GEMINI */}
-          <div className="space-y-3.5 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE]/75 p-4">
+          <div className="space-y-3.5 rounded-xl border border-[#767066] bg-[#EFE9DE]/75 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Paintbrush className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                <Paintbrush className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                 <h3 className="text-sm font-medium text-[#141413]">
                   Stile dell’illustrazione editoriale
                 </h3>
@@ -520,16 +520,16 @@ export default function BookCoverStudio({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3 py-1 text-xs font-medium text-[#141413] hover:border-[#CC785C]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#767066] bg-[#FAF9F5] px-3 py-1 text-xs font-medium text-[#141413] hover:border-[#7E3A1B]"
                 >
-                  <ImagePlus className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
+                  <ImagePlus className="h-3.5 w-3.5 text-[#7E3A1B]" aria-hidden="true" />
                   <span>Carica immagine tua</span>
                 </button>
                 {coverAsset && (
                   <button
                     type="button"
                     onClick={() => void onClearArtwork()}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#6C6A64] hover:text-[#C64545]"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-[#4E4B45] hover:text-[#8F2D2D]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Torna a copertina semplice</span>
@@ -546,10 +546,10 @@ export default function BookCoverStudio({
                     key={styleKey}
                     type="button"
                     onClick={() => setSelectedArtStyle(styleKey)}
-                    className={`flex min-h-[40px] items-center justify-center rounded-lg border px-2.5 py-1.5 text-center text-xs font-medium transition-colors ${
+                    className={`flex min-h-[44px] items-center justify-center rounded-lg border px-2.5 py-1.5 text-center text-xs font-medium transition-colors ${
                       active
                         ? 'border-[#181715] bg-[#181715] text-[#FAF9F5]'
-                        : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#141413] hover:border-[#CC785C]'
+                        : 'border-[#767066] bg-[#FAF9F5] text-[#141413] hover:border-[#7E3A1B]'
                     }`}
                   >
                     {COVER_ART_STYLE_LABELS[styleKey]}
@@ -557,7 +557,7 @@ export default function BookCoverStudio({
                 );
               })}
             </div>
-            <p className="text-xs text-[#6C6A64]">
+            <p className="text-xs text-[#4E4B45]">
               {COVER_ART_STYLE_DESCRIPTIONS[selectedArtStyle]}
             </p>
 
@@ -567,7 +567,7 @@ export default function BookCoverStudio({
                 value={refinementNote}
                 onChange={(e) => setRefinementNote(e.target.value)}
                 placeholder="Dettaglio visivo desiderato (es. un porto all’alba con una barca di legno...)"
-                className="min-h-[42px] flex-1 rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413] placeholder:text-[#8E8B82] focus:border-[#CC785C] focus:bg-white"
+                className="min-h-[44px] flex-1 rounded-lg border border-[#767066] bg-[#FAF9F5] px-3.5 py-2 text-sm text-[#141413] placeholder:text-[#4E4B45] focus:border-[#7E3A1B] focus:bg-white"
               />
               <button
                 type="button"
@@ -575,7 +575,7 @@ export default function BookCoverStudio({
                 onClick={() =>
                   void onGenerateArtwork(selectedArtStyle, refinementNote.trim() || undefined)
                 }
-                className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-lg bg-[#CC785C] px-4 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#A9583E] disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#7E3A1B] px-4 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#6E3418] disabled:opacity-60"
               >
                 {isGeneratingArtwork ? (
                   <>
@@ -603,7 +603,7 @@ export default function BookCoverStudio({
             {(artworkError || uploadError) && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-[#C64545]/30 bg-[#FDF2F2] p-3 text-xs font-medium text-[#A63535]"
+                className="flex items-start gap-2 rounded-lg border border-[#8F2D2D]/30 bg-[#FDF2F2] p-3 text-xs font-medium text-[#8F2D2D]"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{artworkError || uploadError}</span>
@@ -628,7 +628,7 @@ export default function BookCoverStudio({
                   onChangeCoverFields({ bookWorkingTitle: e.target.value })
                 }
                 placeholder="Es. Le mie storie di mare"
-                className="min-h-[42px] w-full rounded-lg border border-[#E6DFD8] bg-white px-3.5 py-2 text-sm text-[#141413] focus:border-[#CC785C] sm:text-[15px]"
+                className="min-h-[44px] w-full rounded-lg border border-[#767066] bg-white px-3.5 py-2 text-sm text-[#141413] focus:border-[#7E3A1B] sm:text-[15px]"
               />
             </div>
 
@@ -647,7 +647,7 @@ export default function BookCoverStudio({
                   onChangeCoverFields({ bookSubtitle: e.target.value })
                 }
                 placeholder="Es. Ricordi, incontri e vita vissuta"
-                className="min-h-[42px] w-full rounded-lg border border-[#E6DFD8] bg-white px-3.5 py-2 text-sm text-[#141413] focus:border-[#CC785C] sm:text-[15px]"
+                className="min-h-[44px] w-full rounded-lg border border-[#767066] bg-white px-3.5 py-2 text-sm text-[#141413] focus:border-[#7E3A1B] sm:text-[15px]"
               />
             </div>
           </div>
@@ -667,7 +667,7 @@ export default function BookCoverStudio({
                 onChangeCoverFields({ coverTagline: e.target.value })
               }
               placeholder="Es. Una storia raccontata con il cuore, per chi verrà dopo"
-              className="min-h-[42px] w-full rounded-lg border border-[#E6DFD8] bg-white px-3.5 py-2 text-sm text-[#141413] focus:border-[#CC785C] sm:text-[15px]"
+              className="min-h-[44px] w-full rounded-lg border border-[#767066] bg-white px-3.5 py-2 text-sm text-[#141413] focus:border-[#7E3A1B] sm:text-[15px]"
             />
           </div>
 
@@ -684,7 +684,7 @@ export default function BookCoverStudio({
               value={coverAsset?.backCoverBlurb ?? defaultBackBlurb}
               onChange={(e) => void onUpdateBackCoverBlurb(e.target.value)}
               placeholder="Il testo che il lettore legge sul retro del libro in libreria..."
-              className="w-full rounded-lg border border-[#E6DFD8] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#141413] focus:border-[#CC785C]"
+              className="w-full rounded-lg border border-[#767066] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#141413] focus:border-[#7E3A1B]"
             />
           </div>
 
@@ -702,10 +702,10 @@ export default function BookCoverStudio({
                       key={key}
                       type="button"
                       onClick={() => onChangeCoverFields({ coverTheme: key })}
-                      className={`flex min-h-[40px] items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                      className={`flex min-h-[44px] items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
                         selected
                           ? 'border-[#181715] bg-[#EFE9DE] text-[#141413]'
-                          : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#3D3D3A] hover:bg-[#EFE9DE]/60'
+                          : 'border-[#767066] bg-[#FAF9F5] text-[#3D3D3A] hover:bg-[#EFE9DE]/60'
                       }`}
                     >
                       <span
@@ -732,10 +732,10 @@ export default function BookCoverStudio({
                       key={key}
                       type="button"
                       onClick={() => onChangeCoverFields({ coverMotif: key })}
-                      className={`flex min-h-[40px] items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      className={`flex min-h-[44px] items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                         selected
                           ? 'border-[#181715] bg-[#EFE9DE] text-[#141413]'
-                          : 'border-[#E6DFD8] bg-[#FAF9F5] text-[#3D3D3A] hover:bg-[#EFE9DE]/60'
+                          : 'border-[#767066] bg-[#FAF9F5] text-[#3D3D3A] hover:bg-[#EFE9DE]/60'
                       }`}
                     >
                       <span className="truncate">{COVER_MOTIF_LABELS[key]}</span>
@@ -747,26 +747,26 @@ export default function BookCoverStudio({
           </div>
 
           {coverProposals.length > 0 && (
-            <div className="mt-4 space-y-2.5 rounded-xl border border-[#E6DFD8] bg-[#EFE9DE]/75 p-4">
+            <div className="mt-4 space-y-2.5 rounded-xl border border-[#767066] bg-[#EFE9DE]/75 p-4">
               <div className="flex items-center gap-2 text-sm font-medium text-[#141413]">
-                <BookOpen className="h-4 w-4 text-[#CC785C]" aria-hidden="true" />
+                <BookOpen className="h-4 w-4 text-[#7E3A1B]" aria-hidden="true" />
                 <span>3 direzioni editoriali pensate per il tuo libro:</span>
               </div>
               <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
                 {coverProposals.map((prop) => (
                   <div
                     key={prop.id}
-                    className="flex flex-col justify-between rounded-lg border border-[#E6DFD8] bg-[#FAF9F5] p-3.5"
+                    className="flex flex-col justify-between rounded-lg border border-[#767066] bg-[#FAF9F5] p-3.5"
                   >
                     <div>
                       <p className="font-serif text-lg font-normal text-[#141413]">
                         {prop.title}
                       </p>
                       {prop.subtitle && (
-                        <p className="mt-1 text-xs text-[#6C6A64]">{prop.subtitle}</p>
+                        <p className="mt-1 text-xs text-[#4E4B45]">{prop.subtitle}</p>
                       )}
                       {prop.artStyle && (
-                        <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-[#CC785C]">
+                        <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-[#7E3A1B]">
                           {COVER_ART_STYLE_LABELS[prop.artStyle]}
                         </p>
                       )}
@@ -781,9 +781,9 @@ export default function BookCoverStudio({
                         if (prop.artDirection) setRefinementNote(prop.artDirection);
                         onApplyCoverProposal(prop);
                       }}
-                      className="mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#E6DFD8] bg-white px-3 py-1.5 text-xs font-medium text-[#141413] hover:border-[#CC785C] hover:bg-[#FAF2EE]"
+                      className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-lg border border-[#767066] bg-white px-3 py-1.5 text-xs font-medium text-[#141413] hover:border-[#7E3A1B] hover:bg-[#FAF2EE]"
                     >
-                      <Check className="h-3.5 w-3.5 text-[#CC785C]" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5 text-[#7E3A1B]" aria-hidden="true" />
                       <span>Applica questa idea</span>
                     </button>
                   </div>

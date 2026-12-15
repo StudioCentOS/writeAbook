@@ -130,13 +130,13 @@ h1, h2 {
   font-size: 1.05em;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #A9583E;
+  color: #6E3418;
 }
 .chapter-kicker {
   font-size: 0.8em;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #A9583E;
+  color: #6E3418;
   margin-bottom: 0.4em;
 }
 .chapter-summary {
