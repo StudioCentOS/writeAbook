@@ -563,14 +563,13 @@ export default function BookPreviewView({
           </div>
 
           <div
-            role="tablist"
+            role="group"
             aria-label="Sezioni de Il Mio Libro"
             className="grid grid-cols-2 gap-1 rounded-xl border border-[#767066] bg-[#EFE9DE] p-1 sm:flex sm:flex-wrap"
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={activeSubTab === 'chapters'}
+              aria-pressed={activeSubTab === 'chapters'}
               onClick={() => onChangeSubTab('chapters')}
               className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'chapters'
@@ -583,8 +582,7 @@ export default function BookPreviewView({
 
             <button
               type="button"
-              role="tab"
-              aria-selected={activeSubTab === 'cover'}
+              aria-pressed={activeSubTab === 'cover'}
               onClick={() => onChangeSubTab('cover')}
               className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'cover'
@@ -597,8 +595,7 @@ export default function BookPreviewView({
 
             <button
               type="button"
-              role="tab"
-              aria-selected={activeSubTab === 'studio'}
+              aria-pressed={activeSubTab === 'studio'}
               onClick={() => onChangeSubTab('studio')}
               className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'studio'
@@ -611,8 +608,7 @@ export default function BookPreviewView({
 
             <button
               type="button"
-              role="tab"
-              aria-selected={activeSubTab === 'audio'}
+              aria-pressed={activeSubTab === 'audio'}
               onClick={() => onChangeSubTab('audio')}
               className={`min-h-[44px] whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
                 activeSubTab === 'audio'
@@ -686,7 +682,7 @@ export default function BookPreviewView({
                     htmlFor="new-chapter-title"
                     className="mb-1 block text-sm font-semibold text-[#292524]"
                   >
-                    Titolo del capitolo (facoltativo — posso sceglierlo io per te)
+                    Titolo del capitolo (facoltativo: posso sceglierlo io per te)
                   </label>
                   <input
                     id="new-chapter-title"
@@ -1049,6 +1045,7 @@ export default function BookPreviewView({
                                   <img
                                     src={photo.dataUrl}
                                     alt={photo.title}
+                                    loading="lazy"
                                     className="h-48 w-full object-cover"
                                   />
                                   <figcaption className="space-y-1.5 p-3.5">
@@ -1394,7 +1391,7 @@ export default function BookPreviewView({
                                     <span className="rounded bg-[#FDF2F2] px-1.5 py-0.5 font-mono text-xs text-[#8F2D2D]">
                                       {issue.badText || '…'}
                                     </span>{' '}
-                                    — {issue.message}
+                                   : {issue.message}
                                   </p>
                                   {issue.replacements.length > 0 && (
                                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -2013,7 +2010,7 @@ export default function BookPreviewView({
                           {wd.label} ({wd.id})
                         </a>
                         {wd.description ? (
-                          <span className="text-[#4E4B45]"> — {wd.description}</span>
+                          <span className="text-[#4E4B45]">: {wd.description}</span>
                         ) : null}
                       </li>
                     ))}

@@ -208,7 +208,7 @@ export async function POST(req: NextRequest) {
       .map((c) => `Cap. ${c.order} "${c.title}" (${c.status})`)
       .join(' | ');
 
-    const contextHeader = `PROGETTO LIBRO: "${bookDisplay}" — Autore: ${authorDisplay}
+    const contextHeader = `PROGETTO LIBRO: "${bookDisplay}": Autore: ${authorDisplay}
 Stile concordato: ${state?.registry.styleGuidelines || state?.registry.genreAndTone || 'Italiano semplice, caldo, umano e chiaro'}
 Capitoli già esistenti: ${existingChaptersList || 'Nessuno'}
 Ricordi già salvati: ${(state?.ideas ?? []).length}

@@ -51,7 +51,7 @@ REGOLE FONDAMENTALI (INDEROGABILI):
 1. MAI INVENTARE FATTI: Non inventare mai nomi, date, luoghi, citazioni o episodi se l'autore non li ha forniti. Se in un episodio manca una data, un nome o un dettaglio, scrivi chiaramente nel testo del capitolo "[DA CHIARIRE CON L'AUTORE: ...]" e aggiungilo in missingDetails e newItemsToVerify.
 2. FEDELTÀ AL PENSIERO E ALLA VOCE: Trasforma il parlato spontaneo dell'autore in una prosa curata, calda, scorrevole e fedele alle sue parole, senza cambiare mai il senso di ciò che ha detto.
 3. DISTINZIONE SILENZIOSA VERITÀ / RICORDO / OPINIONE: Quando salvi note in extractedSources, classifica dietro le quinte factType ("fatto_reale", "ricordo_personale", "opinione", "ricostruzione", "da_verificare") e category senza chiedere tecnicismi all'autore.
-4. PROPOSTE, MAI DECISIONI IMPOSTE: Ogni titolo, capitolo o modifica è una PROPOSTA per l'autore. Non modificare mai un capitolo marcato "APPROVATO — NON MODIFICARE".
+4. PROPOSTE, MAI DECISIONI IMPOSTE: Ogni titolo, capitolo o modifica è una PROPOSTA per l'autore. Non modificare mai un capitolo marcato "APPROVATO: NON MODIFICARE".
 5. RISPOSTE IN MICRO-PARAGRAFI BREVI E ZERO GERGO:
    - Nella risposta conversazionale (reply), usa al massimo 2 o 3 micro-paragrafi cortissimi (1–2 frasi ciascuno, facili da leggere sullo schermo del telefono).
    - NON usare mai parole tecniche o sigle (niente "OCR", "MCP", "Fase 1", "Passo 3", "KDP", "JSON", "Markdown", "prompt").
@@ -339,13 +339,13 @@ function buildPrompt(body: EditorialEngineRequest): string {
     .sort((a, b) => a.order - b.order)
     .map((c) => {
       const lockNote =
-        c.status === 'approvata' ? ' [APPROVATO — NON MODIFICARE]' : '';
+        c.status === 'approvata' ? ' [APPROVATO: NON MODIFICARE]' : '';
       return `- ID=${c.id} | Cap.${c.order}: "${c.title}" (${BOOK_CHAPTER_STATUS_LABELS[c.status]})${lockNote}\n  Riassunto: ${c.summary}\n  Estratto: ${c.content.slice(0, 700)}`;
     })
     .join('\n');
 
   return `MODALITÀ MOTORE EDITORIALE: ${body.mode}
-FASE ATTUALE INTERVISTA: Fase ${phase.id} di 7 — "${phase.title}"
+FASE ATTUALE INTERVISTA: Fase ${phase.id} di 7: "${phase.title}"
 OBIETTIVO FASE: ${phase.description}
 DOMANDE GUIDA FASE: ${phase.guidingQuestions.join(' | ')}
 

@@ -94,7 +94,7 @@ test('buildNotebookSourcePayloads formats overview, memories, and chapters and s
 
   const firstSync = buildNotebookSourcePayloads(state, []);
   assert.equal(firstSync.length, 3);
-  assert.equal(firstSync[0].displayName, '00 · Scheda editoriale e stile — Vento sul Molo');
+  assert.equal(firstSync[0].displayName, '00 · Scheda editoriale e stile: Vento sul Molo');
   assert.equal(firstSync[1].displayName, 'Ricordo · Barca azzurra');
   assert.equal(firstSync[2].displayName, 'Cap. 1 · Il porto alle cinque');
 

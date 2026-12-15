@@ -9,8 +9,8 @@ interface SpeakRequestBody {
 
 function cleanTextForSpeech(raw: string): string {
   return raw
-    .replace(/\[DA CHIEDERE[^\]]*\]/gi, ' — dettaglio da chiedere all’autore — ')
-    .replace(/\[DA CHIARIRE[^\]]*\]/gi, ' — dettaglio da chiarire con l’autore — ')
+    .replace(/\[DA CHIEDERE[^\]]*\]/gi, ': dettaglio da chiedere all’autore: ')
+    .replace(/\[DA CHIARIRE[^\]]*\]/gi, ': dettaglio da chiarire con l’autore: ')
     .replace(/[#*_`>]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()

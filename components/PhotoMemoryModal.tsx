@@ -258,6 +258,8 @@ export default function PhotoMemoryModal({
                 <img
                   src={previewUrl}
                   alt="Fotografia scelta per il ricordo"
+                  width={800}
+                  height={600}
                   className="max-h-56 w-full rounded-lg border border-[#767066] object-cover"
                 />
               </div>

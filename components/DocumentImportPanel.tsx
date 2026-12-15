@@ -621,7 +621,7 @@ export default function DocumentImportPanel({
               <ul className="space-y-1 pl-1 text-sm text-[#3D3D3A]">
                 {analysis.proposedChapters.map((ch, idx) => (
                   <li key={`${ch.title}-${idx}`}>
-                    <strong className="text-[#141413]">{idx + 1}. {ch.title}</strong> — {ch.summary}
+                    <strong className="text-[#141413]">{idx + 1}. {ch.title}</strong>: {ch.summary}
                   </li>
                 ))}
               </ul>

@@ -47,8 +47,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: 'Laboratorio Editoriale — Il tuo libro, dalla voce al manoscritto',
-    template: '%s — Laboratorio Editoriale',
+    default: 'Laboratorio Editoriale: Il tuo libro, dalla voce al manoscritto',
+    template: '%s: Laboratorio Editoriale',
   },
   description:
     'Assistente editoriale guidato in italiano: dalla prima idea, dettata a voce, al manoscritto impaginato e alla pubblicazione su Amazon KDP.',
@@ -65,14 +65,14 @@ export const metadata: Metadata = {
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
-    title: 'Laboratorio Editoriale — Il tuo libro, dalla voce al manoscritto',
+    title: 'Laboratorio Editoriale: Il tuo libro, dalla voce al manoscritto',
     description:
       'Assistente editoriale guidato in italiano: dalla prima idea al manoscritto e alla pubblicazione su Amazon KDP.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Laboratorio Editoriale — Il tuo libro, dalla voce al manoscritto',
+    title: 'Laboratorio Editoriale: Il tuo libro, dalla voce al manoscritto',
     description:
       'Assistente editoriale guidato in italiano: dalla prima idea al manoscritto e alla pubblicazione su Amazon KDP.',
   },

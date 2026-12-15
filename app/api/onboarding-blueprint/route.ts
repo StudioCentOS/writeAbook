@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
     const ai = getGeminiClient();
     const clampedCount = Math.max(1, Math.min(20, Math.round(input.plannedChapterCount || 6)));
     const displayAuthor = getDisplayAuthorName(input.authorName);
-    const styleLabel = [input.writingStyle, input.writingStyleCustom].filter(Boolean).join(' — ');
+    const styleLabel = [input.writingStyle, input.writingStyleCustom].filter(Boolean).join(': ');
 
     const prompt = `Sei il direttore editoriale di un laboratorio di scrittura italiano semplicissimo da usare anche per chi non è pratico di tecnologia.
 Hai appena raccolto le risposte di configurazione iniziale di un nuovo progetto editoriale. Il tuo compito è impostare subito tutto dietro le quinte (stile di voce, scaletta capitoli, copertina coerente e messaggio di benvenuto nella chat Parla).
@@ -175,7 +175,7 @@ DATI INSERITI DALL'AUTORE:
         ? ` (Collana: ${input.seriesName || 'Da definire'}, Volume ${input.volumeNumber || 1})`
         : ''
     }
-- Titolo provvisorio scelto: ${input.bookWorkingTitle?.trim() || 'Nessuno ancora — proponine uno caldo e centrato'}
+- Titolo provvisorio scelto: ${input.bookWorkingTitle?.trim() || 'Nessuno ancora: proponine uno caldo e centrato'}
 - Sottotitolo attuale: ${input.bookSubtitle?.trim() || 'Da proporre'}
 - Idea / Testo di partenza: ${input.bookConcept?.trim() || 'L’autore la racconterà man mano'}
 - Significato profondo dell’opera: ${input.bookMeaning?.trim() || 'Da approfondire insieme'}

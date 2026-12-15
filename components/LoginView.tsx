@@ -217,14 +217,13 @@ export default function LoginView({
 
             {/* Accesso alternativo con email */}
             <div
-              role="tablist"
+              role="group"
               aria-label="Modalità di accesso"
               className="mt-5 grid grid-cols-2 border-b border-[#767066]"
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={mode === 'login'}
+                aria-pressed={mode === 'login'}
                 onClick={() => {
                   setMode('login');
                   setLocalError(null);
@@ -240,8 +239,7 @@ export default function LoginView({
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={mode === 'register'}
+                aria-pressed={mode === 'register'}
                 onClick={() => {
                   setMode('register');
                   setLocalError(null);

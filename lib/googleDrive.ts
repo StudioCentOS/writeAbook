@@ -56,10 +56,10 @@ export function buildDriveBookFilenames(bookTitle: string): {
 } {
   const safeTitle = sanitizeDriveFilenamePart(bookTitle);
   return {
-    docName: `Manoscritto Modificabile — ${safeTitle}`,
-    pdfName: `Libro Pronto Stampa Amazon KDP — ${safeTitle}.pdf`,
-    coverName: `Copertina Alta Risoluzione KDP — ${safeTitle}.png`,
-    txtName: `Scheda e Testo Completo — ${safeTitle}.txt`,
+    docName: `Manoscritto Modificabile: ${safeTitle}`,
+    pdfName: `Libro Pronto Stampa Amazon KDP: ${safeTitle}.pdf`,
+    coverName: `Copertina Alta Risoluzione KDP: ${safeTitle}.png`,
+    txtName: `Scheda e Testo Completo: ${safeTitle}.txt`,
   };
 }
 

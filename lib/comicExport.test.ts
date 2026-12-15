@@ -171,7 +171,7 @@ test('buildComicPrintPackage survives a loader that throws', async () => {
 
 test('getComicPackageFileName builds a safe slug and volume suffix', () => {
   assert.equal(
-    getComicPackageFileName('Onde Granata — Città & Mare', 2),
+    getComicPackageFileName('Onde Granata: Città & Mare', 2),
     'onde-granata-citta-mare-volume-2-stampa.zip'
   );
   assert.equal(getComicPackageFileName('', 0), 'fumetto-volume-1-stampa.zip');
