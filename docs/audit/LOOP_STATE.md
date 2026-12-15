@@ -44,6 +44,17 @@ Le 14 rotte API sono `analyze-files`, `audio-overview`, `book-agent`, `editorial
 - La prova di accesso Google con un account vero in produzione resta da fare. Il dominio ora è autorizzato, la prova con credenziali vere non è eseguibile da un agente.
 - MCPFS, Obscura e Rust Agent Runtime sono documenti di confine in `docs/architecture/agent-runtime-integration.md`. Nessun worker risulta distribuito dal repository. Restano fuori dalle rotte Next.js, come scritto nel documento.
 
+## Suddivisione libri e fumetti, aggiunta su richiesta del 2026-12-15
+
+La mappa completa sta in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`. In sintesi:
+
+- Dentro writeAbook la scelta nasce in `FirstBookOnboarding` e vive in `registry.workType`. Il libro si esporta con EPUB, DOCX e stampa HTML in TypeScript. Il fumetto aggiunge tavole in IndexedDB, sottoraccolta `pages` su Firestore, manifest di stampa ed export, e PDF dal binario Rust in modalità `comic` o `coloring`.
+- `flow-runner` non contiene libri, fumetti o KDP nel codice. È una pipeline generica daily, leads e seo. Il blocco per registrare il server delle tavole nel suo `.mcp.json` manca, mentre il meccanismo `call_mcp_tool` esiste in `src/core.rs`.
+- `kdp-comic-builder` e `onde-granata-mcp` sanno solo fumetti e album da colorare. Hanno formati di ingresso propri, incompatibili col manifest di writeAbook, e zero test. Il server MCP ha autenticazione facoltativa e CORS aperto.
+- `writeabook-pr-files(1)` è la fotografia della PR 3 già fusa. Il builder è poi cresciuto da 173 a 782 righe nel repository.
+
+Le voci nuove sono AB-13, AB-14, AB-15 e AB-16 nel backlog.
+
 ## Prossima azione esatta
 
-Completare la slice AB-02 nel worktree, lanciare il cancello completo in locale, leggere il diff per intero, poi commit, `gitleaks` e push del ramo. Segue la slice AB-03 sull'immagine Docker. Il merge su `main` avviene solo con CI verde sulla pull request.
+AB-02 è chiusa e spinta nel commit `39a99cb`, con cancello verde nel worktree prima del commit. La prossima slice di codice è AB-03 sull'immagine Docker dallo standalone, con prova di avvio vera in locale. Le voci AB-13 e AB-14 chiedono prima una scelta di Ciro, perché toccano progetti fuori da questo repository. Il merge su `main` avviene solo con CI verde sulla pull request.

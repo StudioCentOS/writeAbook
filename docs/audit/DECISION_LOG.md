@@ -25,3 +25,15 @@
 
 - Decisione: AB-03 si ferma alla prova in locale. Nessun deploy su soliso, nessuna pubblicazione di regole Firestore, nessun merge senza CI verde.
 - Motivo: distribuire è un atto operativo separato. La prova locale con contenitore vero chiude la parte di codice. Il rilascio lo decide Ciro come da regole del repository.
+## D-006, 2026-12-15 - Progetti esterni in sola lettura
+
+- Decisione: i quattro percorsi in `/home/autcir/Projects/flow-runner/` si leggono e si descrivono. Questo ramo non li modifica.
+- Motivo: sono copie sciolte senza git, fuori dal repository writeAbook. Ogni scelta su tenerli, fonderli o rimuoverli chiede Ciro e sta nelle voci AB-13, AB-14, AB-15 e AB-16.
+- Dettaglio: la mappa completa è in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`.
+
+## D-007, 2026-12-15 - Builder writeAbook come riferimento per il consolidamento
+
+- Decisione: il builder proposto come unico superstite è `tools/kdp-builder` dentro writeAbook, perché ha il manifest, il font incorporabile, il frontespizio e 8 test Rust verdi in CI.
+- Motivo: gli altri due builder attivi non hanno test e usano formati incompatibili. La copia nella cartella della PR vecchia è già superata dalla storia del repository.
+- Resta da decidere: se il server MCP ha un ruolo reale nel flusso quotidiano, va riscritto come involucro sottile sul manifest. Altrimenti esce insieme al builder standalone.
+

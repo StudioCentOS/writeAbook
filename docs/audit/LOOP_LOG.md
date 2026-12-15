@@ -26,3 +26,18 @@ Scelte di questa iterazione:
 - Slice AB-03 sull'immagine Docker viene dopo, con prova di avvio vera, perché cambia il comando di avvio del contenitore.
 
 Esito atteso a fine iterazione: diff limitato a `docs/audit/`, alla rimozione del codice morto di AB-02 e al Dockerfile di AB-03. Ogni passo chiude con cancello verde o torna indietro. Il merge su `main` chiede CI verde sulla pull request.
+
+## Addendum del 2026-12-15, pomeriggio - suddivisione libri e fumetti
+
+Su richiesta esplicita sono stati letti in sola lettura i quattro percorsi in `/home/autcir/Projects/flow-runner/`. Sono estratti dagli zip del 2026-12-13, senza repository git.
+
+Misure:
+
+- `flow-runner`: 95 righe di CLI, passi trends, video in tre parti, leads e seo. Zero occorrenze di libro, fumetto, KDP o Onde Granata in `src/`, `.mcp.json` e `config/`. Il `.mcp.json` registra TrendRadar, Google Maps e Advanced GSC.
+- `kdp-comic-builder`: 392 righe, modalità comic e coloring, ingresso con sceneggiatura propria, zero test, dipendenza `image` 0.24.
+- `onde-granata-mcp`: 498 righe, quattro strumenti MCP, zero test, token assente che spegne il controllo alle righe 327 e 481, CORS `Any` alla riga 485, due `.unwrap()` alle righe 386 e 402.
+- `writeabook-pr-files(1)`: contiene la PR 3 già fusa nel commit `ee9faa5`. Skill identiche, una riga di differenza in `editorialSkills.ts`, builder cresciuto da 173 a 782 righe nel repository attuale.
+
+Esito: mappa scritta in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`. Nel backlog entrano AB-13 sul builder unico, AB-14 sul server senza protezione obbligatoria, AB-15 sul ponte assente in flow-runner e AB-16 sull'archivio della PR vecchia. Nessun file dei quattro progetti esterni è stato modificato.
+
+AB-02 è stata chiusa nello stesso pomeriggio con commit `39a99cb` e push del ramo, dopo cancello completo verde nel worktree: tipi, lint con i due avvisi preesistenti, 133 test eseguiti verdi e build verde.

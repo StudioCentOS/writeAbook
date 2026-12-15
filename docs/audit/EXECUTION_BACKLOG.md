@@ -90,3 +90,28 @@ Ogni voce nasce da una misura del 2026-12-15. Lo stato è OBSERVED quando il cod
 - Priorità: P3. Stato: aperto.
 - Evidenza OBSERVED: una scansione per nome trova 78 export senza riferimenti in altri file sorgente. La gran parte sono tipi usati come forma di ritorno dentro lo stesso modulo, oppure superficie pubblica pensata per consumatori futuri. Assenza di prova non è prova di morte.
 - Decisione: non si rimuove nulla da questa lista senza una prova per simbolo. I simboli con zero occorrenze anche nel proprio file sono già in AB-02.
+
+## AB-13 Tre builder fumetto con tre contratti incompatibili
+
+- Priorità: P1. Stato: aperta, aggiunge la mappa in `docs/audit/SUDDIVISIONE-LIBRI-FUMETTI.md`.
+- Decisione: CONSOLIDATE verso il builder dentro writeAbook. REMOVE per le altre copie dopo conferma di Ciro.
+- Evidenza OBSERVED: il builder in writeAbook ha 782 righe, 8 test Rust e accetta il manifest `kdp-manifest.v1` oppure i dialoghi storici. Il builder standalone `kdp-comic-builder` ha 392 righe, zero test e accetta una sceneggiatura con battute per personaggio. Il server `onde-granata-mcp` ha 498 righe, zero test e accetta immagini in base64 con una didascalia. I tre formati non si convertono tra loro senza riscrittura.
+- Accettazione: Ciro sceglie quale builder resta. Se resta il builder di writeAbook, gli altri due escono dal disco di lavoro o finiscono in archivio con una nota. Un volume di prova generato oggi da writeAbook deve impaginarsi con il builder scelto senza passaggi manuali.
+
+## AB-14 Server MCP esterno senza protezione obbligatoria
+
+- Priorità: P1 sicurezza. Stato: aperta.
+- Evidenza OBSERVED: in `onde-granata-mcp/src/main.rs` il token viene da `MCP_AUTH_TOKEN` e il controllo si attiva solo se il valore esiste, alle righe 327 e 481. Senza variabile il servizio risponde senza autenticazione. La riga 485 applica CORS con origine, metodi e intestazioni su `Any`. Il servizio ascolta su `0.0.0.0`. Il progetto usa carattere Helvetica integrato senza incorporamento esterno e dipende da `image` 0.24 contro `image` 0.25 di writeAbook.
+- Accettazione: se il server resta in vita, il token diventa obbligatorio all'avvio con errore esplicito, CORS si restringe ai chiamanti dichiarati, i test coprono i quattro strumenti e il PDF usa un font incorporato. Se il server esce, la voce si chiude con la rimozione registrata in AB-13.
+
+## AB-15 Ponte flow-runner dichiarato ma assente dai file
+
+- Priorità: P2. Stato: aperta.
+- Evidenza OBSERVED: il documento del server esterno dice di aggiungere `.mcp.json.snippet` al `.mcp.json` di flow-runner e di usare `call_mcp_tool`. Il meccanismo esiste in `src/core.rs` alla riga 207. Il file `.mcp.json` di flow-runner registra TrendRadar, Google Maps e Advanced GSC. Il blocco del server tavole non è presente. Una ricerca su `src/`, `.mcp.json` e `config/` non trova libro, fumetto, KDP o Onde Granata.
+- Accettazione: o il blocco entra nel `.mcp.json` di flow-runner con prova di una chiamata vera in modalità dry-run, oppure i documenti smettono di dichiarare il collegamento. Nel secondo caso la voce entra in AB-13.
+
+## AB-16 Archivio della PR vecchia fuori dal repository
+
+- Priorità: P3. Stato: aperta, fuori dal perimetro di scrittura di questo ramo.
+- Evidenza OBSERVED: `/home/autcir/Projects/flow-runner/writeabook-pr-files(1)` e la patch `writeabook-pr-anime-kdp-rust(2).patch` contengono la pull request 3 già fusa nel commit `ee9faa5`. Le quattro skill sono identiche alla copia attuale. Il builder è cresciuto da 173 a 782 righe dopo la fusione. Gli zip del 2026-12-13 conservano le stesse copie.
+- Accettazione: Ciro decide se tenere l'archivio com'è o spostarlo in una cartella di archivio datata. Nessun file di writeAbook cambia.
