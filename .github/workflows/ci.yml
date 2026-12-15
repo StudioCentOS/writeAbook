@@ -126,4 +126,4 @@ jobs:
           trap 'rm -f "$credential_file"' EXIT
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$credential_file"
           export GOOGLE_APPLICATION_CREDENTIALS="$credential_file"
-          bunx firebase deploy --only firestore:rules --project studiocentos-holding --non-interactive
+          bunx firebase-tools deploy --only firestore:rules --project studiocentos-holding --non-interactive
